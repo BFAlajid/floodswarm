@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# built by the scripts
+lupad/build/*
+!lupad/build/lupad.wasm
+simulation/build/
+simulation/work/

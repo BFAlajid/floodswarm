@@ -1,0 +1,280 @@
+"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino fullday reach fleet worse steps storms kinds again barangays cars
+Writes results/<name>.json and prints the table. About an hour for all of them on two processor cores."""
+
+import json, os, subprocess, sys
+from replay import *
+
+FOUR, MIX = dict(mix=0), dict(mix=2)
+KNOWN = ["talisay", "minglanilla", "naga", "compostela"]
+EXAM = ["consolacion", "liloan", "mandaue", "cebu"]
+HALL = {
+    "talisay": dict(hallx=9810, hally=8087),
+    "minglanilla": dict(hallx=6124, hally=7235),
+    "liloan": dict(hallx=8401, hally=4796),
+    "cebu": dict(hallx=5710, hally=1931),
+}  # the town halls, metres inside the area
+SIZE = {
+    "talisay": 5655,
+    "minglanilla": 4827,
+    "naga": 2085,
+    "compostela": 2536,
+    "consolacion": 5610,
+    "liloan": 6781,
+    "mandaue": 6384,
+    "cebu": 17232,
+}  # street pieces without driveways
+FAR = dict(airport=1)  # written leave to fly inside the airport circle: without it most of these towns are closed
+
+
+def row(r):
+    return dict(
+        times=times(r),
+        evening=evening(r) if min(v["dusk"] for v in r.values()) >= 0 else None,
+        ever=ever(r),
+        whole=whole(r),
+        storms=len(r),
+        flights=float(np.mean([v["flights"] for v in r.values()])),
+        bad=float(sum(v["bad"] for v in r.values())),
+        near=float(np.mean([v["near"] for v in r.values()])),
+    )
+
+
+def text(x):
+    return (
+        " ".join(hm(m) for m in x["times"])
+        + (f" | {100 * x['evening']:.0f}%" if x["evening"] is not None else "")
+        + f" | every street {hm(x['whole'][2])}"
+        + (f" | ever {100 * x['ever']:.0f}%" if x["ever"] < 0.99 else "")
+        + (f" | {x['bad']:.0f} BROKEN RULES" if x["bad"] else "")
+    )
+
+
+def table(name, jobs):
+    """jobs: label -> (town, flood, runs, options)"""
+    out = {k: row(r) for k, r in zip(jobs, both(list(jobs.values())))}
+    (HERE / "results").mkdir(exist_ok=True)
+    (HERE / f"results/{name}.json").write_text(json.dumps(out, indent=1))
+    [print(f"{k:58s} {text(x)}", flush=True) for k, x in out.items()]
+    return out
+
+
+def tino(n):
+    return table(
+        "tino",
+        {
+            f"{t} | {f}": (t, "tino", n, dict(o, first=5001))
+            for t in KNOWN
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX))
+        },
+    )
+
+
+def exam(n):
+    """The four towns that no setting was tuned on. EXAM.md was written before the first run."""
+    fleet = lambda t: min(12, max(4, -(-4 * SIZE[t] // SIZE["talisay"]))) if t == "cebu" else 4  # 12 is the most Lupad takes
+    return table(
+        "exam",
+        {
+            f"{t} | {fleet(t)} {f}": (t, "tino", n, dict(o, first=5001, drones=fleet(t), **FAR))
+            for t in EXAM
+            for f, o in (("Matrice 30T", FOUR), ("half and half", MIX))
+        },
+    )
+
+
+def fullday(n):
+    return table(
+        "fullday",
+        {
+            f"{t} | {f}": (t, "tino", n, dict(o, first=5001, wind=6, **(FAR if t in EXAM else {})))
+            for t in KNOWN
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX), ("four Mini 4 Pro", dict(mix=1)))
+        },
+    )
+
+
+def reach(n):
+    return table(
+        "reach",
+        {
+            f"{t} | {d} drones | {r} m": (t, "tino", n, dict(FOUR, first=5001, range=r, drones=d))
+            for t in KNOWN[:2]
+            for d in (4, 8)
+            for r in (500, 1000, 2000, 4000)
+        },
+    )
+
+
+def fleet(n):
+    return table(
+        "fleet",
+        {
+            f"{t} | {d} {f}": (t, "tino", n, dict(o, first=5001, drones=d))
+            for t in KNOWN[:2]
+            for f, o in (("Matrice 30T", FOUR), ("half and half", MIX))
+            for d in (2, 3, 4, 5, 6, 8)
+            if d % 2 == 0 or o is FOUR
+        },
+    )
+
+
+CASES = [
+    ("as planned", {}),
+    ("all crews start at the town hall", "hall"),
+    ("contact 40% of the time, not 70%", dict(sync=0.4)),
+    ("contact 10%, no signal to drive to", dict(sync=0.1, find=0)),
+    ("roads twice as slow", dict(drive=2.5)),
+    ("setting up takes 12 minutes, not 7", dict(pack=720)),
+    ("5% of the flights lose the drone, not 2%", dict(lose=0.05)),
+    ("two battery pairs a drone, not three", dict(b0=2)),
+    ("live marks catch 70% of the water, not 90%", dict(live=0.7)),
+    ("nobody marks live, all from the film", dict(live=0)),
+    ("calling in takes 5 minutes, not 1.5", dict(call=300)),
+]
+
+
+def worse(n):
+    return table(
+        "worse",
+        {
+            f"{t} | {c}": (t, "tino", n, dict(FOUR, first=5001, **(HALL[t] if o == "hall" else o)))
+            for t in KNOWN[:2]
+            for c, o in CASES
+        },
+    )
+
+
+STEPS = [
+    ("0.2's way: straight roads, the hazard map trusted", dict(blind=1, w0=0.1, w1=0.6, near=500)),
+    ("knows the roads and the water on them", dict(w0=0.1, w1=0.6, near=500)),
+    ("trusts the hazard map less", dict(near=500)),
+    ("looks 250 m around known water, not 500", {}),
+    ("without learning from found water", dict(learn=0)),
+]
+
+
+def steps(n):
+    return table("steps", {f"{t} | {c}": (t, "tino", n, dict(FOUR, first=5001, **o)) for c, o in STEPS for t in KNOWN})
+
+
+def storms(n):
+    out = {}
+    for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX)):
+        r = run("talisay", "calculated", n, first=5001, **o)
+        for i, v in r.items():
+            out.setdefault(str(i), dict(n=v["n"]))[f] = row({i: v})
+    (HERE / "results/storms.json").write_text(json.dumps(out, indent=1))
+    [
+        print(i, x["n"], "|", text(x["four Matrice 30T"]), "|", text(x["two and two"]), flush=True)
+        for i, x in out.items()
+    ]
+
+
+def kinds(n):
+    return table(
+        "kinds",
+        {
+            f"{t} | {k} | {f}": (t, k, n, dict(o, first=5001))
+            for t in KNOWN
+            for k in ("calculated", "harder", "anytime")
+            if (t, k) not in (("naga", "calculated"), ("naga", "harder"))
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX))
+        },
+    )
+
+
+def again(n):
+    return table(
+        "again",
+        {
+            f"{t} | {f}": (t, "tino", n, dict(o, first=90001))
+            for t in KNOWN
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX))
+        },
+    )  # the first table with other random numbers
+
+
+def barangays(n):
+    """Minutes until the command post hears of the first flooded street in each Talisay barangay that the NDRRMC report names."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from core import load
+
+    h = load(*[TOWNS["talisay"][0]], lambda h: np.array([b[1] == "Talisay City" for b in h["barangays"]])[h["bg"]])
+    names = ["Biasong", "Pooc", "Lagtang", "Dumlog", "San Isidro", "Cansojong"]
+    of = np.array([names.index(b[0]) + 1 if b[0] in names and b[1] == "Talisay City" else 0 for b in h["barangays"]])[
+        h["bg"]
+    ][h["mine"]].astype("u1")
+    g = WORK / "groups.bin"
+    a, f = ready("talisay", "tino")
+    g.write_bytes(of.tobytes())
+    out = {}
+    for k, o in (("four Matrice 30T", FOUR), ("two and two", MIX)):
+        e = subprocess.run(
+            [str(EXE), str(a), str(f), "5001", str(n)] + [f"{x}={y}" for x, y in o.items()],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "GROUPS": str(g)},
+        ).stderr
+        out[k] = {names[int(l.split()[2]) - 1]: float(l.split()[3]) for l in e.splitlines() if l.startswith("G ")}
+        print(k, out[k])
+    (HERE / "results/barangays.json").write_text(json.dumps(out, indent=1))
+
+
+def cars(_):
+    """How many flooded streets can any number of cars ever see that start at the town hall and never drive through water? A car sees a flooded street when it can stand at one of its ends."""
+    from scipy.spatial import cKDTree
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import core as K
+
+    out = {}
+    for t in HALL:
+        h = K.load(TOWNS[t][0], lambda h: np.array([b[1] == TOWNS[t][1] for b in h["barangays"]])[h["bg"]])
+        K.setup(size=120)
+        n = h["pieces"]
+        b = gzip.decompress((HERE / f"floods/{t}_tino.bin.gz").read_bytes())
+        wet = np.frombuffer(b, "u1", n, len(b) - n) > 0
+        mid = (K.RC[:n, :2] + K.RC[:n, 2:]) / 2
+        dry = np.flatnonzero(~wet & (K.RK[:n] < 4))
+        start = dry[np.hypot(*(mid[dry] - [HALL[t]["hallx"], HALL[t]["hally"]]).T).argmin()]
+        K.SHUT[:n] = wet
+        K.L.by_road(int(start), K.C.c_double(1e9))
+        K.L.by_car.restype = K.C.c_double
+        K.num("car_at").value = int(start)
+        there = np.array([K.L.way(int(p)) > 0 for p in range(n)]) & ~wet
+        ends = np.concatenate(
+            [K.RC[:n, :2][there] * (1 - f) + K.RC[:n, 2:][there] * f for f in (0, 0.25, 0.5, 0.75, 1)]
+        )
+        mine = np.zeros(n, bool)
+        mine[h["mine"]] = True
+        target = np.flatnonzero(wet & mine & (K.RK[:n] < 4))
+        d = cKDTree(ends).query(np.stack([K.RC[target, :2], K.RC[target, 2:]], 1))[0].min(1)
+        sq = K.PQ[
+            K.RO[target]
+        ]  # by the same yardstick as the drones: water seen in a square counts for all of its flooded streets
+        out[t] = dict(
+            streets_reached=float(there[mine & (K.RK[:n] < 4)].mean()),
+            flooded_seen=float(np.isin(sq, np.unique(sq[d <= 12])).mean()),
+            pieces_seen=float((d <= 12).mean()),
+        )
+        print(t, {k: f"{100 * v:.0f}%" for k, v in out[t].items()}, flush=True)
+    (HERE / "results/cars.json").write_text(json.dumps(out, indent=1))
+
+
+RUNS = dict(
+    tino=100,
+    exam=100,
+    fullday=100,
+    reach=40,
+    fleet=60,
+    worse=60,
+    steps=60,
+    storms=20,
+    kinds=6,
+    again=100,
+    barangays=100,
+    cars=1,
+)
+if __name__ == "__main__":
+    f = sys.argv[1]
+    globals()[f](int(sys.argv[2]) if len(sys.argv) > 2 else RUNS[f])
