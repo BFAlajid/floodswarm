@@ -1,10 +1,14 @@
 # Lupad: which streets are under water?
 
+[![tests](https://github.com/BFAlajid/floodswarm/actions/workflows/tests.yml/badge.svg)](https://github.com/BFAlajid/floodswarm/actions/workflows/tests.yml)
+
 After a typhoon the phone signal is gone, and somebody still has to find out which streets are flooded. Lupad ("fly" in Cebuano) plans flights for the drones that a disaster office already owns. It tells each crew where to stand, keeps the crews' maps in agreement with no signal, and turns what the drones see into the table that the office files.
 
 It is one HTML file with the maps of Metro Cebu inside. No internet, no account, no server.
 
 **Everything here is tested in simulation. No real drone has flown it yet, and it shows no live flood information.**
+
+> **Known fault, found on 26 December 2026: the numbers below are too good.** The planner does not know that a hill between the remote and the drone cuts the signal. Held against the 30 m height map, about one square in seven of the Tino replays lies behind a hill, and 33 to 56 of every 100 flights would lose the signal for ten seconds or more and come home early. Mandaue, which is flat, is hardly touched. The fix is being built, and every replay will be run again.
 
 ![A practice run in Lupad: four drones over Talisay City, streets marked dry or flooded](lupad/docs/lupad-talisay.png)
 
@@ -17,6 +21,7 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 - **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 23 to 66 minutes, and 88 to 99 of every 100 before dark on the first day.**
 - **Mandaue fails all three targets.** Four drones are too few for it. The app's own forecast says so before the first take-off.
 - **A small drone cannot help on that afternoon.** At flying height the wind blew at 10.5 m/s, too hard for a Mini 4 Pro.
+- **It takes two permits from CAAP for granted:** to fly 2 km from the pilot, and to fly near the airport. Nearly all of Mandaue and most of the flooded streets of Consolacion and Cebu City lie inside the airport circle, where Lupad plans nothing without that leave.
 - The planner was tuned on four towns. The other four were kept for an exam whose rules were [written down first](lupad/sim/century/EXAM.md). It is one storm and one satellite, so a second real flood map would be worth more than anything else here.
 
 [TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
