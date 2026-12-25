@@ -1,0 +1,45 @@
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lupad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lupad/package-lock.json
+      - run: npm ci
+      - run: npm run types
+      - run: npm test
+      - run: npm run build
+  planner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: pip install numpy scipy
+      - run: sh lupad/tools/build_core.sh
+      - run: python3 lupad/test/core_test.py 200
+      - run: python3 replay.py talisay tino 10 mix=0
+        working-directory: lupad/sim/century
+  first-simulation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: simulation
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: sh build.sh
+      - run: ./build/test
+      - run: node core/same.mjs

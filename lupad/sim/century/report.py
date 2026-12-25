@@ -1,0 +1,244 @@
+"""Fills the tables of docs/TYPHOONS.md from results/, between the lines <!-- table: name --> and <!-- end -->.
+python3 report.py"""
+
+import csv, json, re
+from pathlib import Path
+from replay import HERE, ROOT, hm
+
+GOAL = (60, 120, 240)  # minutes for 50, 85 and 99 of 100
+NICE = dict(
+    talisay="Talisay",
+    minglanilla="Minglanilla",
+    naga="Naga",
+    compostela="Compostela",
+    consolacion="Consolacion",
+    liloan="Liloan",
+    mandaue="Mandaue",
+    cebu="Cebu City",
+)
+A, B = "four Matrice 30T", "two and two"
+INF = float("inf")
+
+
+def load(name):
+    p = HERE / f"results/{name}.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def mark(m, goal):
+    """h:mm, bold inside the target."""
+    m = INF if m is None else m
+    return f"**{hm(m)}**" if m < INF and round(m) <= goal else hm(m)
+
+
+def three(x, sep=" "):
+    return sep.join(mark(m, g) for m, g in zip(x["times"], GOAL))
+
+
+def share(v):
+    """Rounded, but 100% only when nothing is missing."""
+    return "" if v is None else f"{min(99, round(100 * v)) if v < 0.9995 else 100}%"
+
+
+def rows(head, body):
+    n = head.count("|") - 1
+    return "\n".join([head, "|" + "---|" * n, *body])
+
+
+def tino():
+    x = load("tino")
+    return rows(
+        "| Town | Drones | p50 | p85 | p99 | known by the first evening | every street of the town seen |",
+        [
+            f"| {NICE[t]} | {f} | {three(x[f'{t} | {f}'], ' | ')} | {share(x[f'{t} | {f}']['evening'])} | {hm(x[f'{t} | {f}']['whole'][2])} |"
+            for f in (A, B)
+            for t in list(NICE)[:4]
+        ],
+    )
+
+
+def exam():
+    out = []
+    for k, x in load("exam").items():
+        t, f = k.split(" | ")
+        out.append(f"| {NICE[t]} | {f} | {three(x, ' | ')} | {share(x['evening'])} | {hm(x['whole'][2])} |")
+    return rows("| Town | Drones | p50 | p85 | p99 | known by the first evening | every street of the town seen |", out)
+
+
+def exam_final():
+    x, y = load("exam"), load("exam_final")
+    out = []
+    for k in x:
+        t, f = k.split(" | ")
+        out.append(
+            f"| {NICE[t]} | {f} | {three(x[k])}, {share(x[k]['evening'])} | {three(y[k])}, {share(y[k]['evening'])} |"
+        )
+    return rows("| Town | Drones | the exam | the finished 0.3 |", out)
+
+
+def better():
+    x = load("better")
+    kinds = list(dict.fromkeys(k.split(" | ")[1] for k in x))
+    cell = lambda t, k: f"{three(x[f'{t} | {k}'])}, {share(x[f'{t} | {k}']['evening'])}"
+    return rows(
+        "| Four Matrice 30T with | Talisay | Minglanilla | Mandaue |",
+        [f"| {k} | {cell('talisay', k)} | {cell('minglanilla', k)} | {cell('mandaue', k)} |" for k in kinds],
+    )
+
+
+def after():
+    return rows(
+        "| Mandaue | p50 | p85 | p99 | known by the first evening |",
+        [f"| {k.split(' | ')[1]} | {three(x, ' | ')} | {share(x['evening'])} |" for k, x in load("after").items()],
+    )
+
+
+def forecast():
+    said, was = load("forecast"), {}
+    for k, x in [*load("tino").items(), *load("exam_final").items()]:
+        if k.endswith("Matrice 30T"):
+            was[k.split(" | ")[0]] = x
+    return rows(
+        "| Town | the app beforehand | the replay with the real flood |",
+        [f"| {NICE[t]} | {three(dict(times=said[t]))} | {three(was[t])} |" for t in NICE],
+    )
+
+
+def calmer():
+    x = load("calmer")
+    cell = lambda t, f: f"{three(x[f'{t} | {f}'])}, {share(x[f'{t} | {f}']['evening'])}"
+    return rows(f"| Town | {A} | {B} |", [f"| {NICE[t]} | {cell(t, A)} | {cell(t, B)} |" for t in list(NICE)[:4]])
+
+
+def fullday():
+    x = load("fullday")
+    kinds = (A, B, "four Mini 4 Pro")
+    return rows(
+        "| Town | " + " | ".join(kinds) + " |",
+        [f"| {NICE[t]} | " + " | ".join(three(x[f"{t} | {f}"]) for f in kinds) + " |" for t in list(NICE)[:4]],
+    )
+
+
+def fleet():
+    x = load("fleet")
+    out = []
+    for d in (2, 3, 4, 5, 6, 8):
+        cell = lambda t, f: x.get(f"{t} | {d} {f}")
+        show = lambda c: f"{three(c)}, {share(c['evening'])}" if c else ""
+        out.append(
+            f"| {d} | "
+            + " | ".join(show(cell(t, f)) for t in ("talisay", "minglanilla") for f in ("Matrice 30T", "half and half"))
+            + " |"
+        )
+    return rows(
+        "| Drones | Talisay, Matrice 30T | Talisay, half Mini 4 Pro | Minglanilla, Matrice 30T | Minglanilla, half Mini 4 Pro |",
+        out,
+    )
+
+
+def reach():
+    x = load("reach")
+    out = []
+    for t in ("talisay", "minglanilla"):
+        for d in (4, 8):
+            c = [x[f"{t} | {d} drones | {r} m"] for r in (500, 1000, 2000, 4000)]
+            out.append(
+                f"| {NICE[t]}, {d} drones | "
+                + " | ".join(three(v) + (f", {share(v['ever'])} ever" if v["ever"] < 0.99 else "") for v in c)
+                + " |"
+            )
+    return rows("| Matrice 30T | in sight, 500 m | 1 km | 2 km | 4 km |", out)
+
+
+def cars():
+    return rows(
+        "| Town | flooded streets that cars from the town hall can ever see |",
+        [f"| {NICE[t]} | {share(v['flooded_seen'])} |" for t, v in load("cars").items()],
+    )
+
+
+def steps():
+    x = load("steps")
+    kinds = list(dict.fromkeys(k.split(" | ")[1] for k in x))
+    return rows(
+        "| Planner | Talisay | Minglanilla | Naga | Compostela |",
+        [f"| {k} | " + " | ".join(three(x[f"{t} | {k}"]) for t in list(NICE)[:4]) + " |" for k in kinds],
+    )
+
+
+def worse():
+    x = load("worse")
+    kinds = list(dict.fromkeys(k.split(" | ")[1] for k in x))
+    cell = lambda t, k: f"{three(x[f'{t} | {k}'])}, {share(x[f'{t} | {k}']['evening'])}"
+    return rows(
+        "| Four Matrice 30T | Talisay | Minglanilla |",
+        [f"| {k[0].upper() + k[1:]} | {cell('talisay', k)} | {cell('minglanilla', k)} |" for k in kinds],
+    )
+
+
+def again():
+    x, y = load("tino"), load("again")
+    return rows(
+        "| Four Matrice 30T | first 100 runs | another 100 runs |",
+        [f"| {NICE[t]} | {three(x[f'{t} | {A}'])} | {three(y[f'{t} | {A}'])} |" for t in list(NICE)[:4]],
+    )
+
+
+def barangays():
+    x = load("barangays")
+    names = list(x[A])
+    return rows(
+        "| Minutes to the first news from | " + " | ".join(names) + " |",
+        [f"| {k} | " + " | ".join(f"{v[n]:.0f}" for n in names) + " |" for k, v in x.items()],
+    )
+
+
+def kinds():
+    x = load("kinds")
+    out = []
+    for k in dict.fromkeys(k.rsplit(" | ", 1)[0] for k in x):
+        t, f = k.split(" | ")
+        a, b = x[f"{k} | {A}"], x[f"{k} | {B}"]
+        out.append(
+            f"| {NICE[t]} | {f} | {a['storms']} | {three(a)}, {share(a['evening'])} | {three(b)}, {share(b['evening'])} |"
+        )
+    return rows(f"| Town | Flood | Storms | {A} | {B} |", out)
+
+
+def storms():
+    x = load("storms")
+    out = []
+    for r in csv.DictReader(open(HERE / "storms.csv")):
+        s = x.get(r["id"])
+        name = {"UNNAMED": "Unnamed"}.get(r["name"], r["name"].title())
+        known = {
+            "Ike": " (Nitang)",
+            "Mike": " (Ruping)",
+            "Haiyan": " (Yolanda)",
+            "Jangmi": " (Seniang)",
+            "Phanfone": " (Ursula)",
+            "Rai": " (Odette)",
+            "Kalmaegi": " (Tino)",
+        }
+        label = f"{name}{known.get(name, '')} {r['year']}"
+        if s is None:
+            out.append(f"| {label} | {float(r['used24']):.0f} | almost dry | | |")
+        else:
+            a, b = s[A], s[B]
+            out.append(
+                f"| {label} | {float(r['used24']):.0f} | {s['n']} | {three(a)}, {share(a['evening'])} | {three(b)}, {share(b['evening'])} |"
+            )
+    return rows("| Storm | Rain, mm in a day | Flooded pieces | four Matrice 30T | two and two |", out)
+
+
+if __name__ == "__main__":
+    p = ROOT / "docs/TYPHOONS.md"
+    text = p.read_text()
+
+    def fill(m):  # a table that was not run yet stays as it is
+        if not (HERE / f"results/{m[1]}.json").exists():
+            return m[0]
+        return f"<!-- table: {m[1]} -->\n{globals()[m[1]]()}\n<!-- end -->"
+
+    p.write_text(re.sub(r"<!-- table: (\w+) -->\n.*?<!-- end -->", fill, text, flags=re.S))
+    print("filled", re.findall(r"<!-- table: (\w+) -->", text))

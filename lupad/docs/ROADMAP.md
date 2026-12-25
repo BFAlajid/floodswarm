@@ -1,0 +1,32 @@
+# What comes next
+
+**What only the field can tell**
+- Does a real DJI controller take the file? [FIELD-TEST.md](FIELD-TEST.md) is half a day with one drone. Ask one office which drone and app it uses, and test that one first.
+- How much water does a person spot on the live picture? The replay assumes 90% and says that 70% hardly matters. It has to be seen.
+- The real pace of a DJI drone on a film flight.
+- How long a crew needs to pack up, and how it keeps two chargers running in a car.
+
+**Without a drone**
+- **A second real flood map.** Everything about where water lies was learned from one storm and one satellite. None is published for Odette over Cebu. Free Sentinel-1 radar images are the place to look.
+- **Reports before the first take-off.** The hazard map picks the flooded streets of Tino only a little better than chance. Calls from barangays would do more. The Plan tab can already put named barangays first. It should learn from the reports as it learns from marks.
+- **Mandaue and other wide towns.** Four drones are too few. The Plan tab says so, but it does not yet say how many would do.
+- Show the crew what the film has seen, square by square, as a carpet on the map.
+
+**What would cut the time most**
+- *Drones that hold in the wind.* On the afternoon after Tino a Mini 4 Pro stays on the ground.
+- *A fifth and a sixth of them.* Six Matrice 30T meet every target in Talisay, Minglanilla and Mandaue. A fourth pair of batteries for each drone comes first, because it is cheap.
+- *Reach.* In sight of the pilot part of the flooded streets is never seen, because the water also cuts the roads. That is a permit from CAAP, not code.
+
+**Then**
+- Let a small model guess dry or wet and let a person confirm. It must be measured on local film first.
+- Codes over LoRa radios (Meshtastic). The text parts already fit.
+- Hand a finished area over to HOT's DroneTM, which turns drone photos into one big map. Lupad finds the water first, DroneTM maps the rest.
+- Installable app for iPhone and Android from any free static host. Everything is one folder of files already.
+
+**Later**
+- Other cities. An area pack needs that city's open files (streets, flood maps, heights, barangays) and a minute of computing.
+- Live positions from drones that share them. That ends the guessing about the street under the drone.
+- Drones that plan again in the air. That is the first simulation, and it needs drones with open software.
+
+**Not planned**
+- Naming people, tracking people, or counting them for anything except a search that an office runs.

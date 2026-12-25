@@ -1,5 +1,5 @@
-"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino fullday reach fleet worse steps storms kinds again barangays cars
-Writes results/<name>.json and prints the table. About an hour for all of them on two processor cores."""
+"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars
+Writes results/<name>.json and prints the table. About two hours for all of them on two processor cores."""
 
 import json, os, subprocess, sys
 from replay import *
@@ -70,16 +70,8 @@ def tino(n):
 
 
 def exam(n):
-    """The four towns that no setting was tuned on. EXAM.md was written before the first run."""
-    fleet = lambda t: min(12, max(4, -(-4 * SIZE[t] // SIZE["talisay"]))) if t == "cebu" else 4  # 12 is the most Lupad takes
-    return table(
-        "exam",
-        {
-            f"{t} | {fleet(t)} {f}": (t, "tino", n, dict(o, first=5001, drones=fleet(t), **FAR))
-            for t in EXAM
-            for f, o in (("Matrice 30T", FOUR), ("half and half", MIX))
-        },
-    )
+    """The four towns that no setting was tuned on. EXAM.md was written first, and the exam was run once, with the code of the first commit of the repository (144694f). results/exam.json is what came out."""
+    raise SystemExit("The exam was run once. exam_final has the same lines with the planner as it is now.")
 
 
 def fullday(n):
@@ -130,6 +122,8 @@ CASES = [
     ("live marks catch 70% of the water, not 90%", dict(live=0.7)),
     ("nobody marks live, all from the film", dict(live=0)),
     ("calling in takes 5 minutes, not 1.5", dict(call=300)),
+    ("the wind of the airport, a quarter less than the record", dict(calm=0.75)),
+    ("flies in all the rain that the maker allows, 4.2 mm an hour", dict(rain0=4.2)),
 ]
 
 
@@ -145,12 +139,25 @@ def worse(n):
 
 
 STEPS = [
-    ("0.2's way: straight roads, the hazard map trusted", dict(blind=1, w0=0.1, w1=0.6, near=500)),
-    ("knows the roads and the water on them", dict(w0=0.1, w1=0.6, near=500)),
-    ("trusts the hazard map less", dict(near=500)),
-    ("looks 250 m around known water, not 500", {}),
-    ("without learning from found water", dict(learn=0)),
+    ("0.2's way: straight roads, the hazard map trusted", dict(blind=1, w0=0.1, w1=0.6, near=500, stay=1)),
+    ("+ knows the roads and the water on them", dict(w0=0.1, w1=0.6, near=500, stay=1)),
+    ("+ trusts the hazard map less", dict(near=500, stay=1)),
+    ("+ looks 250 m around known water, not 500", dict(stay=1)),
+    ("+ crews drive while a battery charges (0.3)", {}),
+    ("0.3 without learning from found water", dict(learn=0)),
 ]
+
+
+def calmer(n):
+    """Mactan airport measured 4 to 7 m/s on the ground that afternoon, where the weather record has 7.5. Then a Mini can fly."""
+    return table(
+        "calmer",
+        {
+            f"{t} | {f}": (t, "tino", n, dict(o, first=5001, calm=0.75))
+            for t in KNOWN
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX))
+        },
+    )
 
 
 def steps(n):
@@ -192,6 +199,70 @@ def again(n):
             for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX))
         },
     )  # the first table with other random numbers
+
+
+def forecast(n):
+    """What the app itself says before the first take-off, with the wind of that afternoon and without a flood map: node test/forecast.ts"""
+    o = json.loads(subprocess.check_output(["node", str(ROOT / "test/forecast.ts"), str(n), "7.5"], text=True))
+    (HERE / "results/forecast.json").write_text(json.dumps(o, indent=1))
+    [print(f"{t:14s}", " ".join(hm(float("inf") if m is None else m) for m in v)) for t, v in o.items()]
+
+
+def exam_final(n):
+    """The same lines after the exam, with the planner as it is now: crews drive while a battery charges, and two drones choose freely."""
+    fleet = lambda t: 12 if t == "cebu" else 4
+    return table(
+        "exam_final",
+        {
+            f"{t} | {fleet(t)} {f}": (t, "tino", n, dict(o, first=5001, drones=fleet(t), **FAR))
+            for t in EXAM
+            for f, o in (("Matrice 30T", FOUR), ("half and half", MIX))
+        },
+    )
+
+
+def better(n):
+    """What to buy first: batteries, a second charger, or a drone."""
+    cases = [
+        ("three battery pairs, one station (as sold)", {}),
+        ("four pairs", dict(b0=4)),
+        ("six pairs", dict(b0=6)),
+        ("three pairs, two stations", dict(h0=2)),
+        ("four pairs, two stations", dict(b0=4, h0=2)),
+        ("a fifth drone with three pairs and a station", dict(drones=5)),
+    ]
+    return table(
+        "better",
+        {
+            f"{t} | {c}": (t, "tino", n, dict(FOUR, first=5001, **o, **(FAR if t in EXAM else {})))
+            for t in ("talisay", "minglanilla", "mandaue")
+            for c, o in cases
+        },
+    )
+
+
+def pitch(n):
+    """What a permit and what more drones are worth, as the share known by the first evening."""
+    return table(
+        "pitch",
+        {
+            f"{t} | {d} Matrice 30T | {r} m": (t, "tino", n, dict(FOUR, first=5001, drones=d, range=r))
+            for t in KNOWN
+            for r in (500, 2000)
+            for d in (2, 4)
+        },
+    )
+
+
+def after(n):
+    """After the exam: how many drones does Mandaue need? The exam is used up by this question."""
+    return table(
+        "after",
+        {
+            f"mandaue | {d} Matrice 30T": ("mandaue", "tino", n, dict(FOUR, first=5001, drones=d, **FAR))
+            for d in (4, 5, 6, 8)
+        },
+    )
 
 
 def barangays(n):
@@ -268,11 +339,17 @@ RUNS = dict(
     reach=40,
     fleet=60,
     worse=60,
+    calmer=60,
     steps=60,
     storms=20,
     kinds=6,
     again=100,
     barangays=100,
+    forecast=60,
+    after=100,
+    exam_final=100,
+    better=60,
+    pitch=60,
     cars=1,
 )
 if __name__ == "__main__":

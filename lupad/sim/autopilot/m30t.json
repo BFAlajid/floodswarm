@@ -1,0 +1,26 @@
+# DJI Matrice 30T from the maker's published numbers: 3.77 kg, 668 mm across, 23 m/s at 35 degrees of tilt,
+# 36 minutes of hover on two TB30 batteries of 131.6 Wh. 263.2 Wh in 36 minutes is 439 W.
+{
+    "mass" : 3.77,
+    "diagonal_size" : 0.668,
+    "refSpd" : 23.0,
+    "refAngle" : 35.0,
+    "refVoltage" : 22.38,
+    "refCurrent" : 19.6,
+    "refAlt" : 10,
+    "refTempC" : 28,
+    "refBatRes" : 0.015,
+    "maxVoltage" : 26.1,
+    "battCapacityAh" : 11.76,
+    "propExpo" : 0.55,
+    "refRotRate" : 100,
+    "hoverThrOut" : 0.36,
+    "pwmMin" : 1000,
+    "pwmMax" : 2000,
+    "spin_min" : 0.12,
+    "spin_max" : 0.95,
+    "slew_max" : 100,
+    "disc_area" : 0.519,
+    "mdrag_coef" : 0.15,
+    "num_motors" : 4
+}

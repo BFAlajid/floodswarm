@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     rd(RK, 1, nr, f);
     rd(RO, 4, nr, f);
     rd(&nw, 4, 1, f);
-    rd(WR, 16, nw, f);
+    rd(WR, 24, nw, f);
     fclose(f);
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 5; j++) WT[i][j] = (float)flood[i][j];

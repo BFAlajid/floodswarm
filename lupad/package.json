@@ -1,0 +1,28 @@
+{
+  "name": "lupad",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Plans, logs and merges disaster flights for the drones an office already owns. Works with no signal.",
+  "type": "module",
+  "scripts": {
+    "core": "sh tools/build_core.sh",
+    "build": "node tools/build.mjs",
+    "types": "tsc --noEmit",
+    "test": "node test/log.test.ts 60000 && node test/plan.test.ts 4000 && node test/cross.test.ts 24 && node test/crews.test.ts 12"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "^5.3.1",
+    "fflate": "0.8.4",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.0",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "esbuild": "0.25.11",
+    "typescript": "5.9.3"
+  }
+}

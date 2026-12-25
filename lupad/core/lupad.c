@@ -42,7 +42,8 @@ void *memcpy(void *d, const void *s, __SIZE_TYPE__ n) {
 /* metres: a span counts as hanging between the tops of two towers of this height. Almost none has its height on the map
  */
 #define WIRE 50
-#define MAXS 400 /* take-off spots */
+#define MAXS 480 /* take-off spots */
+#define MAXSH 1200 /* stretches of wire that nothing may cross */
 #define MAXD 12 /* drones */
 #define MAXR 420 /* squares in one flight */
 #define MAXW 2600 /* points in one flight path */
@@ -116,8 +117,8 @@ API u16 MID[GH][GW], HI[GH][GW], LO[GH][GW];
 /* obstacles: x, y, radius, height above ground */
 API float OB[MAXO][4];
 API int no;
-/* power lines: the two ends of every span */
-API float WR[MAXWR][4];
+/* power lines: the two ends of every span, and how high above the sea the wire hangs there */
+API float WR[MAXWR][6];
 API int nw;
 /* STOP: 1 where the planner may send a crew on its own. For short ranges only the fewest stops that see every street,
  * so that no leftovers cost a drive each. Take-off spots, and the exact ground height there: every height in a flight
@@ -148,7 +149,7 @@ static int qg[MAXT * MAXT], tw, nb;
 static float bx[MAXB], by[MAXB], bw[MAXB];
 static int bn[MAXB];
 static u16 bstart[MAXB + 1], blist[MAXQ];
-/* everything over 40 m, and how high its top is above the sea */
+/* everything over 20 m, and how high its top is above the sea */
 static int tall[MAXO], ntall;
 static float otop[MAXO];
 /* no-fly circles: buildings too tall to pass over, joined where they stand close together */
@@ -158,6 +159,10 @@ static int nh;
 static u16 over[GH][GW];
 /* metres to the edge of the airport circle */
 static float qa[MAXQ], sa[MAXS];
+/* stretches of wire that a drone can pass neither over nor far below, and the metres to the nearest one */
+static double SHX[MAXSH][4];
+static int nsh;
+static float qw_[MAXQ], sw_[MAXS];
 /* metres looked at round a take-off spot when choosing where to go next */
 #define REACH 2500
 #define MAXN 3200000
@@ -200,6 +205,8 @@ static int via[MAXP];
 API u8 SHUT[MAXP], NOGO[MAXS];
 /* only for the replay: plan as 0.2 did, as if every road were straight and dry */
 API int BLIND;
+/* only for the replay: a crew that waits for a battery stands still, as before 0.3 */
+API int STAY;
 /* the piece where the car stands, -1 when it does not matter yet */
 API int car_at = -1;
 
@@ -387,10 +394,51 @@ API int squares(void) {
 }
 /* for area jobs, after the caller filled QX, QY and QW */
 API void area_squares(void) { reach(); }
+/* height of span s above the sea, t of the way along it */
+static double wire_at(int s, double t) { return WR[s][4] + (WR[s][5] - WR[s][4]) * t; }
+/* How far below the straight line between two tower tops a drone must stay: 20 m for towers lower than the 50 m that
+ * are counted, 20 m to spare, and the sag of a long span */
+static double below(int s) { return 40 + (sq(WR[s][2] - WR[s][0]) + sq(WR[s][3] - WR[s][1])) / 11000; }
+/* does the straight line cross a stretch of wire that nothing may cross? */
+static int walled(double ax, double ay, double bx_, double by_) {
+    double x0 = mind(ax, bx_), x1 = maxd(ax, bx_), y0 = mind(ay, by_), y1 = maxd(ay, by_), dx = bx_ - ax, dy = by_ - ay;
+    for (int i = 0; i < nsh; i++) {
+        const double *b = SHX[i];
+        if (x1 < mind(b[0], b[2]) || x0 > maxd(b[0], b[2]) || y1 < mind(b[1], b[3]) || y0 > maxd(b[1], b[3])) continue;
+        double ex = b[2] - b[0], ey = b[3] - b[1], det = dx * ey - dy * ex;
+        if (absd(det) < 1e-6) continue;
+        double t = ((b[0] - ax) * ey - (b[1] - ay) * ex) / det, u = ((b[0] - ax) * dy - (b[1] - ay) * dx) / det;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 1;
+    }
+    return 0;
+}
+static double to_shut(double x, double y) {
+    double m = BIG;
+    for (int i = 0; i < nsh; i++) {
+        const double *b = SHX[i];
+        double dx = b[2] - b[0], dy = b[3] - b[1], l2 = dx * dx + dy * dy,
+               t = l2 > 0 ? ((x - b[0]) * dx + (y - b[1]) * dy) / l2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        m = mind(m, sq(b[0] + t * dx - x) + sq(b[1] + t * dy - y));
+    }
+    return m < BIG ? root(m) : BIG;
+}
 static int in_tower(double x, double y) {
     for (int i = 0; i < nh; i++)
         if (sq(x - HX[i]) + sq(y - HY[i]) < sq(HR[i] + 40)) return 1;
     return 0;
+}
+/* A drone goes straight up from its take-off spot: 45 m from every wire on the map, 15 m from everything tall */
+static int sky_free(double x, double y) {
+    for (int s = 0; s < nw; s++) {
+        double dx = WR[s][2] - WR[s][0], dy = WR[s][3] - WR[s][1], px = x - WR[s][0], py = y - WR[s][1],
+               l2 = dx * dx + dy * dy, t = l2 > 0 ? (px * dx + py * dy) / l2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        if (sq(px - dx * t) + sq(py - dy * t) < 45 * 45) return 0;
+    }
+    for (int k = 0; k < ntall; k++)
+        if (sq(x - OB[tall[k]][0]) + sq(y - OB[tall[k]][1]) < sq(OB[tall[k]][2] + 15)) return 0;
+    return 1;
 }
 static int in_airport(double x, double y) { return !G[G_AIRPORT] && sq(x - G[G_AX]) + sq(y - G[G_AY]) < sq(G[G_AR]); }
 
@@ -408,7 +456,7 @@ static void ready1(double agl) {
     for (int o = 0; o < no; o++) {
         double x = OB[o][0], y = OB[o][1], r = OB[o][2];
         otop[o] = (float)(ground(x, y) + OB[o][3]);
-        if (OB[o][3] <= 40) continue;
+        if (OB[o][3] <= 20) continue;
         tall[ntall++] = o;
         /* too tall to pass over, or on a ridge where passing over would break the height cap: go round */
         if (OB[o][3] > G[G_MAXAGL] - 20 || otop[o] + 20 > lowest(x, y, r + 30) + G[G_MAXAGL] + 5) {
@@ -420,19 +468,43 @@ static void ready1(double agl) {
                 for (int i = gx(x - r - 30); i <= gx(x + r + 30); i++)
                     if (otop[o] + 20 > over[j][i]) over[j][i] = (u16)(otop[o] + 21);
     }
-    /* wires go straight from tower to tower, also high over a valley */
-    for (int s = 0; s < nw; s++) {
-        double ax = WR[s][0], ay = WR[s][1], dx = WR[s][2] - ax, dy = WR[s][3] - ay, a = ground(ax, ay) + WIRE,
-               b = ground(ax + dx, ay + dy) + WIRE;
-        int n = (int)(hyp(dx, dy) / 25) + 1;
-        for (int k = 0; k <= n; k++) {
-            double t = (double)k / n, x = ax + dx * t, y = ay + dy * t, z = maxd(a + (b - a) * t, ground(x, y) + WIRE);
-            if (x < -30 || y < -30 || x > GW * 100 + 30 || y > GH * 100 + 30) continue;
-            for (int j = gy(y - 30); j <= gy(y + 30); j++)
-                for (int i = gx(x - 30); i <= gx(x + 30); i++)
-                    if (z + 20 > over[j][i]) over[j][i] = (u16)(z + 21);
+    /* Wires go straight from tower to tower. Where the drone can pass over one and stay near the legal height, it does.
+     * Where the wire hangs high over a valley, it passes far below. Nothing may cross the stretches in between. */
+    nsh = 0;
+    for (int pass = 0; pass < 2; pass++)
+        for (int s = 0; s < nw; s++) {
+            double ax = WR[s][0], ay = WR[s][1], dx = WR[s][2] - ax, dy = WR[s][3] - ay;
+            int n = (int)(hyp(dx, dy) / 25) + 1, from = -1;
+            for (int k = 0; k <= n + 1; k++) {
+                double t = (double)k / n, x = ax + dx * t, y = ay + dy * t;
+                int out = k > n || x < -30 || y < -30 || x > GW * 100 + 30 || y > GH * 100 + 30, shut = 0;
+                if (!out) {
+                    double z = maxd(wire_at(s, t), ground(x, y) + WIRE);
+                    if (z + 20 <= lowest(x, y, 30) + G[G_MAXAGL] + G[G_STEEP]) {
+                        for (int j = gy(y - 30); !pass && j <= gy(y + 30); j++)
+                            for (int i = gx(x - 30); i <= gx(x + 30); i++)
+                                if (z + 20 > over[j][i]) over[j][i] = (u16)(z + 21);
+                    } else if (pass) { /* the highest that a route can be here */
+                        double top = highest(x, y, 50) + 25;
+                        for (int j = gy(y - 50); j <= gy(y + 50); j++)
+                            for (int i = gx(x - 50); i <= gx(x + 50); i++)
+                                top = maxd(top, maxd(LO[j][i] + G[G_MAXAGL], over[j][i]));
+                        shut = wire_at(s, t) - below(s) < top + 5;
+                    }
+                }
+                if (shut && from < 0) from = k;
+                if (!shut && from >= 0) {
+                    double a = maxd(0, from - .6) / n, b = mind(n, k - .4) / n;
+                    if (nsh < MAXSH) {
+                        SHX[nsh][0] = ax + dx * a;
+                        SHX[nsh][1] = ay + dy * a;
+                        SHX[nsh][2] = ax + dx * b;
+                        SHX[nsh++][3] = ay + dy * b;
+                    }
+                    from = -1;
+                }
+            }
         }
-    }
     /* two circles with no safe gap between them become one */
     for (int i = 0; i < nh; i++)
         for (int j = i + 1; j < nh; j++) {
@@ -466,12 +538,15 @@ static void ready1(double agl) {
             z = maxd(cap, top - clear + 20);
         }
         if (over[gy(y)][gx(x)] > z) z = over[gy(y)][gx(x)];
-        if (in_tower(x, y) && !WHY[q]) WHY[q] = 2;
+        qw_[q] = (float)to_shut(x, y);
+        if ((in_tower(x, y) || qw_[q] < 60) && !WHY[q]) WHY[q] = 2;
         QZ[q] = (float)z;
         qg[clampi((int)(y / s), 0, tw - 1) * tw + clampi((int)(x / s), 0, tw - 1)] = q;
     }
     for (int i = 0; i < ns; i++) {
-        spot_ok[i] = !in_airport(SP[i][0], SP[i][1]) && !in_tower(SP[i][0], SP[i][1]);
+        sw_[i] = (float)to_shut(SP[i][0], SP[i][1]);
+        spot_ok[i] = !in_airport(SP[i][0], SP[i][1]) && !in_tower(SP[i][0], SP[i][1]) && sw_[i] >= 60 &&
+                     sky_free(SP[i][0], SP[i][1]);
         sa[i] = (float)(hyp(SP[i][0] - G[G_AX], SP[i][1] - G[G_AY]) - G[G_AR]);
     }
     for (int q = 0; q < nq; q++) qa[q] = (float)(hyp(QX[q] - G[G_AX], QY[q] - G[G_AY]) - G[G_AR]);
@@ -563,6 +638,10 @@ static int cuts_by(double ax, double ay, double bx_, double by_, double spare) {
     return sq(ax + t * dx - G[G_AX]) + sq(ay + t * dy - G[G_AY]) < sq(G[G_AR] - spare) - 1;
 }
 static int cuts(double ax, double ay, double bx_, double by_) { return cuts_by(ax, ay, bx_, by_, 0); }
+/* no leg of a route may go there: the airport circle, or a wire that cannot be passed */
+static int barred(double ax, double ay, double bx_, double by_) {
+    return cuts(ax, ay, bx_, by_) || walled(ax, ay, bx_, by_);
+}
 
 /* ---------- a flight as 3D points ---------- */
 static int put(double x, double y, double z, int k) {
@@ -575,13 +654,21 @@ static int put(double x, double y, double z, int k) {
     }
     return nW;
 }
-/* follow the ground: split a leg where it would come too close to the ground or climb above the legal height */
+/* how far along a leg, 0 to 1, the next 100 m square starts */
+static double edge(double a, double d, double t) {
+    if (absd(d) < 1e-6) return 1;
+    double v = (a + d * t) / 100, k = (double)(int)v;
+    return ((d > 0 ? k + 1 : k == v ? k - 1 : k) * 100 - a) / d;
+}
+/* follow the ground: split a leg where it would come too close to the ground or climb above the legal height. Looks
+ * into every 100 m square on the way, and at least every 10 m */
 static void follow(double ax, double ay, double az, double bx_, double by_, double bz, int deep) {
-    double l = hyp(bx_ - ax, by_ - ay), worst = 0, wt = 0, wz = 0;
-    int n = (int)(l / 20);
-    for (int i = 1; i < n; i++) {
-        double t = (double)i / n, x = ax + (bx_ - ax) * t, y = ay + (by_ - ay) * t, z = az + (bz - az) * t,
-               hi = highest(x, y, 25), top = lowest(x, y, 25) + G[G_MAXAGL];
+    double dx = bx_ - ax, dy = by_ - ay, l = hyp(dx, dy), worst = 0, wt = 0, wz = 0;
+    if (l < 5) return;
+    for (double a = 0, b; a < 1; a = b) {
+        b = mind(mind(a + 10 / l, 1), mind(maxd(edge(ax, dx, a), a + .5 / l), maxd(edge(ay, dy, a), a + .5 / l)));
+        double t = (a + b) / 2, x = ax + dx * t, y = ay + dy * t, z = az + (bz - az) * t, hi = highest(x, y, 25),
+               top = lowest(x, y, 25) + G[G_MAXAGL];
         double must = maxd(hi + 22, over[gy(y)][gx(x)]), want = maxd(mind(hi + G[G_CLEAR], top), must),
                cap = maxd(top, want), e = 0, to = want;
         /* clearance first, then the height cap */
@@ -589,7 +676,7 @@ static void follow(double ax, double ay, double az, double bx_, double by_, doub
             e = 1000 + must - z;
         else if (z < want - 6)
             e = 100 + want - z;
-        else if (z > cap + 4) {
+        else if (z > cap + 3) {
             e = z - cap;
             to = cap;
         }
@@ -603,9 +690,9 @@ static void follow(double ax, double ay, double az, double bx_, double by_, doub
     /* a long leg over many ridges: from here on cut it in half, so that every piece gets short enough to be right */
     if (deep >= 9) {
         double x, y, z, hi, top, must, want;
-        wt = (double)(n / 2) / n;
-        x = ax + (bx_ - ax) * wt;
-        y = ay + (by_ - ay) * wt;
+        wt = .5;
+        x = ax + dx * wt;
+        y = ay + dy * wt;
         z = az + (bz - az) * wt;
         hi = highest(x, y, 25);
         top = lowest(x, y, 25) + G[G_MAXAGL];
@@ -613,7 +700,7 @@ static void follow(double ax, double ay, double az, double bx_, double by_, doub
         want = maxd(mind(hi + G[G_CLEAR], top), must);
         wz = z < want ? want : mind(z, maxd(top, want));
     }
-    double x = ax + (bx_ - ax) * wt, y = ay + (by_ - ay) * wt;
+    double x = ax + dx * wt, y = ay + dy * wt;
     follow(ax, ay, az, x, y, wz, deep + 1);
     put(x, y, wz, 2);
     follow(x, y, wz, bx_, by_, bz, deep + 1);
@@ -637,7 +724,7 @@ static void round_towers(double ax, double ay, double az, double bx_, double by_
     }
     double l = root(l2), r = HR[o] + 45, side = (HX[o] - ax) * dy - (HY[o] - ay) * dx > 0 ? -1 : 1,
            x = HX[o] + side * r * dy / l, y = HY[o] - side * r * dx / l;
-    if (in_airport(x, y)) {
+    if (in_airport(x, y) || walled(ax, ay, x, y) || walled(x, y, bx_, by_)) {
         x = HX[o] - side * r * dy / l;
         y = HY[o] + side * r * dx / l;
     }
@@ -662,6 +749,7 @@ static int clips(int s) {
         for (int j = 0; j <= n; j++)
             if (in_airport(W3[i - 1][0] + dx * j / n, W3[i - 1][1] + dy * j / n)) return k;
         if (cuts_by(W3[i][0], W3[i][1], SP[s][0], SP[s][1], 90)) return k;
+        if (walled(W3[i - 1][0], W3[i - 1][1], W3[i][0], W3[i][1])) return k;
         if (W3[i][3] == 1) k++;
     }
     return -1;
@@ -669,15 +757,18 @@ static int clips(int s) {
 /* lowest safe height above sea level for flying straight home from anywhere on the path, the middle of a long leg
  * included */
 static double home_height(int s) {
-    static float P[MAXW * 2][2];
+    static float P[MAXW * 2][3];
     int n = 0;
-    double m = 0, X = SP[s][0], Y = SP[s][1];
+    double m = 0, X = SP[s][0], Y = SP[s][1], top = 0;
     for (int i = 0; i < nW; i++) {
-        double ax = W3[i ? i - 1 : 0][0], ay = W3[i ? i - 1 : 0][1], dx = W3[i][0] - ax, dy = W3[i][1] - ay;
+        double ax = W3[i ? i - 1 : 0][0], ay = W3[i ? i - 1 : 0][1], az = W3[i ? i - 1 : 0][2], dx = W3[i][0] - ax,
+               dy = W3[i][1] - ay, dz = W3[i][2] - az;
         int c = (int)(hyp(dx, dy) / 80) + 1;
+        top = maxd(top, W3[i][2]);
         for (int k = 1; k <= c && n < MAXW * 2; k++) {
             P[n][0] = (float)(ax + dx * k / c);
-            P[n++][1] = (float)(ay + dy * k / c);
+            P[n][1] = (float)(ay + dy * k / c);
+            P[n++][2] = (float)(az + dz * k / c);
         }
     }
     for (int i = 0; i < n; i++) {
@@ -705,6 +796,28 @@ static double home_height(int s) {
             near = sq(P[i][0] + t * dx - OB[o][0]) + sq(P[i][1] + t * dy - OB[o][1]) < sq(OB[o][2] + 60);
         }
         if (near) best = otop[o] + 20;
+    }
+    /* wires across any straight line home: over them, or far below. A drone that is higher than the return height flies
+     * home at the height it has */
+    for (int again = 1, g = 0; again && g < 60; g++) {
+        again = 0;
+        for (int w = 0; w < nw; w++) {
+            double far_ = below(w) - 10;
+            if (best >= maxd(WR[w][4], WR[w][5]) + 20 || maxd(best, top) <= mind(WR[w][4], WR[w][5]) - far_) continue;
+            double ex = WR[w][2] - WR[w][0], ey = WR[w][3] - WR[w][1];
+            for (int i = 0; i < n; i++) {
+                double dx = X - P[i][0], dy = Y - P[i][1], det = dx * ey - dy * ex;
+                if (absd(det) < 1e-6) continue;
+                double t = ((WR[w][0] - P[i][0]) * ey - (WR[w][1] - P[i][1]) * ex) / det,
+                       u = ((WR[w][0] - P[i][0]) * dy - (WR[w][1] - P[i][1]) * dx) / det;
+                if (t < -.02 || t > 1.02 || u < -.02 || u > 1.02) continue;
+                double z = wire_at(w, u), at = maxd(best, P[i][2]);
+                if (at < z + 20 && at > z - far_) {
+                    best = z + 20.5;
+                    again = 1;
+                }
+            }
+        }
     }
     return best;
 }
@@ -1057,16 +1170,18 @@ static double qd(int a, int b, int s) {
            Y = b < 0 ? SP[s][1] : QY[b], l = hyp(X - x, Y - y), l0 = l;
     l = l < 1 ? l : l * windy[(int)(64 * mind(1, absd((X - x) * w_x + (Y - y) * w_y) / l))];
     if (!G[G_AIRPORT] && (a < 0 ? sa[s] : qa[a]) + (b < 0 ? sa[s] : qa[b]) < l0 && cuts(x, y, X, Y)) l += 1e5;
+    if ((a < 0 ? sw_[s] : qw_[a]) + (b < 0 ? sw_[s] : qw_[b]) < l0 && walled(x, y, X, Y)) l += 1e5;
     return l;
 }
 /* Shorten the round trip: turn stretches of it round, and move one, two or three squares to a better place. The price
  * of every bend counts, and so does the wind. */
 static double TX[MAXR + 4], TY[MAXR + 4];
-static float TA[MAXR + 4];
+static float TA[MAXR + 4], TW[MAXR + 4];
 static double tleg(int a, int b) {
     double dx = TX[b] - TX[a], dy = TY[b] - TY[a], l = hyp(dx, dy),
            p = l < 1 ? l : l * windy[(int)(64 * mind(1, absd(dx * w_x + dy * w_y) / l))];
-    return !G[G_AIRPORT] && TA[a] + TA[b] < l && cuts(TX[a], TY[a], TX[b], TY[b]) ? p + 1e5 : p;
+    if (!G[G_AIRPORT] && TA[a] + TA[b] < l && cuts(TX[a], TY[a], TX[b], TY[b])) p += 1e5;
+    return TW[a] + TW[b] < l && walled(TX[a], TY[a], TX[b], TY[b]) ? p + 1e5 : p;
 }
 static double tturn(const double *d, int a, int b, int c) {
     return a < 0 || c < 0 ? 0 : turn(d, TX[b] - TX[a], TY[b] - TY[a], TX[c] - TX[b], TY[c] - TY[b]) * d[D_SPEED];
@@ -1078,11 +1193,13 @@ static void tidy(const double *d, int s) {
     TX[0] = TX[n + 1] = SP[s][0];
     TY[0] = TY[n + 1] = SP[s][1];
     TA[0] = TA[n + 1] = sa[s];
+    TW[0] = TW[n + 1] = sw_[s];
     for (int i = 1; i <= n; i++) {
         int q = R[i - 1];
         TX[i] = QX[q];
         TY[i] = QY[q];
         TA[i] = qa[q];
+        TW[i] = qw_[q];
     }
     for (int i = 0; i <= n + 1; i++) T[i] = i;
 #define AT(i) ((i) < 0 || (i) > n + 1 ? -1 : T[i])
@@ -1201,7 +1318,7 @@ static double choose(int dr, int s, double away, int simple) {
                 int q = pick[i];
                 if (tag[q] == tick) continue;
                 double l = sq(QX[q] - x) + sq(QY[q] - y);
-                if (l < best && !cuts(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
+                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
                     best = l;
                     c = q;
                 }
@@ -1228,7 +1345,7 @@ static double choose(int dr, int s, double away, int simple) {
                 if (!usable(q, s, range) || (away <= 0 && SLICE[q] != dr)) continue;
                 double tl = leg(d, x, y, z, QX[q], QY[q], QZ[q]), tt = turn(d, ux, uy, QX[q] - x, QY[q] - y),
                        l = maxd(far(QX[q] - x, QY[q] - y) / v, absd(QZ[q] - z) / d[D_UP]) + tt;
-                if (l < best && !cuts(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
+                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
                     best = l;
                     c = q;
                     tc = tl + tt;
@@ -1483,9 +1600,10 @@ API double route(int dr, int s) {
 
 /* How much a square in another crew's part counts, from the minutes since this crew last heard from the others. Fresh
    news: help out where the most water is likely. No news for ten minutes: own part first, others only when it is empty.
-   After two hours stay in it, so that two drones do not meet over the same street. */
+   After two hours stay in it, so that two drones do not meet over the same street.
+   Two drones in touch choose freely: with only two parts, one of them can be the dry half of the town. */
 API double away_for(double quiet, int drones) {
-    return drones < 2 ? 1 : quiet < 10 ? G[G_FRESH] : quiet > 120 ? 0 : G[G_QUIET];
+    return drones < 2 ? 1 : quiet < 10 ? drones < 3 ? 1 : G[G_FRESH] : quiet > 120 ? 0 : G[G_QUIET];
 }
 
 /* The town in parts, one per drone, around where the crews stand. A drone that films more squares an hour gets more of
@@ -1751,7 +1869,8 @@ static double last_on(int k, double t) {
     return went[k] <= t ? maxd(l, went[k]) : l;
 }
 
-/* does a straight flight from a to b at these heights cross a power line with less than 10 m to spare? */
+/* does a straight flight from a to b at these heights cross a power line with less than 10 m to spare above it, or too
+ * little below it? */
 static int hits_wire(double ax, double ay, double az, double bx_, double by_, double bz) {
     double dx = bx_ - ax, dy = by_ - ay;
     if (absd(dx) + absd(dy) < 1) return 0;
@@ -1761,21 +1880,25 @@ static int hits_wire(double ax, double ay, double az, double bx_, double by_, do
         double t = ((WR[s][0] - ax) * ey - (WR[s][1] - ay) * ex) / det,
                u = ((WR[s][0] - ax) * dy - (WR[s][1] - ay) * dx) / det;
         if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-        double g = ground(WR[s][0], WR[s][1]), z = g + (ground(WR[s][2], WR[s][3]) - g) * u + WIRE;
-        if (az + (bz - az) * t < z + 10) return 1;
+        double z = az + (bz - az) * t - wire_at(s, u);
+        if (z < 10 && z > 15 - below(s)) return 1;
     }
     return 0;
 }
-/* check a finished path against the rules, square by square and every 40 m along each leg */
+/* check a finished path against the rules, every 8 m along each leg */
 API void check(int s) {
     for (int i = 1; i < nW; i++) {
         double dx = W3[i][0] - W3[i - 1][0], dy = W3[i][1] - W3[i - 1][1], dz = W3[i][2] - W3[i - 1][2];
-        int n = (int)(hyp(dx, dy) / 40) + 1;
+        int n = (int)(hyp(dx, dy) / 8) + 1;
         for (int k = 0; k <= n; k++) {
             double x = W3[i - 1][0] + dx * k / n, y = W3[i - 1][1] + dy * k / n, z = W3[i - 1][2] + dz * k / n;
             if (in_airport(x, y)) OUT[O_BADAIR]++;
-            if (z > maxd(maxd(LO[gy(y)][gx(x)] + G[G_MAXAGL] + 5, highest(x, y, 45) + 25), over[gy(y)][gx(x)] + 5))
-                OUT[O_BADHIGH]++;
+            double cap = highest(x, y, 45) + 25; /* a step down lies on the edge of a square: 3 m either way is fine */
+            for (int e = 0; e < 4; e++) {
+                int i_ = gx(x + (e & 1 ? 3 : -3)), j_ = gy(y + (e & 2 ? 3 : -3));
+                cap = maxd(cap, maxd(LO[j_][i_] + G[G_MAXAGL], over[j_][i_]) + 5);
+            }
+            if (z > cap) OUT[O_BADHIGH]++;
             if (z < highest(x, y, 0) + 20) OUT[O_BADLOW]++;
             for (int j = 0; j < ntall; j++) {
                 int o = tall[j];
@@ -1809,7 +1932,8 @@ API void check(int s) {
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 bad = sq(x + t * hx - o[0]) + sq(y + t * hy - o[1]) < sq(o[2] + 5);
             }
-            if (!bad) bad = hits_wire(x, y, plan_home, SP[s][0], SP[s][1], plan_home);
+            double z = maxd(plan_home, W3[i - 1][2] + (W3[i][2] - W3[i - 1][2]) * k / n);
+            if (!bad) bad = hits_wire(x, y, z, SP[s][0], SP[s][1], z);
         }
         if (bad) {
             OUT[O_BADHOME]++;
@@ -1986,6 +2110,8 @@ API double simulate(void) {
     int roads_ = nr > 0;
     for (int k = 0; k < MAXD; k++) pos_[k] = roads_ && M[M_FROM] > 0 ? (int)M[M_FROM] - 1 : -1;
     for (int i = 0; i < 3; i++) IDLE[i] = 0;
+    double used[MAXD];
+    for (int k = 0; k < MAXD; k++) used[k] = -1;
     if (roads_) {
         memset(closed, 0, sizeof closed);
         for (int p = 0; p < nr; p++) closed_at[p] = (float)BIG;
@@ -2008,20 +2134,29 @@ API double simulate(void) {
             freeAt[k] = end;
             continue;
         }
+        /* A crew that has to wait, for a battery, for daylight or for the wind, first drives to where its next flight
+         * is best, and waits there. until_: when the wait is over, 0 when the drone can go now */
+        double until_ = 0;
         if (now > freeAt[k] + 1) {
-            IDLE[1] += now - freeAt[k];
-            freeAt[k] = now;
-            continue;
+            if (roads_ && !STAY && spot[k] >= 0 && used[k] != now && now > freeAt[k] + 60) {
+                used[k] = until_ = now;
+                now = freeAt[k];
+            } else {
+                IDLE[1] += now - freeAt[k];
+                freeAt[k] = now;
+                continue;
+            }
         }
+        double when = until_ > 0 ? until_ : now;
         /* what this crew knows right now: its own marks, and what the command post knew when they last had contact */
         /* a drone that the wind or the rain keeps down gives its part away as long as that lasts */
         double news = mode ? -1 : last_on(k, now);
         int gone = 0;
         for (int j = 0; j < nd; j++)
-            if (j != k && (gone_t[j] <= news || (mode == 0 && !may_fly(j, now)))) gone |= 1 << j;
-        sky(k, now);
+            if (j != k && (gone_t[j] <= news || (mode == 0 && !may_fly(j, when)))) gone |= 1 << j;
+        sky(k, when);
         wind = hyp(G[G_WX], G[G_WY]);
-        int dark = M[M_SKY] > 0 && SKY[sky_(now)][2] <= 0;
+        int dark = M[M_SKY] > 0 && SKY[sky_(when)][2] <= 0;
         if (mode == 0) take_over(gone);
         for (int q = 0; q < nq; q++) {
             int mine = own[k][q] <= now, theirs = HEARD[q] <= news,
@@ -2039,7 +2174,7 @@ API double simulate(void) {
         {
             double lim = 0;
             if (M[M_SKY] > 0) {
-                int h = sky_(now);
+                int h = sky_(when);
                 while (h < (int)M[M_SKY] && may_fly(k, h * 3600. + 1)) h++;
                 lim = maxd(1, h * 3600. - now);
             }
@@ -2047,7 +2182,15 @@ API double simulate(void) {
         }
         double away = mode & 1 ? 0 : mode == 2 ? 1 : away_for((now - news) / 60, nd - __builtin_popcount((u32)gone));
         layer(D[k][D_AGL]);
+        double change = D[k][D_SWAP];
+        if (until_ > 0) D[k][D_SWAP] += until_ - now; /* what can be driven in the meantime costs nothing */
         double t = plan_next(k, spot[k], away, mode >= 2);
+        D[k][D_SWAP] = change;
+        if (until_ > 0 && (t <= 0 || !nR || plan_spot == spot[k])) { /* nothing to gain by moving */
+            IDLE[1] += until_ - now;
+            freeAt[k] = until_;
+            continue;
+        }
         /* night: everybody rests and charges */
         if (dark) {
             double h = now;
@@ -2085,6 +2228,11 @@ API double simulate(void) {
                 nogo[k][ks] = 1;
                 spot[k] = -1;
                 freeAt[k] = maxd(now + 60, t1);
+                continue;
+            }
+            if (until_ > 0) {
+                spot[k] = ks;
+                freeAt[k] = maxd(now, t1 + G[G_PACK] * .57);
                 continue;
             }
             nR = kn;

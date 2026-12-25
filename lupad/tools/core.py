@@ -38,7 +38,7 @@ GW, GH, MAXP, MAXQ, MAXO, MAXS, MAXD, MAXR, MAXW, BINS, MAXWR, SKYH = (
     60000,
     24000,
     800,
-    400,
+    480,
     12,
     420,
     2600,
@@ -107,7 +107,7 @@ RC, RK, RO, PQ, RQ, SR, WR, WP, SHUT = (
     arr("PQ", C.c_int, (MAXP,)),
     arr("RQ", C.c_int, (MAXP,)),
     arr("SR", C.c_int, (MAXS,)),
-    arr("WR", C.c_float, (MAXWR, 4)),
+    arr("WR", C.c_float, (MAXWR, 6)),
     arr("WP", C.c_ubyte, (MAXP,)),
     arr("SHUT", C.c_ubyte, (MAXP,)),
 )
@@ -157,7 +157,11 @@ def load(name, keep=None):
     LO[:] = lo
     h["mine"] = np.flatnonzero(k)
     h["level"] = f & 3
-    ob, sp, wr = h["obstacles"], h["spots"], [[*a, *b] for l in h["lines"] for a, b in zip(l, l[1:])]
+    ob, sp, wr = (
+        h["obstacles"],
+        h["spots"],
+        [[*a[:2], *b[:2], a[2], b[2]] for l in h["lines"] for a, b in zip(l, l[1:])],
+    )
     num("no").value, num("ns").value, num("nw").value = len(ob), len(sp), len(wr)
     for i, x in enumerate(ob):
         OB[i] = x[:4]

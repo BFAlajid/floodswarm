@@ -1,0 +1,2166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cebu flood swarm</title>
+    <meta
+      name="claude:search"
+      content="A playable drone swarm simulation over real Cebu City streets. You watch 12 drones map flooded streets with no central control, cut their radio, crash drones and race four strategies on the same map. Below it are charts from thousands of test missions. Also called a flood mapping simulator or multi-agent search simulation."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" />
+    <style>
+      :root {
+        color-scheme: light;
+        --hi: #ff6b1a;
+        --hiink: #1c0f06;
+        --sea: #0d5c63;
+        --land: #ffffff;
+        --isle: #d5e3e4;
+        --paper: #ffffff;
+        --ink: #10292d;
+        --mute: #4d6469;
+        --rule: #d3dedf;
+        --well: #edf3f3;
+        --s0: #c3cecf;
+        --s1: #71868a;
+        --w1: #84b9f3;
+        --w2: #257de0;
+        --w3: #0e3d7e;
+        --c0: #6d7f83;
+        --c1: #0a8f6b;
+        --c2: #e0568f;
+        --c3: #5b3fd6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --sea: #062a2f;
+          --land: #142a2f;
+          --isle: #0e2024;
+          --paper: #0f2226;
+          --ink: #e8f1f2;
+          --mute: #a3b7bb;
+          --rule: #29454b;
+          --well: #17323a;
+          --s0: #33515a;
+          --s1: #8da3a8;
+          --w1: #2370cd;
+          --w2: #519ced;
+          --w3: #b6d5f8;
+          --c0: #93a5a9;
+          --c1: #0f9d74;
+          --c2: #ea6aa0;
+          --c3: #8f7cf0;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --sea: #062a2f;
+        --land: #142a2f;
+        --isle: #0e2024;
+        --paper: #0f2226;
+        --ink: #e8f1f2;
+        --mute: #a3b7bb;
+        --rule: #29454b;
+        --well: #17323a;
+        --s0: #33515a;
+        --s1: #8da3a8;
+        --w1: #2370cd;
+        --w2: #519ced;
+        --w3: #b6d5f8;
+        --c0: #93a5a9;
+        --c1: #0f9d74;
+        --c2: #ea6aa0;
+        --c3: #8f7cf0;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 56px;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.5 Overpass,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 46px);
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: clamp(26px, 3.6vw, 36px);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 18px;
+        line-height: 1.3;
+        font-weight: 700;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--hi);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      .tape {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--hi);
+        color: var(--hiink);
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 34px;
+        height: 34px;
+        text-align: center;
+        white-space: nowrap;
+      }
+    </style>
+    <div class="tape" role="note">Simulation, not live flood information</div>
+
+    <style>
+      .top {
+        background: var(--sea);
+        color: #fff;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .say {
+        padding: 18px 16px 14px;
+      }
+      .say p {
+        margin-top: 6px;
+        font-size: 16px;
+        line-height: 1.4;
+        color: #d6e9ea;
+        max-width: 46ch;
+      }
+      .map {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 12/13.4;
+        overflow: hidden;
+        background: var(--sea);
+        touch-action: pan-y;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .map canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform-origin: 0 0;
+      }
+      .clock {
+        position: absolute;
+        left: 14px;
+        top: 10px;
+        color: var(--ink);
+        pointer-events: none;
+        text-shadow:
+          0 0 6px var(--land),
+          0 0 6px var(--land),
+          0 0 6px var(--land);
+      }
+      .clock b {
+        display: block;
+        font-size: 42px;
+        line-height: 1;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock span {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .play {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .play button {
+        border: 0;
+        height: 52px;
+        min-width: 52px;
+        border-radius: 26px;
+        font-weight: 700;
+        background: var(--hi);
+        color: var(--hiink);
+      }
+      .play .sp {
+        background: #fff;
+        color: #10292d;
+        font-size: 15px;
+        padding: 3px 14px 0;
+        height: 44px;
+        min-width: 64px;
+        border-radius: 22px;
+      }
+      .zoom {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .zoom button {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 22px;
+        background: #fff;
+        color: #10292d;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 1px 5px #0004;
+      }
+      .icon {
+        width: 22px;
+        height: 22px;
+        display: block;
+        margin: auto;
+        fill: currentColor;
+      }
+      #wait {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: var(--sea);
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+        padding: 24px;
+      }
+      #wait[hidden] {
+        display: none;
+      }
+      @media (min-width: 680px) {
+        .app {
+          --h: max(440px, min(calc(100dvh - 150px), 62vw));
+          grid-template-columns: calc(var(--h) * 12 / 13.4) minmax(280px, 1fr);
+          grid-template-rows: auto 1fr;
+        }
+        .say {
+          grid-column: 1/-1;
+          padding: 20px 24px 16px;
+        }
+        .say p {
+          max-width: none;
+        }
+        .map {
+          height: var(--h);
+          position: sticky;
+          top: 34px;
+        }
+      }
+    </style>
+    <div class="top">
+      <div class="app">
+        <div class="say">
+          <h1>Cebu flood swarm</h1>
+          <p>The phone signal is down. Drones map the flooded streets on their own, with nobody in charge.</p>
+        </div>
+        <div class="map" id="map">
+          <canvas id="base"></canvas><canvas id="known"></canvas
+          ><canvas
+            id="over"
+            tabindex="0"
+            role="img"
+            aria-label="Map of Cebu City streets with the drones on it. Tap a drone to see only what it knows."
+          ></canvas>
+          <div class="clock"><b id="clock">0:00</b><span>hours into the mission</span></div>
+          <div class="zoom">
+            <button id="zin" aria-label="Zoom in">+</button
+            ><button id="zout" aria-label="Zoom out" hidden>&minus;</button>
+          </div>
+          <div class="play">
+            <button class="sp" id="speed" aria-label="Change speed">3 min/s</button
+            ><button id="play" aria-label="Pause">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path id="playicon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+              </svg>
+            </button>
+          </div>
+          <div id="wait">Loading the streets</div>
+        </div>
+
+        <style>
+          .panel {
+            background: var(--paper);
+            color: var(--ink);
+            padding: 14px 16px 26px;
+            display: grid;
+            gap: 18px;
+            align-content: start;
+          }
+          .seg {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 4px;
+            background: var(--well);
+            border-radius: 12px;
+            padding: 4px;
+          }
+          .seg button {
+            border: 0;
+            background: none;
+            border-radius: 9px;
+            min-height: 44px;
+            font-weight: 600;
+            font-size: 15px;
+            line-height: 1.15;
+            padding: 4px 6px;
+          }
+          .seg button[aria-pressed="true"] {
+            background: var(--ink);
+            color: var(--paper);
+          }
+          .key {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            font-size: 14px;
+            color: var(--mute);
+            margin-top: 10px;
+          }
+          .key span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+          }
+          .key i {
+            width: 18px;
+            height: 5px;
+            border-radius: 3px;
+            background: var(--k);
+          }
+          #told {
+            font-size: 15px;
+            color: var(--mute);
+            margin-top: 8px;
+            min-height: 22px;
+          }
+          .board {
+            display: grid;
+            gap: 2px;
+          }
+          .board h2,
+          .ctl h2 {
+            font-size: 18px;
+            letter-spacing: 0;
+            margin-bottom: 6px;
+          }
+          .row {
+            display: grid;
+            grid-template-columns: 118px minmax(0, 1fr) 48px;
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+            min-height: 46px;
+            border: 0;
+            background: none;
+            text-align: left;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            line-height: 1.15;
+          }
+          .row[aria-checked="true"] {
+            background: var(--well);
+            font-weight: 800;
+            box-shadow: inset 0 0 0 2px var(--ink);
+          }
+          .bar {
+            position: relative;
+            height: 14px;
+            border-radius: 0 4px 4px 0;
+            background: var(--well);
+            overflow: hidden;
+          }
+          .row[aria-checked="true"] .bar {
+            background: var(--paper);
+          }
+          .bar i {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 0;
+            background: var(--c);
+            border-radius: 0 4px 4px 0;
+          }
+          .bar i:first-child {
+            opacity: 0.35;
+          }
+          .row output {
+            text-align: right;
+            font-weight: 800;
+            font-size: 18px;
+            font-variant-numeric: tabular-nums;
+          }
+          .fine {
+            font-size: 14px;
+            line-height: 1.45;
+            color: var(--mute);
+          }
+          .ctl {
+            display: grid;
+            gap: 14px;
+          }
+          .sl {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0 12px;
+            font-weight: 600;
+          }
+          .sl output {
+            font-weight: 800;
+          }
+          .sl input {
+            grid-column: 1/-1;
+            width: 100%;
+            height: 40px;
+            margin: 0;
+            accent-color: var(--hi);
+            touch-action: pan-y;
+          }
+          input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: none;
+            cursor: pointer;
+          }
+          input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--hi) var(--at, 0%), var(--rule) var(--at, 0%));
+          }
+          input[type="range"]::-moz-range-track {
+            height: 8px;
+            border-radius: 4px;
+            background: var(--rule);
+          }
+          input[type="range"]::-moz-range-progress {
+            height: 8px;
+            border-radius: 4px;
+            background: var(--hi);
+          }
+          input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            margin-top: -10px;
+            border-radius: 50%;
+            background: var(--hi);
+            border: 3px solid var(--paper);
+            box-shadow: 0 0 0 2px var(--ink);
+          }
+          input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--hi);
+            border: 3px solid var(--paper);
+            box-shadow: 0 0 0 2px var(--ink);
+          }
+          .sl small {
+            grid-column: 1/-1;
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--mute);
+            margin-top: -2px;
+          }
+          .btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+          }
+          .btn {
+            min-height: 48px;
+            border-radius: 12px;
+            border: 2px solid var(--ink);
+            background: none;
+            font-weight: 700;
+            padding: 4px 10px;
+            line-height: 1.15;
+          }
+          .btn.main {
+            background: var(--ink);
+            color: var(--paper);
+          }
+          .btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+          }
+          details {
+            border-top: 1px solid var(--rule);
+          }
+          details:last-of-type {
+            border-bottom: 1px solid var(--rule);
+          }
+          summary {
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            cursor: pointer;
+            list-style: none;
+          }
+          summary::-webkit-details-marker {
+            display: none;
+          }
+          summary::after {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border: solid var(--ink);
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg) translate(-3px, -3px);
+            margin-right: 6px;
+          }
+          details[open] > summary::after {
+            transform: rotate(-135deg) translate(-3px, -3px);
+          }
+          .in {
+            padding: 4px 0 18px;
+            display: grid;
+            gap: 14px;
+          }
+          .strip {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) 44px;
+            gap: 6px 12px;
+            align-items: center;
+            font-weight: 600;
+            font-size: 15px;
+          }
+          .strip output {
+            text-align: right;
+            font-weight: 800;
+            font-size: 17px;
+          }
+          .dots {
+            position: relative;
+            height: 34px;
+            border-bottom: 1px solid var(--rule);
+            margin: 0 6px;
+          }
+          .dots i {
+            position: absolute;
+            bottom: 6px;
+            width: 10px;
+            height: 10px;
+            margin-left: -5px;
+            border-radius: 50%;
+            background: var(--c);
+            opacity: 0.45;
+          }
+          .dots b {
+            position: absolute;
+            bottom: 0;
+            width: 4px;
+            height: 26px;
+            margin-left: -2px;
+            border-radius: 2px;
+            background: var(--ink);
+          }
+          .ends {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--mute);
+            margin: 0 56px 4px 132px;
+          }
+          @media (min-width: 680px) {
+            .panel {
+              padding: 18px 22px 30px;
+            }
+          }
+        </style>
+        <div class="panel" id="panel">
+          <div>
+            <div class="seg" role="group" aria-label="Whose map to show">
+              <button id="v-swarm" aria-pressed="true">The swarm</button
+              ><button id="v-ground" aria-pressed="false">Ground crews</button
+              ><button id="v-answer" aria-pressed="false">The answer</button>
+            </div>
+            <div class="key">
+              <span><i style="--k: var(--s0)"></i>Not seen</span><span><i style="--k: var(--s1)"></i>Dry</span
+              ><span><i style="--k: var(--w1)"></i>Under 0.5 m</span
+              ><span><i style="--k: var(--w2)"></i>0.5 to 1.5 m</span
+              ><span><i style="--k: var(--w3)"></i>Over 1.5 m</span>
+            </div>
+            <p id="told" aria-live="polite"></p>
+          </div>
+
+          <div class="ctl">
+            <h2>Break it while it flies</h2>
+            <label class="sl" for="loss"
+              ><span>Radio messages lost</span><output id="losso">8%</output
+              ><input id="loss" type="range" min="0" max="100" step="1" value="8"
+            /></label>
+            <div class="btns">
+              <button class="btn" id="crash">Crash a drone</button><button class="btn" id="again">Restart</button>
+            </div>
+          </div>
+
+          <div class="board" role="radiogroup" aria-labelledby="bh">
+            <h2 id="bh">Four strategies, same luck</h2>
+            <div id="rows"></div>
+            <p class="fine" style="margin-top: 8px">
+              Share of flooded streets that ground crews know about. The pale part is seen by a drone but not delivered
+              yet. Tap a row to put it on the map.
+            </p>
+          </div>
+
+          <div>
+            <details id="setup">
+              <summary>Set up the mission</summary>
+              <div class="in">
+                <label class="sl" for="range"
+                  ><span>Radio range</span><output id="rangeo">1.2 km</output
+                  ><input id="range" type="range" min="0" max="6" step="1" value="2"
+                /></label>
+                <label class="sl" for="every"
+                  ><span>Time between messages</span><output id="everyo">5 s</output
+                  ><input id="every" type="range" min="0" max="6" step="1" value="2"
+                /></label>
+                <label class="sl" for="nd"
+                  ><span>Drones</span><output id="ndo">12</output
+                  ><input id="nd" type="range" min="4" max="24" step="1" value="12"
+                /></label>
+                <label class="sl" for="lost"
+                  ><span>Drones that crash in the first hour</span><output id="losto">0</output
+                  ><input id="lost" type="range" min="0" max="12" step="1" value="0"
+                /></label>
+                <label class="sl" for="batt"
+                  ><span>Battery</span><output id="batto">25 min</output
+                  ><input id="batt" type="range" min="15" max="45" step="5" value="25"
+                /></label>
+                <div class="btns">
+                  <button class="btn main" id="fly">Fly this mission</button
+                  ><button class="btn" id="luck">New luck</button>
+                </div>
+              </div>
+            </details>
+            <details id="lab">
+              <summary>Run your own test</summary>
+              <div class="in">
+                <p class="fine">
+                  Flies 25 missions per strategy with your settings, without the map. Each dot is one mission.
+                </p>
+                <button class="btn main" id="test">Run 100 missions</button>
+                <div id="testout"></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <style>
+      .band {
+        padding: clamp(34px, 5vw, 64px) max(16px, calc((100vw - 1120px) / 2));
+      }
+      .band h2 {
+        max-width: 22ch;
+      }
+      .band > p,
+      .lead {
+        max-width: 62ch;
+      }
+      .lead {
+        font-size: 18px;
+        line-height: 1.5;
+        margin-top: 14px;
+      }
+      .deepband {
+        background: var(--sea);
+        color: #fff;
+      }
+      .deepband p,
+      .deepband li {
+        color: #e2eff0;
+      }
+      .deepband h2 {
+        color: #fff;
+      }
+      .figs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 22px 34px;
+        margin-top: 28px;
+      }
+      .figs b {
+        display: block;
+        font-size: clamp(44px, 7vw, 68px);
+        line-height: 1;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #fff;
+      }
+      .figs span {
+        display: block;
+        margin-top: 6px;
+        font-size: 16px;
+        line-height: 1.4;
+        color: #e2eff0;
+        max-width: 30ch;
+      }
+      .pts {
+        margin: 22px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 12px;
+        max-width: 68ch;
+      }
+      .pts li {
+        padding-left: 20px;
+        position: relative;
+      }
+      .pts li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.55em;
+        width: 9px;
+        height: 9px;
+        background: var(--hi);
+      }
+    </style>
+    <section class="band deepband" id="answer">
+      <h2>It holds up. The swarm starts faster and copes better with crashes.</h2>
+      <p class="lead">
+        Drones with nobody in charge can map the city. Against a plain fixed plan they lead early, and they lead when
+        drones are lost. With no crashes and time to finish, the fixed plan ends ahead.
+      </p>
+      <div class="figs">
+        <div>
+          <b>+4 pts</b
+          ><span>more flooded streets known after 1 hour with nothing broken, careful bidding against fixed zones</span>
+        </div>
+        <div><b>+6 pts</b><span>after 2 hours when 6 of 12 drones crash</span></div>
+        <div><b>24</b><span>drones know in 1 hour what 12 know in 2. 12 are too few for this area</span></div>
+      </div>
+      <ul class="pts">
+        <li>
+          First hour: with 12 drones, careful bidding is ahead in all 36 setups, across three parts of Metro Cebu.
+        </li>
+        <li>
+          Half the fleet lost: it leads by 5 to 10 points at hour 2 in all three, even with 90% of messages lost. With 3
+          lost and a normal radio it leads by 4 here and by 2 in the south, and ties in the north.
+        </li>
+        <li>
+          No crashes: fixed zones catch up by hour 2, at 71% each, and lead by hour 3. They need no radio to do it.
+        </li>
+        <li>
+          A slow radio breaks plain bidding. Careful bidding repairs it with two habits that use no radio time. Each
+          drone copies the ground crew's map at its battery swap, and stays nearer its own slice when few messages
+          arrive.
+        </li>
+        <li>
+          Deep water is the weak spot. On streets under more than half a metre, 12 drones on fixed zones do as well or
+          better for the first 2 hours.
+        </li>
+      </ul>
+      <p class="fine" style="margin-top: 20px; color: #c5dbdc; max-width: 62ch">
+        From 4,800 test missions here, then 9,600 on the north (Consolacion, Liloan, Compostela) and south (Talisay,
+        Minglanilla, Naga). Every strategy met the same streets, flood and luck.
+      </p>
+    </section>
+
+    <style>
+      .ct {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        margin: 20px 0 12px;
+      }
+      .ct .seg {
+        flex: 1 1 250px;
+        max-width: 380px;
+      }
+      .lg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .lg span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .lg i {
+        width: 20px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--c);
+      }
+      #race {
+        width: 100%;
+        height: 300px;
+        display: block;
+        margin-top: 8px;
+        touch-action: pan-y;
+        cursor: crosshair;
+      }
+      #race text {
+        font:
+          600 13px Overpass,
+          system-ui,
+          sans-serif;
+        fill: var(--mute);
+      }
+      #race .hd {
+        fill: var(--ink);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      #say {
+        min-height: 50px;
+        margin-top: 8px;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 8px 10px 8px 0;
+        border-bottom: 1px solid var(--rule);
+        text-align: right;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        white-space: normal;
+      }
+      th {
+        font-weight: 700;
+        color: var(--mute);
+      }
+    </style>
+    <section class="band" id="when">
+      <h2>When each strategy wins</h2>
+      <p class="lead">
+        Each point is the average of 100 missions. Every strategy flew the same 100, so the same drones crashed at the
+        same second.
+      </p>
+      <div class="ct">
+        <div class="seg" role="group" aria-label="Time into the mission">
+          <button id="t0" aria-pressed="false">1 hour</button><button id="t1" aria-pressed="true">2 hours</button
+          ><button id="t2" aria-pressed="false">3 hours</button>
+        </div>
+        <div class="seg" role="group" aria-label="Which water">
+          <button id="w0" aria-pressed="true">All flooding</button
+          ><button id="w1" aria-pressed="false">Over 0.5 m deep</button>
+        </div>
+      </div>
+      <div class="lg" id="lg"></div>
+      <svg
+        id="race"
+        role="img"
+        aria-label="Flooded streets known to ground crews, by share of radio messages lost, for 0, 3 and 6 crashed drones"
+      ></svg>
+      <p id="say" aria-live="polite"></p>
+      <details>
+        <summary>Show the numbers</summary>
+        <div class="in">
+          <div class="scroll"><table id="nums"></table></div>
+          <p class="fine">
+            Percent of flooded streets known to ground crews. Changes are against fixed zones on the same missions, with
+            a 95% range.
+          </p>
+        </div>
+      </details>
+      <h3 style="margin-top: 34px">On a radio that was measured in a real city</h3>
+      <p style="max-width: 62ch; margin-top: 6px">
+        The race sends a message every 5 seconds. A
+        <a href="https://arxiv.org/html/2509.22568v2">street test in Zurich</a> sent one every 15 or 30. This is the
+        change against fixed zones after 2 hours at those settings.
+      </p>
+      <div class="scroll"><table id="real" style="max-width: 640px; margin-top: 8px"></table></div>
+    </section>
+
+    <style>
+      .eff {
+        display: grid;
+        gap: 4px;
+        margin-top: 22px;
+        max-width: 860px;
+      }
+      .eff div {
+        display: grid;
+        grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: center;
+        min-height: 52px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .eff .nm {
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .eff .nm small {
+        display: block;
+        font-weight: 400;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .eff .tr {
+        position: relative;
+        height: 40px;
+        margin: 0 22px;
+      }
+      .eff .tr::before {
+        content: "";
+        position: absolute;
+        left: var(--std);
+        top: 0;
+        bottom: 0;
+        border-left: 1.5px dashed var(--mute);
+      }
+      .eff .tr i {
+        position: absolute;
+        top: 22px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--c3);
+      }
+      .eff .tr b {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        background: var(--paper);
+        padding: 0 3px;
+        line-height: 18px;
+      }
+    </style>
+    <section class="band" id="moves" style="border-top: 1px solid var(--rule)">
+      <h2>What moves the number most</h2>
+      <p class="lead" id="movesay"></p>
+      <div class="eff" id="eff"></div>
+      <p class="fine" style="margin-top: 12px; max-width: 68ch">
+        Flooded streets known to ground crews after 2 hours with careful bidding, no crashes and 8% of messages lost.
+        One thing changes at a time. The dashed line is the standard mission.
+      </p>
+    </section>
+
+    <style>
+      .two {
+        display: grid;
+        gap: 28px 56px;
+        margin-top: 26px;
+      }
+      @media (min-width: 820px) {
+        .two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .hb {
+        display: grid;
+        gap: 14px;
+      }
+      .hb p {
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1.3;
+      }
+      .hb div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 18px;
+      }
+      .hb i {
+        height: 18px;
+        border-radius: 0 4px 4px 0;
+        background: var(--f);
+      }
+      .deepband a {
+        color: #fff;
+      }
+      a {
+        color: inherit;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+    </style>
+    <section class="band deepband" id="tino">
+      <h2>The flood map matches Typhoon Tino better than chance, not street by street</h2>
+      <div class="two">
+        <div class="hb" style="--f: #fff">
+          <p>Streets under water on the map, typical barangay</p>
+          <div><i style="width: 45%"></i>45%</div>
+          <span
+            >37 barangays named as flooded in
+            <a
+              href="https://ndrrmc.gov.ph/wp-content/uploads/2025/11/Situational_Report_No_14_for_the_Effects_of_Tropical_Cyclone_TINO_2025.pdf"
+              >NDRRMC report 14</a
+            >, <a href="https://www.sunstar.com.ph/cebu/48-dead-as-tino-exposes-cebus-devt-challenge">SunStar</a> or the
+            <a
+              href="https://newsinfo.inquirer.net/2133803/residents-on-rooftops-plead-for-rescue-as-floods-swamp-cebu-due-to-tino"
+              >Inquirer</a
+            ></span
+          >
+          <div><i style="width: 30%; opacity: 0.55"></i>30%</div>
+          <span>127 barangays not named. That does not prove they stayed dry</span>
+        </div>
+        <div class="hb" style="--f: #fff">
+          <p>
+            Flood seen by
+            <a href="https://data.humdata.org/dataset/39b6270c-53f6-4279-aa37-bfb64f6a3dc9">satellite</a> on 4 November
+            2025
+          </p>
+          <div><i style="width: 44%"></i>44%</div>
+          <span>of it falls inside the map's flood areas</span>
+          <div><i style="width: 18%; opacity: 0.55"></i>18%</div>
+          <span>of the land is inside those areas, so chance alone gives 18%</span>
+        </div>
+      </div>
+      <ul class="pts">
+        <li>
+          Every named barangay has water on the map. So do 122 of the 127 others, so a plain hit count proves little.
+        </li>
+        <li>
+          Project NOAH's 5 and 25-year maps are blank over central Cebu City and most of Mandaue. On those maps Bacayan
+          looks dry. The 100-year map covers it, so the simulation uses that one.
+        </li>
+        <li>This map shows where floods are likely. It is not a record of Tino.</li>
+      </ul>
+    </section>
+
+    <section class="band" id="how">
+      <h2>How it works</h2>
+      <div class="two">
+        <div>
+          <h3>The rules</h3>
+          <ul class="pts" style="margin-top: 12px">
+            <li>1,684 km of real streets, cut into 39,276 pieces of about 50 m. 36% of them flood on the map.</li>
+            <li>
+              12 drones fly at 12 m/s, three from each of four launch points. A battery lasts 25 minutes and a swap
+              takes 5.
+            </li>
+            <li>
+              Each drone keeps its own map. It sends one 200-byte message every 5 seconds, heard within 1.2 km. When two
+              maps meet, the newer sighting wins.
+            </li>
+            <li>Ground crews learn by radio near a launch point, or by cable when a drone lands.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>The four strategies</h3>
+          <ul class="pts" style="margin-top: 12px">
+            <li><b>Fixed zones.</b> Each drone gets one equal slice before launch and never leaves it.</li>
+            <li><b>Nearest gap.</b> Each drone takes the closest unmapped block that nobody nearby has claimed.</li>
+            <li><b>Bidding.</b> Drones bid on blocks. The highest bid they have heard wins.</li>
+            <li>
+              <b>Careful bidding.</b> Bidding, plus two habits. A drone copies the ground crew's map while its battery
+              is swapped. And the fewer messages it hears, the more it favours its own slice.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3>What this leaves out</h3>
+          <ul class="pts" style="margin-top: 12px">
+            <li>Wind, rain on the lens, wires and other aircraft.</li>
+            <li>Mistakes. Every photo reads the water right.</li>
+            <li>Moving water. The flood stands still for three hours.</li>
+            <li>Permits. A real swarm over the city needs approval from CAAP.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Credits</h3>
+          <ul class="pts" style="margin-top: 12px">
+            <li>
+              Streets: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.
+            </li>
+            <li>
+              Flood areas:
+              <a href="https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps">Project NOAH</a>,
+              University of the Philippines, ODbL 1.0.
+            </li>
+            <li>
+              City and barangay outlines: PSA and NAMRIA through
+              <a href="https://data.humdata.org/dataset/cod-ab-phl">HDX</a>, CC BY-IGO.
+            </li>
+            <li>Satellite flood map: Earth Observatory of Singapore, with Copernicus Sentinel data, CC BY.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <script src="data.js"></script>
+    <script>
+      {
+        const D = window.SWARM,
+          $ = (i) => document.getElementById(i),
+          root = document.documentElement;
+        const NAMES = ["Fixed zones", "Nearest gap", "Bidding", "Careful bidding"],
+          RANGES = [300, 600, 1200, 2500, 5000, 10000, 20000],
+          EVERY = [1, 2, 5, 10, 15, 30, 60],
+          SPEEDS = [
+            [60, "1 min/s"],
+            [180, "3 min/s"],
+            [600, "10 min/s"],
+          ];
+        const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+        const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+        let S = {
+          strat: 3,
+          seed: 1,
+          loss: 8,
+          range: 2,
+          every: 2,
+          nd: 12,
+          lost: 0,
+          batt: 25,
+          speed: 1,
+          view: "swarm",
+          drone: -1,
+        };
+        try {
+          Object.assign(S, JSON.parse(localStorage.getItem("cebu-swarm") || "{}"), { drone: -1, view: "swarm" });
+        } catch {}
+        const save = () => {
+          try {
+            localStorage.setItem("cebu-swarm", JSON.stringify(S));
+          } catch {}
+        };
+
+        /* ---- the rows of the board ---- */
+        $("rows").innerHTML = NAMES.map(
+          (n, i) =>
+            `<button class="row" role="radio" aria-checked="false" id="row${i}" style="--c:var(--c${i})"><span>${n}</span><span class="bar"><i id="fb${i}"></i><i id="hb${i}"></i></span><output id="ro${i}">0%</output></button>`,
+        ).join("");
+
+        /* ---- engine: the same C code that ran the big test, compiled for the browser ---- */
+        let E,
+          mem,
+          NC,
+          NP,
+          TW,
+          cx,
+          cy,
+          nAll,
+          first,
+          seg,
+          lev,
+          playing = !calm,
+          acc = 0,
+          last = 0,
+          over = false;
+        const F = (s, w, i = 0, n = 0, T = Int32Array) => new T(mem, E.view(s, w, i), n);
+        let live = [];
+        function views() {
+          live = NAMES.map((_, s) => ({
+            x: F(s, 0, 0, S.nd, Float64Array),
+            y: F(s, 1, 0, S.nd, Float64Array),
+            st: F(s, 2, 0, S.nd),
+            bat: F(s, 3, 0, S.nd, Float64Array),
+            nl: F(s, 5, 0, NC, Uint16Array),
+            ng: F(s, 6, 0, NC, Uint16Array),
+            hw: F(s, 9, 0, S.nd),
+            seen: [...Array(S.nd)].map((_, i) => F(s, 4, i, NC, Uint16Array)),
+            heard: [...Array(S.nd)].map((_, i) => F(s, 12, i, S.nd)),
+            curve: F(s, 10, 1, 361),
+          }));
+        }
+        function start(at = 0) {
+          for (let s = 0; s < 4; s++) {
+            E.defaults(s, s);
+            const p = new Float64Array(mem, E.par(s), 64);
+            p[1] = S.seed;
+            p[2] = S.nd;
+            p[3] = S.loss / 100;
+            p[4] = RANGES[S.range];
+            p[5] = EVERY[S.every];
+            p[6] = Math.min(S.lost, S.nd - 1);
+            p[10] = S.batt * 60;
+            E.sim_init(s);
+            if (at) E.sim_step(s, at);
+          }
+          S.drone = -1;
+          if (S.view === "drone") S.view = "swarm";
+          over = false;
+          acc = 0;
+          views();
+          shown.fill(0);
+          wipe = true;
+          show();
+          save();
+        }
+
+        /* ---- map drawing ---- */
+        const box = $("map"),
+          base = $("base"),
+          known = $("known"),
+          top2 = $("over"),
+          g0 = base.getContext("2d"),
+          g1 = known.getContext("2d"),
+          g2 = top2.getContext("2d");
+        let W = 1,
+          H = 1,
+          dpr = 1,
+          k0 = 1,
+          V = { k: 1, x: 0, y: 0 },
+          R = { k: 1, x: 0, y: 0 },
+          shown = new Uint8Array(9000),
+          wipe = true,
+          C = {};
+        const MY = 13400,
+          col = (n) => {
+            const e = $("wait");
+            e.style.color = `var(${n})`;
+            const c = getComputedStyle(e).color;
+            e.style.color = "";
+            return c;
+          };
+        const paint = () => {
+          for (const n of [
+            "sea",
+            "land",
+            "isle",
+            "ink",
+            "mute",
+            "s0",
+            "s1",
+            "w1",
+            "w2",
+            "w3",
+            "hi",
+            "hiink",
+            "paper",
+            "c0",
+            "c1",
+            "c2",
+            "c3",
+            "rule",
+          ])
+            C[n] = col("--" + n);
+        };
+        const X = (m) => m * k0 * V.k + V.x,
+          Y = (m) => (MY - m) * k0 * V.k + V.y;
+        function size() {
+          const r = box.getBoundingClientRect();
+          W = r.width;
+          H = r.height;
+          dpr = Math.min(devicePixelRatio || 1, 2.5);
+          for (const c of [base, known, top2]) {
+            c.width = Math.round(W * dpr);
+            c.height = Math.round(H * dpr);
+          }
+          k0 = Math.max(W / 12000, H / MY);
+          home();
+          layers();
+        }
+        const home = () => {
+          V = { k: 1, x: (W - 12000 * k0) / 2, y: (H - MY * k0) / 2 };
+        };
+        function clampV() {
+          const w = 12000 * k0 * V.k,
+            h = MY * k0 * V.k;
+          V.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, V.x));
+          V.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, V.y));
+        }
+        const poly = (g, a) => {
+          g.beginPath();
+          for (const r of a) r.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+        };
+        const wide = () => Math.pow(V.k, 0.7);
+        const STY = [
+          ["s1", 0.8],
+          ["w1", 1.5],
+          ["w2", 1.7],
+          ["w3", 1.9],
+        ];
+        function trace(g, p) {
+          const o = p * 4;
+          g.moveTo(X(seg[o] / 4), Y(seg[o + 1] / 4));
+          g.lineTo(X(seg[o + 2] / 4), Y(seg[o + 3] / 4));
+        }
+        function layers() {
+          need = true; /* full redraw: land, rivers, all streets, then what is known */
+          R = { ...V };
+          base.style.transform = known.style.transform = "";
+          g0.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g0.fillStyle = C.sea;
+          g0.fillRect(0, 0, W, H);
+          poly(g0, D.isle);
+          g0.fillStyle = C.isle;
+          g0.fill();
+          poly(g0, D.land);
+          g0.fillStyle = C.land;
+          g0.fill();
+          g0.lineJoin = g0.lineCap = "round";
+          g0.strokeStyle = C.sea;
+          g0.globalAlpha = 0.35;
+          g0.lineWidth = 1.6 * wide();
+          g0.beginPath();
+          for (const r of D.rivers) r.p.forEach(([x, y], i) => (i ? g0.lineTo(X(x), Y(y)) : g0.moveTo(X(x), Y(y))));
+          g0.stroke();
+          g0.globalAlpha = 1;
+          g0.strokeStyle = C.s0;
+          g0.lineWidth = 0.7 * wide();
+          g0.beginPath();
+          for (let p = 0; p < NP; p++) trace(g0, p);
+          g0.stroke();
+          wipe = true;
+        }
+        const isKnown = (L, c) =>
+          S.view === "answer"
+            ? 1
+            : S.view === "ground"
+              ? L.ng[c] > 0
+              : S.view === "drone"
+                ? L.seen[S.drone][c] > 0
+                : L.nl[c] > 0 || L.ng[c] > 0;
+        function reveal() {
+          if (R.k !== V.k || R.x !== V.x || R.y !== V.y)
+            return; /* mid-gesture: the layers are only moved, not redrawn */
+          const L = live[S.strat],
+            add = [];
+          let gone = wipe;
+          for (let c = 0; c < NC; c++) {
+            const k = isKnown(L, c) ? 1 : 0;
+            if (k !== shown[c]) {
+              if (k) add.push(c);
+              else gone = true;
+              shown[c] = k;
+            }
+          }
+          g1.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g1.lineCap = "round";
+          if (gone) {
+            g1.clearRect(0, 0, W, H);
+            wipe = false;
+          } else if (!add.length) return;
+          for (let l = 0; l < 4; l++) {
+            g1.beginPath();
+            let any = false;
+            const one = (c) => {
+              for (let p = first[c]; p < first[c + 1]; p++)
+                if (lev[p] === l) {
+                  trace(g1, p);
+                  any = true;
+                }
+            };
+            if (gone) {
+              for (let c = 0; c < NC; c++) if (shown[c]) one(c);
+            } else add.forEach(one);
+            if (any) {
+              g1.strokeStyle = C[STY[l][0]];
+              g1.lineWidth = STY[l][1] * wide();
+              g1.stroke();
+            }
+          }
+        }
+        function overlay() {
+          const L = live[S.strat],
+            t = E.score(S.strat, 0),
+            rng = RANGES[S.range],
+            hold = Math.max(20, 1.4 * EVERY[S.every]);
+          g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g2.clearRect(0, 0, W, H);
+          g2.font = `700 ${V.k > 1.5 ? 15 : 13}px Overpass, sans-serif`;
+          g2.textAlign = "center";
+          g2.textBaseline = "middle";
+          g2.lineJoin = "round";
+          for (const [n, x, y] of D.labels) {
+            const a = X(x),
+              b = Y(y);
+            if (a < 30 || a > W - 30 || b < 12 || b > H - 12) continue;
+            g2.lineWidth = 4;
+            g2.strokeStyle = C.land;
+            g2.globalAlpha = 0.85;
+            g2.strokeText(n, a, b);
+            g2.globalAlpha = 1;
+            g2.fillStyle = C.ink;
+            g2.fillText(n, a, b);
+          }
+          for (const [x, y] of D.sites) {
+            const a = X(x),
+              b = Y(y);
+            g2.fillStyle = C.ink;
+            g2.fillRect(a - 7, b - 7, 14, 14);
+            g2.fillStyle = C.land;
+            g2.fillRect(a - 4, b - 4, 8, 8);
+          }
+          g2.strokeStyle = C.ink;
+          g2.lineWidth = 1.5;
+          for (let i = 0; i < S.nd; i++)
+            for (let k = i + 1; k < S.nd; k++) {
+              if (L.st[i] === 5 || L.st[k] === 5) continue;
+              const age = t - Math.max(L.heard[i][k], L.heard[k][i]);
+              if (age > hold) continue;
+              g2.globalAlpha = 0.75 * (1 - age / (hold + 1));
+              g2.beginPath();
+              g2.moveTo(X(L.x[i]), Y(L.y[i]));
+              g2.lineTo(X(L.x[k]), Y(L.y[k]));
+              g2.stroke();
+            }
+          g2.globalAlpha = 1;
+          if (S.drone >= 0 && L.st[S.drone] !== 5) {
+            g2.beginPath();
+            g2.arc(X(L.x[S.drone]), Y(L.y[S.drone]), rng * k0 * V.k, 0, 7);
+            g2.fillStyle = C.hi;
+            g2.globalAlpha = 0.1;
+            g2.fill();
+            g2.globalAlpha = 1;
+            g2.strokeStyle = C.hi;
+            g2.lineWidth = 2;
+            g2.stroke();
+          }
+          for (let i = 0; i < S.nd; i++) {
+            const a = X(L.x[i]),
+              b = Y(L.y[i]),
+              st = L.st[i],
+              sel = i === S.drone,
+              r = (sel ? 11 : 6.5) * Math.min(1.5, Math.sqrt(V.k));
+            if (st === 5) {
+              g2.strokeStyle = C.land;
+              g2.lineWidth = 6;
+              const q = 6,
+                z = () => {
+                  g2.beginPath();
+                  g2.moveTo(a - q, b - q);
+                  g2.lineTo(a + q, b + q);
+                  g2.moveTo(a + q, b - q);
+                  g2.lineTo(a - q, b + q);
+                  g2.stroke();
+                };
+              z();
+              g2.strokeStyle = C.ink;
+              g2.lineWidth = 3;
+              z();
+              continue;
+            }
+            g2.beginPath();
+            g2.arc(a, b, r + 2, 0, 7);
+            g2.fillStyle = C.land;
+            g2.fill();
+            g2.beginPath();
+            g2.arc(a, b, r, 0, 7);
+            g2.fillStyle = C.hi;
+            g2.fill();
+            if (st !== 1) {
+              g2.beginPath();
+              g2.arc(a, b, r * 0.45, 0, 7);
+              g2.fillStyle = C.land;
+              g2.fill();
+            }
+            if (sel) {
+              g2.fillStyle = C.hiink;
+              g2.font = `800 13px Overpass, sans-serif`;
+              g2.fillText(i + 1, a, b + 1);
+            }
+          }
+        }
+
+        /* ---- words and numbers ---- */
+        const pct = (v) => Math.round((100 * v) / TW) + "%",
+          hm = (t) => `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}`;
+        const DOING = [
+          "waiting to launch",
+          "mapping",
+          "flying back",
+          "swapping its battery",
+          "waiting, with nothing left to do",
+          "crashed",
+        ];
+        function show() {
+          if (!E) return;
+          need = true;
+          $("clock").textContent = hm(E.score(0, 0));
+          for (let s = 0; s < 4; s++) {
+            const f = E.score(s, 2),
+              h = E.score(s, 5);
+            $("fb" + s).style.width = (100 * f) / TW + "%";
+            $("hb" + s).style.width = (100 * h) / TW + "%";
+            $("ro" + s).textContent = pct(h);
+            $("row" + s).setAttribute("aria-checked", s === S.strat);
+          }
+          const L = live[S.strat],
+            d = S.drone;
+          $("told").textContent =
+            d >= 0
+              ? `Drone ${d + 1} is ${DOING[L.st[d]]}. ${L.st[d] === 5 ? "What it had not shared is lost." : `It knows ${pct(L.hw[d])} of the flooded streets.`}`
+              : S.view === "ground"
+                ? "What rescuers can see. Drones deliver by radio near a launch point, or by cable when they land."
+                : S.view === "answer"
+                  ? "The flood the drones are looking for. They never see this."
+                  : "Everything any drone or crew knows. Tap a drone to see only its own map.";
+          for (const v of ["swarm", "ground", "answer"]) $("v-" + v).setAttribute("aria-pressed", S.view === v);
+          $("losso").textContent = S.loss + "%";
+          $("rangeo").textContent = RANGES[S.range] / 1000 + " km";
+          $("everyo").textContent = EVERY[S.every] + " s";
+          $("every").value = S.every;
+          $("ndo").textContent = S.nd;
+          $("losto").textContent = S.lost;
+          $("batto").textContent = S.batt + " min";
+          $("loss").value = S.loss;
+          $("range").value = S.range;
+          $("nd").value = S.nd;
+          $("lost").max = Math.min(12, S.nd - 1);
+          $("lost").value = S.lost;
+          $("batt").value = S.batt;
+          for (const i of ["loss", "range", "every", "nd", "lost", "batt"]) {
+            const e = $(i);
+            e.style.setProperty("--at", (100 * (e.value - e.min)) / (e.max - e.min || 1) + "%");
+          }
+          $("speed").textContent = SPEEDS[S.speed][1];
+          $("zout").hidden = V.k <= 1.01;
+          $("crash").textContent = d >= 0 && L.st[d] !== 5 ? `Crash drone ${d + 1}` : "Crash a drone";
+          $("crash").disabled = E.score(S.strat, 10) <= 1;
+          $("play").setAttribute("aria-label", playing ? "Pause" : over ? "Fly again" : "Play");
+          $("playicon").setAttribute(
+            "d",
+            playing
+              ? "M6 4h4v16H6zM14 4h4v16h-4z"
+              : over
+                ? "M12 5V1L6 7l6 6V9a5 5 0 1 1-5 5H5a7 7 0 1 0 7-9z"
+                : "M7 4l13 8-13 8z",
+          );
+        }
+        let slowT = 0,
+          need = true,
+          seenMap = true;
+        function frame(now) {
+          requestAnimationFrame(frame);
+          const dt = Math.min(0.1, (now - last) / 1000);
+          last = now;
+          if (playing) {
+            acc += dt * SPEEDS[S.speed][0];
+            const n = Math.floor(acc);
+            acc -= n;
+            if (n) for (let s = 0; s < 4; s++) E.sim_step(s, n);
+            if (E.score(0, 0) >= 10800) {
+              playing = false;
+              over = true;
+              show();
+            }
+          }
+          if (seenMap && (playing || need || wipe)) {
+            need = false;
+            reveal();
+            overlay();
+          }
+          if (playing && now - slowT > 100) {
+            slowT = now;
+            show();
+          }
+        }
+
+        /* ---- touch: tap a drone, pinch or double tap to zoom, drag when zoomed ---- */
+        const P = new Map();
+        let G = null,
+          tap = null,
+          lastTap = 0,
+          settle = 0;
+        const moved = () => {
+          need = true;
+          clampV();
+          const s = V.k / R.k;
+          base.style.transform = known.style.transform = `translate(${V.x - R.x * s}px,${V.y - R.y * s}px) scale(${s})`;
+          clearTimeout(settle);
+          settle = setTimeout(() => {
+            if (!P.size) layers();
+          }, 90);
+          box.style.touchAction = V.k > 1.01 ? "none" : "pan-y";
+        };
+        const zoomAt = (k, x, y) => {
+          k = Math.min(9, Math.max(1, k));
+          V.x = x - ((x - V.x) * k) / V.k;
+          V.y = y - ((y - V.y) * k) / V.k;
+          V.k = k;
+          moved();
+          show();
+        };
+        const at = (e) => {
+          const r = box.getBoundingClientRect();
+          return [e.clientX - r.left, e.clientY - r.top];
+        };
+        top2.addEventListener("pointerdown", (e) => {
+          try {
+            top2.setPointerCapture(e.pointerId);
+          } catch {}
+          P.set(e.pointerId, at(e));
+          if (P.size === 1) tap = { p: at(e), t: e.timeStamp, x: V.x, y: V.y };
+          else {
+            tap = null;
+            const [a, b] = [...P.values()];
+            G = {
+              d: Math.hypot(a[0] - b[0], a[1] - b[1]),
+              k: V.k,
+              m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+              x: V.x,
+              y: V.y,
+            };
+          }
+        });
+        top2.addEventListener("pointermove", (e) => {
+          if (!P.has(e.pointerId)) return;
+          P.set(e.pointerId, at(e));
+          if (P.size === 2 && G) {
+            const [a, b] = [...P.values()],
+              d = Math.hypot(a[0] - b[0], a[1] - b[1]),
+              m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+              k = Math.min(9, Math.max(1, (G.k * d) / G.d));
+            V.k = k;
+            V.x = m[0] - ((G.m[0] - G.x) * k) / G.k;
+            V.y = m[1] - ((G.m[1] - G.y) * k) / G.k;
+            moved();
+          } else if (tap) {
+            const q = at(e),
+              dx = q[0] - tap.p[0],
+              dy = q[1] - tap.p[1];
+            if (Math.hypot(dx, dy) > 8) tap.drag = true;
+            if (tap.drag && V.k > 1.01) {
+              V.x = tap.x + dx;
+              V.y = tap.y + dy;
+              moved();
+            }
+          }
+        });
+        const up = (e) => {
+          P.delete(e.pointerId);
+          if (P.size < 2) G = null;
+          if (e.type === "pointerup" && tap && !tap.drag && e.timeStamp - tap.t < 500) {
+            const q = at(e),
+              L = live[S.strat];
+            let b = -1,
+              bd = 26;
+            for (let i = 0; i < S.nd; i++) {
+              const d = Math.hypot(X(L.x[i]) - q[0], Y(L.y[i]) - q[1]);
+              if (d < bd) {
+                bd = d;
+                b = i;
+              }
+            }
+            if (b < 0 && e.timeStamp - lastTap < 350) {
+              zoomAt(V.k > 3 ? 1 : V.k * 2.4, q[0], q[1]);
+              lastTap = 0;
+            } else {
+              lastTap = e.timeStamp;
+              if (b >= 0) {
+                S.drone = S.drone === b ? -1 : b;
+                S.view = S.drone >= 0 ? "drone" : "swarm";
+              } else if (S.drone >= 0) {
+                S.drone = -1;
+                S.view = "swarm";
+              }
+              wipe = true;
+              show();
+            }
+          }
+          if (!P.size) tap = null;
+        };
+        top2.addEventListener("pointerup", up);
+        top2.addEventListener("pointercancel", up);
+        box.addEventListener(
+          "touchmove",
+          (e) => {
+            if (e.touches.length > 1 || V.k > 1.01) e.preventDefault();
+          },
+          { passive: false },
+        );
+        box.addEventListener(
+          "wheel",
+          (e) => {
+            if (!e.ctrlKey && V.k <= 1.01) return;
+            e.preventDefault();
+            const q = at(e);
+            zoomAt(V.k * Math.exp(-e.deltaY * 0.004), q[0], q[1]);
+          },
+          { passive: false },
+        );
+        $("zin").onclick = () => {
+          const L = live[S.strat],
+            d = S.drone;
+          zoomAt(V.k * 1.8, d >= 0 ? X(L.x[d]) : W / 2, d >= 0 ? Y(L.y[d]) : H / 2);
+        };
+        $("zout").onclick = () => zoomAt(V.k / 1.8, W / 2, H / 2);
+        top2.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            S.drone = (S.drone + (e.key === "ArrowRight" ? 1 : -1) + S.nd) % S.nd;
+            S.view = "drone";
+            wipe = true;
+            show();
+          }
+          if (e.key === "Escape") {
+            S.drone = -1;
+            S.view = "swarm";
+            wipe = true;
+            show();
+          }
+        });
+
+        /* ---- controls ---- */
+        $("play").onclick = () => {
+          if (over) start();
+          else if (playing) {
+            playing = false;
+            show();
+            return;
+          }
+          playing = true;
+          show();
+        };
+        $("speed").onclick = () => {
+          S.speed = (S.speed + 1) % SPEEDS.length;
+          save();
+          show();
+        };
+        for (let s = 0; s < 4; s++)
+          $("row" + s).onclick = () => {
+            S.strat = s;
+            wipe = true;
+            save();
+            show();
+          };
+        $("rows").addEventListener("keydown", (e) => {
+          const d = { ArrowDown: 1, ArrowUp: 3 }[e.key];
+          if (d) {
+            e.preventDefault();
+            S.strat = (S.strat + d) % 4;
+            $("row" + S.strat).focus();
+            wipe = true;
+            save();
+            show();
+          }
+        });
+        for (const v of ["swarm", "ground", "answer"])
+          $("v-" + v).onclick = () => {
+            S.view = v;
+            S.drone = -1;
+            wipe = true;
+            show();
+          };
+        $("loss").oninput = (e) => {
+          S.loss = +e.target.value;
+          for (let s = 0; s < 4; s++) E.set_loss(s, S.loss / 100);
+          save();
+          show();
+        };
+        $("range").oninput = (e) => {
+          S.range = +e.target.value;
+          for (let s = 0; s < 4; s++) E.set_range(s, RANGES[S.range]);
+          save();
+          show();
+        };
+        $("crash").onclick = () => {
+          const L = live[S.strat];
+          let d = S.drone;
+          if (d < 0 || L.st[d] === 5) {
+            const up = [...Array(S.nd).keys()].filter((i) => L.st[i] !== 5);
+            d = up[Math.floor(Math.random() * up.length)];
+          }
+          for (let s = 0; s < 4; s++) E.kill_drone(s, d);
+          show();
+        };
+        $("again").onclick = () => {
+          start();
+          playing = true;
+          show();
+        };
+        $("every").oninput = (e) => {
+          S.every = +e.target.value;
+          start();
+        };
+        $("nd").oninput = (e) => {
+          S.nd = +e.target.value;
+          S.lost = Math.min(S.lost, S.nd - 1);
+          start();
+        };
+        $("lost").oninput = (e) => {
+          S.lost = +e.target.value;
+          start();
+        };
+        $("batt").oninput = (e) => {
+          S.batt = +e.target.value;
+          start();
+        };
+        $("fly").onclick = () => {
+          start();
+          playing = true;
+          show();
+          if (innerWidth < 680) box.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+        };
+        $("luck").onclick = () => {
+          S.seed = 1 + Math.floor(Math.random() * 1e6);
+          start();
+          playing = true;
+          show();
+        };
+
+        /* ---- a small lab: many missions in background threads ---- */
+        const JOB = `onmessage=async e=>{const {wasm,map,par,seeds}=e.data,{instance}=await WebAssembly.instantiate(wasm,{}),E=instance.exports,m=E.memory.buffer;new Uint8Array(m).set(map,E.map_ptr());E.map_load();const w=E.total(1);for(const q of seeds)for(let s=0;s<4;s++){E.defaults(0,s);const p=new Float64Array(m,E.par(0),64);for(const k in par)p[k]=par[k];p[1]=q;E.sim_init(0);E.sim_step(0,7200);postMessage([s,E.score(0,5)/w])}postMessage(0);close()}`;
+        $("test").onclick = () => {
+          const n = 25,
+            got = [[], [], [], []],
+            cores = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
+            url = URL.createObjectURL(new Blob([JOB], { type: "text/javascript" })),
+            was = playing;
+          let left = cores;
+          playing = false;
+          $("test").disabled = true;
+          $("test").textContent = "Flying 0 of 100";
+          const draw = () => {
+            const all = got.flat(),
+              lo = Math.floor(Math.min(...all) * 20) / 20,
+              hi = Math.ceil(Math.max(...all) * 20) / 20,
+              u = (v) => (100 * (v - lo)) / (hi - lo || 1);
+            $("testout").innerHTML = `<div class="strip">${got
+              .map((a, s) => {
+                const m = a.reduce((x, y) => x + y, 0) / (a.length || 1);
+                return `<span>${NAMES[s]}</span><span class="dots" style="--c:var(--c${s})">${a.map((v) => `<i style="left:${u(v)}%"></i>`).join("")}${a.length ? `<b style="left:${u(m)}%"></b>` : ""}</span><output>${a.length ? Math.round(100 * m) + "%" : ""}</output>`;
+              })
+              .join(
+                "",
+              )}</div><div class="ends"><span>${Math.round(lo * 100)}%</span><span>${Math.round(hi * 100)}%</span></div><p class="fine">Flooded streets known to ground crews after 2 hours. The tall mark is the average. Settings: ${S.nd} drones, ${S.lost} crash, ${S.loss}% of messages lost, ${RANGES[S.range] / 1000} km range, a message every ${EVERY[S.every]} s, ${S.batt} min battery.</p>`;
+          };
+          for (let c = 0; c < cores; c++) {
+            const w = new Worker(url),
+              seeds = [];
+            for (let i = c; i < n; i += cores) seeds.push(S.seed * 1000 + i);
+            w.onmessage = (e) => {
+              if (e.data) {
+                got[e.data[0]].push(e.data[1]);
+                const k = got.flat().length;
+                $("test").textContent = `Flying ${k} of ${4 * n}`;
+                if (k % 4 === 0 || k === 4 * n) draw();
+              } else if (!--left) {
+                $("test").disabled = false;
+                $("test").textContent = "Run 100 more";
+                playing = was;
+                URL.revokeObjectURL(url);
+                draw();
+              }
+            };
+            w.onerror = () => {
+              $("test").disabled = false;
+              $("test").textContent = "Run 100 missions";
+              $("testout").textContent =
+                "This browser blocked the background test. The live mission above still works.";
+              playing = was;
+            };
+            w.postMessage({
+              wasm: WASM,
+              map: MAP,
+              par: {
+                2: S.nd,
+                3: S.loss / 100,
+                4: RANGES[S.range],
+                5: EVERY[S.every],
+                6: Math.min(S.lost, S.nd - 1),
+                10: S.batt * 60,
+              },
+              seeds,
+            });
+          }
+        };
+
+        /* ---- results: drawn from the numbers of the big test ---- */
+        {
+          const A = D.race,
+            F2 = D.diff,
+            LOSS = [8, 30, 60, 90],
+            LOST = ["No crashes", "3 of 12 crash", "6 of 12 crash"],
+            sv = $("race");
+          let T = 1,
+            Q = "all",
+            hit = null;
+          if (A) {
+            $("lg").innerHTML = NAMES.map((n, i) => `<span><i style="--c:var(--c${i})"></i>${n}</span>`).join("");
+            const talk = () => {
+              const [k, l] = hit || [1, 0],
+                v = A[Q][T][k].map((s) => s[l]),
+                o = [0, 1, 2, 3].sort((a, b) => v[b] - v[a]);
+              $("say").textContent =
+                `${LOST[k]}, ${LOSS[l]}% of messages lost: ` +
+                o.map((i) => `${NAMES[i]} ${v[i].toFixed(1)}%`).join(", ") +
+                ".";
+            };
+            const draw = () => {
+              const w = sv.clientWidth || 360,
+                h = 300,
+                L = 38,
+                R = 6,
+                top = 34,
+                bot = 46,
+                gap = 14,
+                pw = (w - L - R - 2 * gap) / 3,
+                all = A[Q][T].flat(2),
+                lo = Math.floor((Math.min(...all) - 1) / 10) * 10,
+                hi = Math.ceil((Math.max(...all) + 1) / 10) * 10,
+                y = (v) => top + ((hi - v) / (hi - lo)) * (h - top - bot),
+                px = (k, l) => L + k * (pw + gap) + 12 + (l * (pw - 24)) / 3;
+              let g = "";
+              for (let v = lo; v <= hi; v += 10) {
+                g += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
+                for (let k = 0; k < 3; k++)
+                  g += `<line x1="${L + k * (pw + gap)}" x2="${L + k * (pw + gap) + pw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`;
+              }
+              for (let k = 0; k < 3; k++) {
+                g += `<text class="hd" x="${L + k * (pw + gap)}" y="16">${LOST[k]}</text>`;
+                LOSS.forEach((v, l) => {
+                  g += `<text x="${px(k, l)}" y="${h - bot + 18}" text-anchor="middle">${v}</text>`;
+                });
+                if (hit && hit[0] === k)
+                  g += `<line x1="${px(k, hit[1])}" x2="${px(k, hit[1])}" y1="${top}" y2="${h - bot}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
+                for (let s = 0; s < 4; s++) {
+                  const v = A[Q][T][k][s];
+                  g +=
+                    `<path d="M${v.map((q, l) => px(k, l) + " " + y(q)).join("L")}" fill="none" stroke="var(--c${s})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+                    v
+                      .map(
+                        (q, l) =>
+                          `<circle cx="${px(k, l)}" cy="${y(q)}" r="4.5" fill="var(--c${s})" stroke="var(--paper)" stroke-width="2"/>`,
+                      )
+                      .join("");
+                }
+              }
+              g += `<text x="${L + (w - L - R) / 2}" y="${h - 8}" text-anchor="middle">Radio messages lost, %</text>`;
+              sv.setAttribute("viewBox", `0 0 ${w} ${h}`);
+              sv.innerHTML = g;
+              sv._pick = (e) => {
+                const r = sv.getBoundingClientRect(),
+                  x = e.clientX - r.left;
+                let b = 1e9;
+                for (let k = 0; k < 3; k++)
+                  for (let l = 0; l < 4; l++) {
+                    const q = Math.abs(px(k, l) - x);
+                    if (q < b) {
+                      b = q;
+                      hit = [k, l];
+                    }
+                  }
+              };
+              talk();
+              const sg = (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1);
+              $("nums").innerHTML =
+                `<thead><tr><th>Crashes, loss</th><th>Fixed zones</th><th>Nearest gap</th><th>Bidding</th><th>Careful bidding</th></tr></thead><tbody>` +
+                [0, 1, 2]
+                  .flatMap((k) =>
+                    LOSS.map(
+                      (v, l) =>
+                        `<tr><td>${[0, 3, 6][k]} crash, ${v}%</td><td>${A[Q][T][k][0][l].toFixed(1)}</td>${[0, 1, 2]
+                          .map((s) => {
+                            const c = F2[Q][T][k * 4 + l][s];
+                            return `<td>${sg(c[0])} (${sg(c[1])} to ${sg(c[2])})</td>`;
+                          })
+                          .join("")}</tr>`,
+                    ),
+                  )
+                  .join("") +
+                "</tbody>";
+              for (let i = 0; i < 3; i++) $("t" + i).setAttribute("aria-pressed", i === T);
+              $("w0").setAttribute("aria-pressed", Q === "all");
+              $("w1").setAttribute("aria-pressed", Q === "deep");
+            };
+            for (let i = 0; i < 3; i++)
+              $("t" + i).onclick = () => {
+                T = i;
+                draw();
+              };
+            $("w0").onclick = () => {
+              Q = "all";
+              draw();
+            };
+            $("w1").onclick = () => {
+              Q = "deep";
+              draw();
+            };
+            for (const n of ["pointermove", "pointerdown"])
+              sv.addEventListener(n, (e) => {
+                const o = hit && hit.join();
+                sv._pick(e);
+                if (hit.join() !== o) draw();
+              });
+            const ro = new ResizeObserver(draw);
+            ro.observe(sv);
+          }
+        }
+
+        /* ---- the two radio settings measured in Zurich ---- */
+        if (D.real)
+          $("real").innerHTML =
+            "<thead><tr><th>Radio</th><th>No crashes</th><th>3 crash</th><th>6 crash</th></tr></thead><tbody>" +
+            D.real
+              .map(
+                ([n, note, rows]) =>
+                  `<tr><td colspan="4" style="padding-top:14px;border:0;font-weight:700">${n} <span style="font-weight:400;color:var(--mute)">${note}</span></td></tr>` +
+                  rows
+                    .map(
+                      ([w, v]) =>
+                        `<tr><td>${w}</td>${v.map((q) => `<td>${q > 0 ? "+" : q < 0 ? "\u2212" : ""}${Math.abs(q).toFixed(1)}</td>`).join("")}</tr>`,
+                    )
+                    .join(""),
+              )
+              .join("") +
+            "</tbody>";
+
+        /* ---- which assumption moves the result most ---- */
+        {
+          const M = D.moves;
+          if (M) {
+            const lo = 25,
+              hi = 100,
+              u = (v) => (100 * (v - lo)) / (hi - lo);
+            $("movesay").textContent = D.movesay;
+            $("eff").style.setProperty("--std", u(M.std) + "%");
+            const draw = () => {
+              const wide = Math.max(90, ($("eff").querySelector(".tr") || $("eff")).clientWidth);
+              $("eff").innerHTML = M.rows
+                .map(([n, note, v, w]) => {
+                  const l = Math.min(v, w),
+                    r = Math.max(v, w),
+                    near = ((u(r) - u(l)) / 100) * wide < 46,
+                    R = (q) => Math.round(q);
+                  return `<div><span class="nm">${n}<small>${note}</small></span><span class="tr">${near ? `<b style="left:${u((l + r) / 2)}%">${R(l) === R(r) ? R(l) : R(l) + " to " + R(r)}%</b>` : `<b style="left:${u(l)}%">${R(l)}%</b><b style="left:${u(r)}%">${R(r)}%</b>`}<i style="left:${u(l)}%;width:max(6px,${u(r) - u(l)}%)"></i></span></div>`;
+                })
+                .join("");
+            };
+            draw();
+            let was = 0;
+            new ResizeObserver((e) => {
+              const w = Math.round(e[0].contentRect.width);
+              if (w !== was) {
+                was = w;
+                draw();
+              }
+            }).observe($("eff"));
+          }
+        }
+
+        /* ---- go ---- */
+        const WASM = bytes(D.wasm),
+          MAP = bytes(D.map);
+        async function boot(keep) {
+          if (keep && keep.S) Object.assign(S, keep.S);
+          try {
+            const { instance } = await WebAssembly.instantiate(WASM, {});
+            E = instance.exports;
+            mem = E.memory.buffer;
+            new Uint8Array(mem).set(MAP, E.map_ptr());
+            if (!E.map_load()) throw Error("map");
+          } catch (e) {
+            $("wait").textContent = "This browser cannot run the simulation. The results below still work.";
+            return;
+          }
+          NC = E.total(3);
+          NP = E.total(4);
+          TW = E.total(1);
+          const b = MAP;
+          cx = b.subarray(20, 20 + NC);
+          nAll = b.subarray(20 + 2 * NC, 20 + 3 * NC);
+          let o = 20 + 5 * NC;
+          o += (4 - ((5 * NC) % 4)) % 4;
+          first = new Uint32Array(NC + 1);
+          for (let c = 0; c < NC; c++) first[c + 1] = first[c] + nAll[c];
+          seg = new Uint16Array(b.slice(o, o + NP * 8).buffer);
+          lev = b.subarray(o + NP * 8, o + NP * 9);
+          paint();
+          start(keep && keep.t ? keep.t : 1500);
+          size();
+          $("wait").hidden = true;
+          new ResizeObserver(() => {
+            const r = box.getBoundingClientRect();
+            if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) size();
+          }).observe(box);
+          const re = () => {
+            paint();
+            layers();
+          };
+          matchMedia("(prefers-color-scheme:dark)").addEventListener("change", re);
+          new MutationObserver(re).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+          document.fonts &&
+            document.fonts.ready.then(() => {
+              wipe = true;
+            });
+          if (window.IntersectionObserver) {
+            const io = new IntersectionObserver((e) => {
+              seenMap = e[e.length - 1].isIntersecting;
+              need = true;
+            });
+            io.observe(box);
+          }
+          last = performance.now();
+          requestAnimationFrame(frame);
+        }
+        const hot = window.claude && window.claude.hot;
+        if (hot && hot.snapshot) hot.snapshot(() => ({ S, t: E ? E.score(0, 0) : 0 }));
+        if (hot && hot.ready) hot.ready(boot);
+        else boot(hot && hot.data);
+      }
+    </script>
+  </body>
+</html>

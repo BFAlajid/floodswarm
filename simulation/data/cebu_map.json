@@ -1,0 +1,27 @@
+{
+ "box": [
+  593000,
+  1136000,
+  12000,
+  14000
+ ],
+ "cell_m": 100,
+ "squares": 8788,
+ "pieces": 39276,
+ "km": 1683.7,
+ "by_level": [
+  25204,
+  6351,
+  5494,
+  2227
+ ],
+ "wet": 14072,
+ "over_half_metre": 7721,
+ "wet_km": 602.8,
+ "pieces_added_by_smaller_floods": 542,
+ "wet_bridges_set_dry": 177,
+ "wet_100_only": 13707,
+ "wet_25_only": 1849,
+ "squares_with_water": 4014,
+ "median_piece_m": 47.3
+}

@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
     rd(RK, 1, nr, f);
     rd(RO, 4, nr, f);
     rd(&nw, 4, 1, f);
-    rd(WR, 16, nw, f);
+    rd(WR, 24, nw, f);
     fclose(f);
     for (int j = 0; j < 5; j++)
         for (int i = 0; i < 4; i++)
@@ -117,6 +117,7 @@ int main(int argc, char **argv) {
     ready(105);
     if (roads() < 0) return 7;
     BLIND = opt("blind", 0) > 0;
+    STAY = opt("stay", 0) > 0;
     nd = (int)opt("drones", 4);
     double storm_ = opt("storm", 0), mix = opt("mix", 2);
     /* all crews start here, not where they are needed */

@@ -1,0 +1,26 @@
+# DJI Mini 4 Pro from the maker's published numbers: 249 g, 247 mm across, 16 m/s at 35 degrees of tilt,
+# 30 minutes of hover on 18.96 Wh, which is 38 W.
+{
+    "mass" : 0.249,
+    "diagonal_size" : 0.247,
+    "refSpd" : 16.0,
+    "refAngle" : 35.0,
+    "refVoltage" : 7.32,
+    "refCurrent" : 5.18,
+    "refAlt" : 10,
+    "refTempC" : 28,
+    "refBatRes" : 0.03,
+    "maxVoltage" : 8.6,
+    "battCapacityAh" : 2.59,
+    "propExpo" : 0.55,
+    "refRotRate" : 120,
+    "hoverThrOut" : 0.36,
+    "pwmMin" : 1000,
+    "pwmMax" : 2000,
+    "spin_min" : 0.12,
+    "spin_max" : 0.95,
+    "slew_max" : 150,
+    "disc_area" : 0.073,
+    "mdrag_coef" : 0.15,
+    "num_motors" : 4
+}
