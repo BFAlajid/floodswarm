@@ -1,5 +1,5 @@
 """The app in WebKit, the engine under every browser on an iPhone: from opening the page to a reload in the middle of a flight.
-python3 test/webkit.py [folder for pictures]     Ubuntu: apt-get install webkit2gtk-driver xvfb dbus-x11"""
+python3 test/webkit.py [folder for pictures]     Ubuntu 24.04: apt-get install webkit2gtk-driver xvfb dbus-x11"""
 
 import base64, glob, json, os, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
