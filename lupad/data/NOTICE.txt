@@ -1,5 +1,6 @@
 Streets, buildings, power lines and take-off spots: (c) OpenStreetMap contributors, Open Database License 1.0, https://www.openstreetmap.org/copyright
 Flood hazard levels: Project NOAH, University of the Philippines, Open Database License 1.0, https://noah.up.edu.ph
 Heights: Copernicus GLO-30. (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Tall buildings (data/towers.csv, and in the map files): Google Open Buildings 2.5D Temporal Dataset, CC BY 4.0, https://sites.research.google/gr/open-buildings/temporal. Changed: cut out, moved onto the house outlines, turned into circles.
 Barangay outlines: Philippine Statistics Authority and NAMRIA, by way of OCHA's Humanitarian Data Exchange, CC BY-IGO.
 The map files mix these sources. Whoever passes them on does so under the Open Database License 1.0 and keeps these credits: https://opendatacommons.org/licenses/odbl/1-0/

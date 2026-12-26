@@ -11,6 +11,28 @@ K = 111318.84502145034
 opt = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
 src, out, *more = [Path(a) for a in sys.argv[1:] if "=" not in a]
 other = more[0] if more else None
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from core import L, load
+
+TO = Transformer.from_crs(32651, 4326, always_xy=True).transform
+tall = {}
+
+
+def nearest(f, a, o):
+    """How close the body came to a building or tower on the map, in metres to its wall or roof. The map has them a little wider and higher than they are."""
+    if f["area"] not in tall:
+        h = load(f["area"])
+        b = np.array([q[:4] for q in h["obstacles"]], float)
+        b[:, 3] += [L.ground(*q[:2]) for q in b]
+        tall[f["area"]] = b
+    b = tall[f["area"]]
+    lon, lat = TO(b[:, 0] + f["box"][0], b[:, 1] + f["box"][1])
+    x, y = (lon - o[0]) * K * math.cos(math.radians(o[1])), (lat - o[1]) * K
+    beside = np.maximum(np.hypot(a[::5, 1, None] - x, a[::5, 2, None] - y) - b[:, 2], 0)
+    above = np.maximum(a[::5, 3, None] - b[:, 3], 0)
+    return float(np.hypot(beside, above).min())
+
+
 rows, ground = [], set()
 for f in json.load(open(src / "flights.json")):
     if not (out / f"{f['name']}.json").exists() or not f["name"].startswith(opt.get("only", "")):
@@ -26,7 +48,7 @@ for f in json.load(open(src / "flights.json")):
     end = b[min(air[-1] + 100, len(b) - 1)]
     a = b[air[0] : air[-1]]
     q = np.array(f["squares"]) + f["box"][:2]
-    lon, lat = Transformer.from_crs(32651, 4326, always_xy=True).transform(*q.T)
+    lon, lat = TO(*q.T)
     o = r.get("origin", (123.8382, 10.2385))
     x, y = (lon - o[0]) * K * math.cos(math.radians(o[1])), (lat - o[1]) * K
     miss = np.sqrt((x[:, None] - a[None, ::3, 1]) ** 2 + (y[:, None] - a[None, ::3, 2]) ** 2).min(1)
@@ -47,6 +69,7 @@ for f in json.load(open(src / "flights.json")):
             battery=r["used"],
             squares=len(q),
             miss=round(float(miss.max()), 1),
+            building=round(nearest(f, a, o)),
             landed_cm=round(float(np.hypot(end[1] - b[0, 1], end[2] - b[0, 2])) * 100),
             lean=round(float(lean.max())),
             lean_middle=round(float(np.median(lean[way]))),
@@ -69,7 +92,7 @@ print(
 )
 for r in ok:
     print(
-        f"{r['name']:18s} wind {r['wind']:4.1f} up to {r['gust']:4.1f} m/s | {r['minutes']:4.1f} min, plan {r['plan']:4.1f} | battery {r['battery']:4.1f}% | at most {r['miss']:.1f} m beside a square | landed {r['landed_cm']} cm from the start | leant {r['lean_middle']} degrees, {r['lean']} at most"
+        f"{r['name']:18s} wind {r['wind']:4.1f} up to {r['gust']:4.1f} m/s | {r['minutes']:4.1f} min, plan {r['plan']:4.1f} | battery {r['battery']:4.1f}% | at most {r['miss']:.1f} m beside a square | {r['building']} m from a building | landed {r['landed_cm']} cm from the start | leant {r['lean_middle']} degrees, {r['lean']} at most"
         + (
             f" | against the wind {r['into_wind']['lean']} degrees and {r['into_wind']['speed']} m/s"
             if r["into_wind"]

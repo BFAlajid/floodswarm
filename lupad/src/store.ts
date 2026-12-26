@@ -52,6 +52,7 @@ export interface State {
   draw: boolean;
   /** the drone whose own take-off spot is being tapped on the map */ pick: number | null;
   /** the drone whose crew is tapping the street that water has closed */ block: number | null;
+  /** somebody is tapping the place where all cars start */ base: boolean;
   /** coast and main roads beyond the planning areas, once loaded */
   around: Pack | null;
   shots: Map<number, Shot[]>;
@@ -126,6 +127,7 @@ let s: State = {
   draw: false,
   pick: null,
   block: null,
+  base: false,
   around: null,
   shots: new Map(),
   lost: 0,
@@ -207,7 +209,7 @@ const moved = (g: Leg, start: number): Partial<Leg> => {
 export const begun = (): boolean => s.log.legs.size > 0 || s.log.squares.size > 0;
 
 /* ---------- keeping the work when the page closes ---------- */
-const KEY = "lupad-4";
+const KEY = "lupad-5"; // another number when the maps change: take-off spots are kept as numbers
 interface Kept {
   log: string;
   me: number;
@@ -460,6 +462,7 @@ export function change(setup: Partial<Setup>, units?: Unit[]): void {
     n.box = undefined;
     n.own = undefined;
     n.bad = undefined;
+    n.start = undefined;
     if (!units) for (const x of u) x.base = -1;
   }
   /* once another phone can have this set-up, every change carries its time */
@@ -624,25 +627,49 @@ export function batteryWait(k: number): number {
     }
   return Math.max(0, Math.min(...pack) - tnow());
 }
+/** The street piece where the car of drone k stands, when that is not beside its last take-off spot. A crew that has not flown yet stands at the base. */
+const carOf = (k: number): number | undefined =>
+  cars.get(k) ?? (legsOf(k).some((g) => g.state !== 1 && g.state !== 3) ? undefined : s.planner?.base);
 function road(k: number): Road {
   const l = lightLeft(),
     last = l === null ? 0 : l - s.log.op.units[k].mins * 60;
   /* with under ten minutes left the warning does the work */
-  return { shut: closed(), car: cars.get(k), latest: last > 600 ? last : 0, wait: batteryWait(k) };
+  return { shut: closed(), car: carOf(k), latest: last > 600 ? last : 0, wait: batteryWait(k) };
+}
+/** All cars start here. */
+export function setBase(x: number, y: number): void {
+  const p = s.planner,
+    i = p ? p.roadAt(x, y, 400) : -1;
+  if (!p || i < 0) {
+    say("No street there. Zoom in and tap a street.");
+    return;
+  }
+  const a = p.area.a;
+  set({ base: false });
+  change({ start: [Math.round((a[i * 4] + a[i * 4 + 2]) / 2), Math.round((a[i * 4 + 1] + a[i * 4 + 3]) / 2)] });
+}
+/** Where that is, in words. */
+export function baseName(): string {
+  const p = s.planner,
+    i = p?.base;
+  if (!p || i === undefined) return "";
+  const n = p.area.names[p.area.street[i]];
+  return `${n ? `${n}, ` : ""}${p.area.barangays[p.area.bgy[i]].join(", ")}`;
 }
 const ways = new Map<number, { key: string; p: Planner; w: number[] }>();
 /** The way by car to a planned take-off spot, round the water that is known: street pieces in order. */
 export function wayOf(g: Leg): number[] {
   const p = s.planner;
   if (!p || g.state !== 1) return [];
-  const key = `${g.n}:${g.spot}:${s.log.squares.size}:${s.log.streets.size}:${cars.get(g.unit)}`;
+  const car = carOf(g.unit),
+    key = `${g.n}:${g.spot}:${s.log.squares.size}:${s.log.streets.size}:${car}`;
   let r = ways.get(g.unit);
   if (!r || r.key !== key || r.p !== p) {
     const from =
       legsOf(g.unit)
         .filter((x) => x.n < g.n && x.state !== 3)
         .at(-1)?.spot ?? s.log.op.units[g.unit].base;
-    r = { key, p, w: from < 0 && !cars.has(g.unit) ? [] : p.way(from, g.spot, road(g.unit)) };
+    r = { key, p, w: from < 0 && car === undefined ? [] : p.way(from, g.spot, road(g.unit)) };
     ways.set(g.unit, r);
   }
   return r.w;
@@ -734,8 +761,16 @@ export function planNext(k: number, at?: number): boolean {
   set({ log: s.log });
   return true;
 }
+/** Every square that a drone could look at lies inside the airport circle, and nobody has written leave. */
+export const walled = (): boolean => {
+  const w = s.planner?.why;
+  return !!w && !w.includes(0) && w.includes(1);
+};
+const WALLED =
+  "All of this lies inside 10 km of the airport. Without written clearance from CAAP and the tower, Lupad plans nothing here.";
 /** Why drone k has nothing to fly, in words. */
 export function whyNot(k: number): string {
+  if (walled()) return WALLED;
   const p = s.planner,
     quiet = quietFor(),
     left = (minutes: number, r: Road): boolean =>
@@ -758,7 +793,9 @@ export function planAll(): void {
         ? "Too much wind for every drone here. Wait until it drops."
         : mine.length === 1
           ? whyNot(mine[0])
-          : "Nothing left within reach. Allow a longer reach or add barangays.",
+          : walled()
+            ? WALLED
+            : "Nothing left within reach. Allow a longer reach or add barangays.",
   );
 }
 const step = (g: Leg, p: Partial<Leg>): void => {
@@ -1037,6 +1074,20 @@ export function ownSpot(x: number, y: number, k = s.pick): void {
   use(i);
 }
 /** Things a crew must know about this flight before it leaves. */
+/** Does a route pass within 100 m of a building of 60 m or more? */
+function beside(a: Area, f: Flight): boolean {
+  const tall = a.obstacles.filter((o) => (o[4] === 0 || o[4] === 4) && o[3] >= 60);
+  return f.points.some((q, i) => {
+    const p = f.points[i ? i - 1 : 0],
+      dx = q.x - p.x,
+      dy = q.y - p.y,
+      l = dx * dx + dy * dy;
+    return tall.some(([x, y, r]) => {
+      const t = l ? Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / l)) : 0;
+      return Math.hypot(p.x + dx * t - x, p.y + dy * t - y) < r + 100;
+    });
+  });
+}
 export function warnings(g: Leg): string[] {
   const p = s.planner,
     r = planOf(g),
@@ -1070,9 +1121,9 @@ export function warnings(g: Leg): string[] {
     );
   if (p.spots[g.spot][2] === "School grounds")
     out.push("Schools are often evacuation centres. Keep people 30 m back, or take off somewhere else.");
-  if (p.area.id === "city")
+  if (beside(p.area, f))
     out.push(
-      "The map misses many towers in the city. Look along the whole route before take-off, and keep obstacle sensing on.",
+      "Passes tall buildings within 100 m. Their heights are guessed from satellite photos of 2023, and newer ones are not on the map. Look along the whole route before take-off, and keep obstacle sensing on.",
     );
   if (f.top > 119)
     out.push(

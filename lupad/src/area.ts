@@ -15,6 +15,15 @@ export type Spot = [
   /** 1 for one of the fewest stops that see every street from 500 m. Not used since 0.4 */ stop?: number,
 ];
 export type Obstacle = [x: number, y: number, r: number, h: number, kind: number, name: string];
+/** The maps, as the app lists them, from north to south. make_area.py builds one from open data. */
+export const AREAS: [id: string, name: string][] = [
+  ["danao", "Danao"],
+  ["north", "North"],
+  ["city", "City"],
+  ["mactan", "Mactan"],
+  ["south", "South"],
+  ["carcar", "Carcar"],
+];
 const FW = 300,
   FH = 350;
 export interface Head {

@@ -25,6 +25,10 @@
 #define LUPAD "lupad.c"
 #endif
 #include LUPAD
+#ifndef AFTER_RUN /* sim/metro/tale.c writes the story down here */
+#define AFTER_RUN
+#define BEFORE_ALL
+#endif
 /* What the makers publish, turned into what a day in the field gives, the same as in src/drones.ts.
  *
  * speed up down | seconds a plan may use | batteries | seconds to change one | to charge one | points a file may hold |
@@ -43,7 +47,9 @@ static double opt(const char *k, double v) {
 static void rd(void *p, size_t s, size_t n, FILE *f) {
     if (fread(p, s, n, f) != n) exit(3);
 }
-#define H 361
+#ifndef H
+#define H 361 /* 12 hours of daylight in steps of 2 minutes */
+#endif
 #define HOURS 72
 static float sky_h[HOURS][4];
 static int hours_;
@@ -57,12 +63,13 @@ static double daylight(double t) {
 }
 static int bin_(double t) {
     t = daylight(t);
-    return t >= 43200 ? H : (int)(t / 120);
+    return t >= (H - 1) * 120 ? H : (int)(t / 120);
 }
 int main(int argc, char **argv) {
     if (argc < 5) return 2;
     argc_ = argc;
     argv_ = argv;
+    BEFORE_ALL
     FILE *f = fopen(argv[1], "rb");
     int h[6];
     if (!f) return 3;
@@ -123,22 +130,28 @@ int main(int argc, char **argv) {
     if (roads() < 0) return 7;
     BLIND = opt("blind", 0) > 0;
     STAY = opt("stay", 0) > 0;
+    TOLD = opt("told", 0) > 0;
     nd = (int)opt("drones", 4);
     double storm_ = opt("storm", 0), mix = opt("mix", 2);
-    /* all crews start here, not where they are needed */
+    /* all crews start here, not where they are needed: hallx, hally. More bases: b1x, b1y to b7x, b7y */
     int from = 0;
-    if (opt("hallx", 0) > 0) {
-        double b = 1e18;
-        for (int p = 0; p < nr; p++)
-            if (RK[p] < 4) {
-                double l =
-                    sq((RC[p][0] + RC[p][2]) / 2 - opt("hallx", 0)) + sq((RC[p][1] + RC[p][3]) / 2 - opt("hally", 0));
-                if (l < b) {
-                    b = l;
-                    from = p + 1;
-                }
+    nbase = 0;
+    for (int b = 0; b < 8; b++) {
+        char kx[8] = "b0x", ky[8] = "b0y";
+        kx[1] = ky[1] = (char)('0' + b);
+        double x = opt(b ? kx : "hallx", 0), y = opt(b ? ky : "hally", 0), best = 1e18;
+        if (x <= 0) continue;
+        for (int p = 0; p < nr; p++) {
+            double l = sq((RC[p][0] + RC[p][2]) / 2 - x) + sq((RC[p][1] + RC[p][3]) / 2 - y);
+            if (RK[p] < 4 && l < best) {
+                best = l;
+                BASE[nbase] = p;
             }
+        }
+        if (!nbase) from = BASE[0] + 1;
+        nbase++;
     }
+    if (nbase < 2) nbase = 0;
     f = fopen(argv[2], "rb");
     int n2[3];
     if (!f) return 3;
@@ -280,6 +293,7 @@ int main(int argc, char **argv) {
                                   opt("early", 0)};
             for (int i = 0; i < M_LAST; i++) M[i] = set[i];
             simulate();
+            AFTER_RUN
             fly += OUT[O_FLIGHTS];
             for (int i = 0; i < 3; i++) idle[i] += IDLE[i];
             air += OUT[O_AIR];
@@ -294,7 +308,7 @@ int main(int argc, char **argv) {
                 for (int p = 0; p < np; p++)
                     if (fl[p] && PK[p] < 4 && PQ[p] >= 0) t[group[p]] = mind(t[group[p]], HEARD[PQ[p]]);
                 for (int i = 1; i <= groups; i++)
-                    if (t[i] < 43200) {
+                    if (t[i] < (H - 1) * 120) {
                         gs[i] += t[i] / 60;
                         gn[i]++;
                     }

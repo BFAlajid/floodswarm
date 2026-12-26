@@ -88,6 +88,25 @@ with sync_playwright() as pw:
     p.locator("label:has-text('written clearance') input").click()
     p.wait_for_timeout(500)
     ok("and closes it again", shut() == s0)
+    p.click("text=Mactan")
+    p.wait_for_function("() => window.lupadMap.look.log.op.setup.area === 'mactan'")
+    p.wait_for_timeout(1200)
+    ok(
+        "on Mactan every square lies inside the circle, and the page says why nothing flies",
+        shut() == count() and p.get_by_text("nobody may fly there without written clearance").count() == 1,
+        f"{count()} squares",
+    )
+    p.click("text=Plan the first flights")
+    p.wait_for_timeout(500)
+    ok(
+        "and so does the button",
+        p.get_by_text("Without written clearance from CAAP and the tower, Lupad plans nothing here").count() == 1
+        and p.locator(".card").count() == 0,
+    )
+    p.click("text=North")
+    p.wait_for_function("() => window.lupadMap.look.log.op.setup.area === 'north'")
+    p.wait_for_timeout(1200)
+    ok("back to the north", count() == n0)
     p.select_option("label:has-text('Coming from') select", "270")
     p.wait_for_timeout(400)
     ok("wind direction", op("o.setup.from") == 270)

@@ -4,6 +4,7 @@ import sys, time
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent / "tools"))
 from core import *
+from pyproj import Transformer
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 6000
 rng = np.random.default_rng(11)
@@ -19,9 +20,17 @@ def fail(why, *a):
     print("FAIL", why, *a) if bad < 20 else None
 
 
-for a in ("north", "south", "city"):
+# Mactan airport as others publish it: PilotNav, SkyVector, SKYbrary, and the data sheet of the airport authority itself. Nothing may fly within 10 km of any of them without written leave.
+ARPS = [(10.3093, 123.9797), (10.3075, 123.9795), (10.30889, 123.98111), (10.31333, 123.98278)]
+utm = Transformer.from_crs(4326, 32651, always_xy=True)
+for a in ("north", "south", "city", "mactan", "danao", "carcar"):
     h = load(a)
     ns = num("ns").value
+    o = h["airport"]
+    for lat, lon in ARPS:  # the planner adds 400 m to the circle, and a way home may use 100 of them
+        x, y = utm.transform(lon, lat)
+        if np.hypot(h["box"][0] + o["x"] - x, h["box"][1] + o["y"] - y) + 10000 > o["r"] + 300:
+            fail("the airport circle is not where the airport is", a)
     high = samples = 0
     for i in range(N):
         if i % 60 == 0:
@@ -29,6 +38,12 @@ for a in ("north", "south", "city"):
             agl = float(rng.choice([70, 85, 95, 105, 115]))
             n = setup(size=size, airport=air, wx=rng.uniform(-7, 7), wy=rng.uniform(-7, 7), agl=agl)
             ok = np.flatnonzero(OKS[:ns])
+            if not len(ok) and not air:  # every street of this map lies inside the circle
+                if (WHY[:n] == 0).any():
+                    fail("a square is open and no spot is", a)
+                n = setup(size=size, airport=1, wx=rng.uniform(-7, 7), wy=rng.uniform(-7, 7), agl=agl)
+                ok = np.flatnonzero(OKS[:ns])
+                air = 1
             px, py = SP[:ns].T
             far = np.hypot(px - G[6], py - G[7]) >= G[8]
             if not air and (~far & (OKS[:ns] == 1)).any():

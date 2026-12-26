@@ -1,6 +1,6 @@
 {
   "name": "lupad",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "description": "Plans, logs and merges disaster flights for the drones an office already owns. Works with no signal.",
@@ -9,7 +9,7 @@
     "core": "sh tools/build_core.sh",
     "build": "node tools/build.mjs",
     "types": "tsc --noEmit",
-    "test": "node test/log.test.ts 60000 && node test/plan.test.ts 4000 && node test/cross.test.ts 24 && node test/crews.test.ts 12 && node test/odd.test.ts 400"
+    "test": "node test/log.test.ts 60000 && node test/plan.test.ts 4000 && node test/cross.test.ts 24 && node test/crews.test.ts 12 && node test/odd.test.ts 400 && node test/base.test.ts 8"
   },
   "dependencies": {
     "@fontsource-variable/overpass": "^5.3.1",

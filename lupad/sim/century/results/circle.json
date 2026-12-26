@@ -16,19 +16,39 @@
   "flooded": 0.0
  },
  "consolacion": {
-  "streets": 0.7452762923351158,
+  "streets": 0.7541889483065953,
   "flooded": 0.9914529914529915
  },
  "liloan": {
-  "streets": 0.5353192744432974,
-  "flooded": 0.27078384798099764
+  "streets": 0.570712284323846,
+  "flooded": 0.33966745843230406
  },
  "mandaue": {
-  "streets": 0.9951441102756893,
-  "flooded": 0.9836552748885586
+  "streets": 0.9984335839598998,
+  "flooded": 0.9925705794947994
  },
  "cebu": {
-  "streets": 0.47197075208913647,
-  "flooded": 0.6297786720321932
+  "streets": 0.5076021355617456,
+  "flooded": 0.6713615023474179
+ },
+ "lapulapu": {
+  "streets": 1.0,
+  "flooded": 1.0
+ },
+ "cordova": {
+  "streets": 1.0,
+  "flooded": 1.0
+ },
+ "danao": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "sanfernando": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "carcar": {
+  "streets": 0.0,
+  "flooded": 0.0
  }
 }

@@ -10,8 +10,9 @@
 - How hard it gusts above the hills in the hours after a typhoon. The records of Tino's afternoon disagree about whether a Matrice could fly at all.
 
 **Without a drone**
-- **Trees.** From above houses hide 2% of the street. Nobody knows what trees hide, because the map does not have them. Free satellite pictures with 10 m to a pixel show where they are dense. That would tell which streets need a look from the road.
-- **More houses.** Along 59% of Talisay's flooded streets the map shows no house, where there surely are some. Microsoft's and Google's open house outlines could fill that in.
+- **Trees, in the app.** [Now it is known what they hide](SIMULATION.md#trees-hide-more-than-houses): a quarter of the streets' surface, and nearly all of 3 in 100 flooded streets. The map of every street under crowns exists (`sim/metro/trees.py`). Lupad should carry it, tell the crew where the film will show leaves, and put those streets on the list of what somebody has to look at from the road.
+- **Crews that the water locks in.** In a replay a crew can stand on dry ground with flood on every road around it. Its drone finds what it can reach, and the car never gets out. That is what makes [the last streets of Talisay so late](TYPHOONS.md#the-cars-of-04-crossed-the-water). The first spots should be picked for the roads that stay open as well, and one more crew should be sent where nobody can drive to.
+- **Where to keep the drones.** In [the replay of all Metro Cebu](../sim/metro/README.md) 12 drones from four places beat 48 from one. The four places were picked with the flood of Tino in hand. Which four are best when nobody knows the next flood? The hazard maps and the 41 calculated storms could answer that.
 - **A second real flood map.** Everything about where water lies was learned from one storm and one satellite. None is published for Odette over Cebu. Free Sentinel-1 radar images are the place to look.
 - **Reports before the first take-off.** The hazard map picks the flooded streets of Tino only a little better than chance. Calls from barangays would do more. The Plan tab can already put named barangays first. It should learn from the reports as it learns from marks.
 - **Mandaue and other wide towns.** Four drones are too few. The Plan tab says so, but it does not yet say how many would do.
@@ -20,7 +21,8 @@
 
 **What would cut the time most**
 - *Drones that hold in the wind.* On the afternoon after Tino a Mini 4 Pro stays on the ground.
-- *More of them, not more batteries.* Five Matrice 30T meet every target in Talisay, eight in Mandaue. In Minglanilla even eight miss the last one by 5 minutes. A fourth pair of batteries for each drone changes little.
+- *More of them, not more batteries.* Five Matrice 30T meet every target in Talisay, six in Minglanilla, eight in Mandaue. A fourth pair of batteries for each drone changes little.
+- *A phone call.* Crews that hear from the start which roads are closed know nearly twice as much of Metro Cebu by the first evening. That costs nothing.
 - *Reach.* In sight of the pilot part of the flooded streets is never seen, because the water also cuts the roads. That is a permit from CAAP, not code.
 
 **Then**
@@ -29,7 +31,7 @@
 - Hand a finished area over to HOT's DroneTM, which turns drone photos into one big map. Lupad finds the water first, DroneTM maps the rest.
 
 **Later**
-- Other cities. An area pack needs that city's open files (streets, flood maps, heights, barangays) and a minute of computing.
+- Other cities. An area pack needs that city's open files (streets, flood maps, heights, barangays) and a few minutes of computing.
 - Live positions from drones that share them. That ends the guessing about the street under the drone.
 - Drones that plan again in the air. That is the first simulation, and it needs drones with open software.
 

@@ -1,4 +1,4 @@
-"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small wetspots
+"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch rest fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small wetspots
 Writes results/<name>.json and prints the table. About two hours for all of them on two processor cores."""
 
 import json, os, subprocess, sys
@@ -7,6 +7,8 @@ from replay import *
 FOUR, MIX = dict(mix=0), dict(mix=2)
 KNOWN = ["talisay", "minglanilla", "naga", "compostela"]
 EXAM = ["consolacion", "liloan", "mandaue", "cebu"]
+EIGHT = [*KNOWN, *EXAM]
+NEW = ["lapulapu", "cordova", "danao", "sanfernando", "carcar"]  # with a map since 0.5
 HALL = {
     "talisay": dict(hallx=9810, hally=8087),
     "minglanilla": dict(hallx=6124, hally=7235),
@@ -280,6 +282,18 @@ def pitch(n):
     )
 
 
+def rest(n):
+    """The five towns that got a map in 0.5. No setting was tuned on them, and each line was run once."""
+    return table(
+        "rest",
+        {
+            f"{t} | {f}": (t, f, n, dict(FOUR, first=5001, **(FAR if t in ("lapulapu", "cordova") else {})))
+            for f in ("tino", "morning")
+            for t in NEW
+        },
+    )
+
+
 def after(n):
     """After the exam: how many drones does Mandaue need? The exam is used up by this question."""
     return table(
@@ -345,7 +359,7 @@ def wrongmap(n):
 def luck(n):
     """The same runs as in the tables tino and exam_final, one by one. How bad is a bad day?"""
     out = {}
-    for t in TOWNS:
+    for t in EIGHT:
         o = dict(FAR, drones=12 if t == "cebu" else 4) if t in EXAM else {}
         r = both([(t, "tino", 1, dict(FOUR, first=5001 + i, **o)) for i in range(n)])
         T = np.array([times(x) for x in r])
@@ -444,7 +458,7 @@ def hills(n):
         "hills",
         {
             f"{t} | {w}": (t, "tino", n, dict(FOUR, first=5001, **o, **more))
-            for t in TOWNS
+            for t in EIGHT
             for more in [dict(FAR, drones=12 if t == "cebu" else 4) if t in EXAM else {}]
             for w, o in (("0.3", dict(hills=0)), ("0.4", {}))
         },
@@ -487,6 +501,7 @@ RUNS = dict(
     forecast=60,
     after=100,
     exam_final=100,
+    rest=100,
     better=60,
     pitch=60,
     cars=1,

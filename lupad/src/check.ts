@@ -1,12 +1,12 @@
 /** What comes from another phone has to make sense before it gets in. One impossible number could stop the planner or the report,
  *  and because the phone stores the work, it would be back at every start. The limits are wider than anything the app itself lets a person set. */
+import { AREAS } from "./area.ts";
 import { MODELS } from "./drones.ts";
 import { JOBS, UNSURE } from "./jobs.ts";
 import { type News, type Op, OWN } from "./log.ts";
 
 export const DAMAGED = "The code is damaged. Scan or paste it again.";
-const AREAS = ["north", "south", "city"],
-  SECONDS = 1e9, // 31 years, for a phone that shows the wrong year
+const SECONDS = 1e9, // 31 years, for a phone that shows the wrong year
   SPOTS = 480,
   num = (v: unknown, lo: number, hi: number): boolean => typeof v === "number" && v >= lo && v <= hi,
   whole = (v: unknown, lo: number, hi: number): boolean => Number.isInteger(v) && num(v, lo, hi),
@@ -16,7 +16,7 @@ const AREAS = ["north", "south", "city"],
   metres = (v: unknown): boolean => num(v, -1e5, 1e5);
 
 const known = ({ setup: s, units }: Op): boolean =>
-  AREAS.includes(s.area) &&
+  AREAS.some(([id]) => id === s.area) &&
   JOBS.some((j) => j.id === s.job) &&
   units.every((u) => MODELS.some((m) => m.id === u.model));
 
@@ -34,6 +34,7 @@ const sound = ({ t0, rev, at, setup: s, units }: Op): boolean =>
   every(s.only, 2000, (x) => whole(x, 0, 9999)) &&
   every(s.first, 2000, (x) => whole(x, 0, 9999)) &&
   (s.box === undefined || (s.box.length === 4 && every(s.box, 4, metres))) &&
+  (s.start === undefined || (s.start.length === 2 && every(s.start, 2, metres))) &&
   every(s.own ?? [], OWN, (p) => p === null || ((p as unknown[]).length === 2 && every(p, 2, metres))) &&
   every(s.bad ?? [], SPOTS, (x) => whole(x, 0, SPOTS)) &&
   every(units, 12, (x) =>

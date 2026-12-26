@@ -382,6 +382,10 @@ p {
   flex-wrap: wrap;
   gap: 6px;
 }
+.seg[aria-label="Area"] {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
 .seg button {
   flex: 1 1 0;
   min-height: 46px;

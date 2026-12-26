@@ -1,5 +1,5 @@
 /** Plans the first rounds of flights for four Matrice 30T over one town, with the app's own code, and writes the files that go to the autopilot.
- *  node sim/webots/flights.ts <out folder> [town] [wind at the ground, m/s] [rounds] [area] */
+ *  node sim/webots/flights.ts <out folder> [town] [wind at the ground, m/s] [rounds] [area] ["clear": with leave to fly near the airport] */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readArea } from "../../src/area.ts";
 import { kmz, waypoints } from "../../src/files.ts";
@@ -7,7 +7,7 @@ import { backAt } from "../../src/flight.ts";
 import { Planner, type Setup, type Unit, bestSize, usable } from "../../src/plan.ts";
 
 const L = new URL("../../", import.meta.url).pathname,
-  [out, town = "Talisay City", wind = "7.5", rounds = "1", area = "south"] = process.argv.slice(2);
+  [out, town = "Talisay City", wind = "7.5", rounds = "1", area = "south", clear = ""] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const wasm = new WebAssembly.Module(new Uint8Array(readFileSync(L + "build/lupad.wasm"))),
   p = new Planner(wasm, readArea(new Uint8Array(readFileSync(`${L}data/areas/${area}.bin`)))),
@@ -25,7 +25,7 @@ const wasm = new WebAssembly.Module(new Uint8Array(readFileSync(L + "build/lupad
     wind: Number(wind),
     from: 350, // where the wind of 4 November 2025 came from
     range: 2000,
-    clear: false,
+    clear: clear === "clear",
     heat: false,
     camera: "film",
     only: p.area.barangays.flatMap((b, i) => (b[1] === town ? [i] : [])),

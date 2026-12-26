@@ -1,0 +1,89 @@
+{
+ "ground": 5,
+ "flights": [
+  {
+   "name": "d1-1",
+   "ok": true,
+   "wind": 7.0,
+   "gust": 9.5,
+   "minutes": 19.5,
+   "plan": 20.5,
+   "km": 10.7,
+   "battery": 56.3,
+   "squares": 91,
+   "miss": 2.6,
+   "building": 20,
+   "landed_cm": 6,
+   "lean": 35,
+   "lean_middle": 16,
+   "into_wind": {
+    "share": 1,
+    "lean": 29,
+    "speed": 11.7
+   },
+   "fastest_air": 20.8
+  },
+  {
+   "name": "d3-1",
+   "ok": true,
+   "wind": 7.1,
+   "gust": 9.7,
+   "minutes": 19.3,
+   "plan": 20.5,
+   "km": 11.1,
+   "battery": 56.9,
+   "squares": 93,
+   "miss": 3.7,
+   "building": 30,
+   "landed_cm": 4,
+   "lean": 35,
+   "lean_middle": 16,
+   "into_wind": {
+    "share": 2,
+    "lean": 29,
+    "speed": 11.9
+   },
+   "fastest_air": 21.3
+  },
+  {
+   "name": "d1-2",
+   "ok": true,
+   "wind": 7.0,
+   "gust": 9.6,
+   "minutes": 19.3,
+   "plan": 20.6,
+   "km": 11.5,
+   "battery": 56.6,
+   "squares": 82,
+   "miss": 3.8,
+   "building": 21,
+   "landed_cm": 5,
+   "lean": 35,
+   "lean_middle": 15,
+   "into_wind": null,
+   "fastest_air": 20.7
+  },
+  {
+   "name": "d3-2",
+   "ok": true,
+   "wind": 7.1,
+   "gust": 9.9,
+   "minutes": 18.8,
+   "plan": 20.2,
+   "km": 10.7,
+   "battery": 56.0,
+   "squares": 84,
+   "miss": 3.9,
+   "building": 29,
+   "landed_cm": 5,
+   "lean": 35,
+   "lean_middle": 16,
+   "into_wind": {
+    "share": 2,
+    "lean": 28,
+    "speed": 11.9
+   },
+   "fastest_air": 20.6
+  }
+ ]
+}

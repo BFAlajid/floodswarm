@@ -38,7 +38,7 @@ let pairs = 0,
   missed = 0;
 for (let r = 0; r < N; r++) {
   const n = 6 + Math.floor(rnd() * 7),
-    area = ["north", "south", "city"][r % 3],
+    area = ["north", "south", "city", "mactan", "danao", "carcar"][r % 6],
     P = S.get().planner;
   S.change(
     { area, range: rnd() < 0.5 ? 2000 : 4000, wind: Math.floor(rnd() * 7), from: Math.floor(rnd() * 360) },

@@ -30,6 +30,8 @@ export interface Setup {
   bad?: number[];
   /** drawn area for ground jobs: west, south, east, north in metres */
   box?: [number, number, number, number];
+  /** the one place where all cars start, metres on the map. Without it every crew waits in its own part of town */
+  start?: [number, number];
 }
 export interface Unit {
   name: string;
@@ -424,6 +426,12 @@ export class Planner {
     c.u8("NOGO", this.spots.length).fill(0);
     c.setInt("carAt", road.car ?? this.beside(from));
   }
+  /** The street piece where all cars start, when they share a base. */
+  get base(): number | undefined {
+    const b = this.setup.start,
+      i = b ? this.roadAt(b[0], b[1], 400) : -1;
+    return i < 0 ? undefined : i;
+  }
   /** The street pieces to drive from one take-off spot to another, round the water that is known. Empty when there is no way. */
   way(from: number, to: number, road: Road): number[] {
     const c = this.core;
@@ -526,7 +534,7 @@ export class Planner {
       flood ? 1 : 0,
       15,
       0.012,
-      0,
+      (this.base ?? -1) + 1,
       0,
     ]);
     c.setInt("nd", this.units.length);

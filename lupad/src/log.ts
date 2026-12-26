@@ -94,8 +94,8 @@ const WHERE = ["area", "job", "size", "camera", "heat", "box", "only", "first"] 
   AIR = ["wind", "from"] as const,
   REACH = ["range", "clear"] as const;
 const some = (s: Setup, keys: readonly (keyof Setup)[]): unknown[] => keys.map((k) => s[k] ?? null);
-/** The set-up as separate facts, each with its own time: where and what, wind, reach, every drone, whether it is out, every own spot, and every spot of no use.
- *  So the wind from one phone, a lost drone from another and a new spot from a third all count. */
+/** The set-up as separate facts, each with its own time: where and what, wind, reach, every drone, whether it is out, every own spot, every spot of no use, and
+ *  where the cars start. So the wind from one phone, a lost drone from another and a new spot from a third all count. */
 export function facts(o: Op): Map<string, unknown> {
   const m = new Map<string, unknown>([
     ["w", some(o.setup, WHERE)],
@@ -108,6 +108,7 @@ export function facts(o: Op): Map<string, unknown> {
   });
   (o.setup.own ?? []).forEach((p, i) => p && m.set(`s${i}`, p));
   (o.setup.bad ?? []).forEach((i) => m.set(`b${i}`, true));
+  if (o.setup.start) m.set("c", o.setup.start);
   return m;
 }
 function build(o: Op, m: Map<string, unknown>, at: Record<string, number>, rev: number): Op {
@@ -135,6 +136,8 @@ function build(o: Op, m: Map<string, unknown>, at: Record<string, number>, rev: 
   if (own.length) s.own = own;
   const bad = [...m].flatMap(([k, v]) => (v && /^b\d+$/.test(k) ? [+k.slice(1)] : [])).sort((a, b) => a - b);
   if (bad.length) s.bad = bad;
+  const start = m.get("c");
+  if (start) s.start = start;
   return { id: o.id, t0: o.t0, rev, setup: s as unknown as Setup, units, at };
 }
 /** The same set-up with a time on everything that is different from before. */
@@ -194,8 +197,9 @@ export function merge(
 }
 
 /* ---------- small enough for a text, a radio packet or a QR code ---------- */
-/** 4 since 0.4: a landing can say that the signal was gone, a pack says when it was made, and a drone can have more than 255 flights. Old and new phones must not mix. */
-const VERSION = 4;
+/** 5 since 0.5: the maps lost the take-off spots beside towers, so the numbers of the others moved. 4 was 0.4: a landing can say that the signal was gone, a pack says when it was made, and a
+ *  drone can have more than 255 flights. Old and new phones must not mix. */
+const VERSION = 5;
 class Out {
   a: number[] = [];
   u8(v: number): void {

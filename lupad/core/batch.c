@@ -81,12 +81,13 @@ int main(int argc, char **argv) {
     opt(argc, argv, "moves", &moves);
     opt(argc, argv, "hours", &hours);
     (void)v;
-    double live = .9, call = 90, learn = 1;
+    double live = .9, call = 90, learn = 1, airport = 0; /* airport=1: with leave to fly near it */
     opt(argc, argv, "live", &live);
     opt(argc, argv, "call", &call);
     opt(argc, argv, "learn", &learn);
+    opt(argc, argv, "airport", &airport);
     if (size <= 0) size = film > 0 ? 120 : 100;
-    double s0[] = {size, 35, 120, 0, 0, 0, h[3], h[4], h[5] + 400, 3, block, 5, 420, 4, moves, 15, fresh, .01, 0};
+    double s0[] = {size, 35, 120, 0, 0, airport, h[3], h[4], h[5] + 400, 3, block, 5, 420, 4, moves, 15, fresh, .01, 0};
     for (int i = 0; i < G_LAST; i++) G[i] = s0[i];
     squares();
     ready(105);

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tino over Metro Cebu</title>
+<meta name="claude:search" content="A 3D simulation page of all of Metro Cebu after typhoon Tino, 4 November 2025: drone crews leave by car from one place, turn back where water closes the road, and fly over the flooded streets until the command post knows them. 900,000 houses with heights from Google's Open Buildings, trees from Meta's canopy map, the flood from a radar satellite. Choose 4, 12, 24 or 48 drones, follow a crew, move through two days. Also: Lupad, flood map in 3D, digital twin of Cebu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b241d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--mud:#2b241d;--sand:#e9dfcf;--ink:#fff;--water:#2f82f0;--drone:#ec781c;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--mud);color:var(--ink);font:16px/1.4 Barlow,"Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+b,h1,h2,h3,output,.n{font-family:"Barlow Semi Condensed",Barlow,"Segoe UI",system-ui,sans-serif;font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 13px;white-space:nowrap}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:max(16px,var(--l));top:max(12px,var(--t));max-width:min(440px,calc(100% - 32px));pointer-events:none;text-shadow:0 1px 10px #000a,0 0 2px #0009}
+h1{margin:0;font-size:clamp(23px,3.2vw,34px);line-height:1.08}
+header p{margin:4px 0 0;font-size:15px;max-width:52ch}
+header::before{content:"";position:fixed;inset:0 0 auto;height:130px;background:linear-gradient(#1d1813b8,#1d181300);z-index:-1}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:var(--mud);text-align:center;padding:24px;z-index:9}
+#load i{display:block;width:min(300px,70vw);height:6px;background:#ffffff26;margin:auto}#load i::after{content:"";display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--drone)}
+#load p{margin:0;max-width:42ch}
+</style>
+<canvas id="view" aria-label="Metro Cebu in 3D with the drone crews on the road and in the air"></canvas>
+<header><h1>Tino over Metro Cebu</h1><p id="sub"></p></header>
+<div id="load" role="status"><b style="font-size:26px">Building Metro Cebu</b><i></i><p>13 cities and towns, 155,000 pieces of street, 900,000 houses. About 7 MB on a phone.</p></div>
+
+<style>
+nav{position:fixed;right:max(16px,var(--r));top:max(12px,var(--t));display:flex;background:#1d1813d9;z-index:3}
+[aria-pressed=true]{background:var(--sand);color:#221b14}
+footer{position:fixed;inset:auto 0 0;padding:18px max(16px,var(--r)) max(10px,var(--b)) max(16px,var(--l));background:linear-gradient(#1d181300,#1d1813e0 30%);z-index:2;display:grid;gap:8px}
+#facts{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:baseline;text-shadow:0 1px 6px #000a}
+#facts div{white-space:nowrap}#facts svg{width:17px;height:17px;vertical-align:-2px;margin-right:5px}#facts .n{font-size:22px;font-variant-numeric:tabular-nums}
+#facts #known .n{font-size:34px;line-height:1;color:#8cc2ff}
+#row{display:flex;align-items:center;gap:10px}
+#play{width:52px;flex:none;background:var(--sand);color:#221b14;padding:0;display:grid;place-items:center}#play svg{width:18px;height:18px;fill:currentColor}
+#speed{background:#1d1813d9;min-width:88px;flex:none;font-variant-numeric:tabular-nums}
+#fleet,#bases{display:flex;align-items:center;background:#1d1813d9;flex:none}#fleet button,#bases button{min-width:44px;padding:0 10px}#fleet span,#bases span{padding:0 12px 0 8px}
+#line{position:relative;height:96px;touch-action:none}
+#line svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#line input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#line input:focus-visible+svg{outline:3px solid #fff;outline-offset:2px}
+#line text{font:500 13px Barlow,"Segoe UI",sans-serif;fill:#e9dfcf}
+#crew{position:fixed;right:max(16px,var(--r));bottom:calc(var(--f,220px) - 58px);z-index:3;display:flex;align-items:center;background:#1d1813f2;max-width:calc(100% - 24px)}
+#crew div{padding:6px 4px;line-height:1.2}#crew b{display:block;font-size:18px}#crew small{display:block;font-size:14px;color:var(--sand);white-space:normal}
+#crew button{font-size:22px;padding:0 14px}
+#names{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#names span{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;font-size:14px;font-weight:500;text-shadow:0 0 5px #000,0 0 3px #000}
+#names .s{font-weight:600;font-size:15px}
+#opts{display:flex;gap:10px}#facts small{font-size:16px}
+@media(max-width:760px){header p{font-size:14px}nav{right:auto;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + 72px)}nav button{padding:0 11px}#crew{right:auto;left:max(16px,var(--l));bottom:calc(var(--f,220px) - 4px)}
+footer{grid-template-columns:48px 1fr;gap:6px 8px}#facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0 10px}#facts #known{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}#facts #known small{font-size:16px;margin:0}#facts .n{font-size:20px}#facts small{display:block;font-size:13px;margin-top:-4px;color:var(--sand)}#facts svg{width:15px;height:15px}
+#row{display:contents}#play{width:48px;height:58px;grid-area:2/1;align-self:start;margin-top:8px}#line{height:84px;grid-area:2/2}#opts{grid-column:1/-1;gap:6px;justify-content:space-between}#speed{min-width:66px;padding:0 6px}#fleet button,#bases button{min-width:35px;padding:0 5px}#fleet span,#bases span{padding:0 7px 0 4px}#opts{gap:5px}#speed{min-width:62px;padding:0 4px}}
+@media(max-width:379px){#opts{font-size:14px}#fleet button,#bases button{min-width:32px}}
+</style>
+<nav aria-label="View"><button data-v="above" aria-pressed="true">Above</button><button data-v="follow" aria-pressed="false">Follow a crew</button><button data-v="about" aria-pressed="false">What is real</button></nav>
+<div id="names" aria-hidden="true"></div>
+<div id="crew" hidden><button id="prev" aria-label="Crew before">‹</button><div><b></b><small></small></div><button id="next" aria-label="Next crew">›</button></div>
+<footer>
+<div id="facts" aria-live="off"></div>
+<div id="line"><input id="t" type="range" min="0" max="1000" step="0.5" aria-label="Time, from 2 p.m. on 4 November to 5 p.m. on 5 November"><svg aria-hidden="true"></svg></div>
+<div id="row"><button id="play" aria-label="Pause"></button><div id="opts"><button id="speed" aria-label="Speed"></button><div id="fleet" role="group" aria-label="How many drones"></div><div id="bases" role="group" aria-label="How many places they start from"></div></div></div>
+</footer>
+
+<style>
+#about{position:fixed;inset:0;background:var(--mud);z-index:5;overflow:auto;padding:max(20px,var(--t)) max(20px,var(--r)) max(28px,var(--b)) max(20px,var(--l))}
+#about>div{max-width:1000px;margin-inline:auto}#about h2{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:6px 0 18px}
+#about .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px 40px}
+#about h3{margin:0 0 6px;font-size:20px;color:#ffc08a}#about ul{margin:0;padding-left:18px}#about li{margin:0 0 7px;max-width:62ch}
+#about table{border-collapse:collapse;width:100%;max-width:720px;font-variant-numeric:tabular-nums}#about td,#about th{text-align:left;padding:7px 14px 7px 0;border-top:1px solid #ffffff2b;vertical-align:top}#about th{font-weight:500}
+#top{position:sticky;top:calc(-1*max(20px,var(--t)));z-index:2;display:flex;justify-content:flex-end;background:var(--mud);margin:calc(-1*max(20px,var(--t))) 0 8px;padding:10px 0}#shut{background:var(--sand);color:#221b14;font-weight:600}
+a{color:#ffc08a}
+</style>
+<section id="about" hidden><div id="top"><button id="shut">Back to the map</button></div><div>
+<h2>Where the crews wait matters more than how many drones there are</h2>
+<div class="two">
+<div><table><tr><th>Drones</th><th>Start</th><th>5 p.m., first day</th><th>5 p.m., second day</th><th>Ever</th></tr>
+<tr><td>12</td><td>the Provincial Capitol</td><td>17%</td><td>70%</td><td>81%</td></tr>
+<tr><td>24</td><td>the Provincial Capitol</td><td>24%</td><td>81%</td><td>84%</td></tr>
+<tr><td>48</td><td>the Provincial Capitol</td><td>34%</td><td>83%</td><td>84%</td></tr>
+<tr><td>12</td><td>four places</td><td>42%</td><td>85%</td><td>92%</td></tr>
+<tr><td>24</td><td>two places</td><td>39%</td><td>88%</td><td>94%</td></tr>
+<tr><td>24</td><td>four places</td><td>55%</td><td>93%</td><td>99%</td></tr>
+<tr><td>48</td><td>four places</td><td>68%</td><td>98%</td><td>over 99%</td></tr>
+</table></div>
+<ul>
+<li>Share of the flooded streets that the command post knows. Average of eight replays for each line, each with other bad luck.</li>
+<li>The water cuts the roads. When every crew starts at the Provincial Capitol, 16 of every 100 flooded streets stay unknown, with 24 drones or with 48.</li>
+<li><b>12 drones from four places know more by the first evening than 48 from one.</b> The four: the Provincial Capitol, two in Talisay (one on each side of the water), one in Consolacion.</li>
+<li>Crews that are told from the start which roads are under water know 44% of the streets by the first evening instead of 24%. Somebody who phones in closed roads is worth more than a second set of 24 drones.</li>
+</ul></div>
+<h2 style="margin-top:34px">What is real here, and what is made up</h2>
+<div class="two">
+<div><h3>Measured</h3><ul>
+<li>Where the water stood on 4 November 2025, as a radar satellite saw it: 257 km of streets in 13 cities and towns.</li>
+<li>5,400 km of streets, the coast and the names, from OpenStreetMap. The hills, from the Copernicus height map.</li>
+<li>Wind and rain of every hour of those days, from the ERA5 weather record.</li>
+</ul></div>
+<div><h3>Guessed by an AI from satellite photos</h3><ul>
+<li>898,000 houses: where they stand and how high they are, from Google's Open Buildings. Held against 1,644 houses whose height is on the map, Google is 5 m off on average.</li>
+<li>The trees, from the canopy map of Meta and the World Resources Institute. Held against 36 places in Google Maps by eye: all 8 clear crowns are in it, but 5 of the 18 crowns it names looked open.</li>
+</ul></div>
+<div><h3>Made up</h3><ul>
+<li>No crew drove and no drone flew. Lupad planned every flight for a Matrice 30T: at most 2 km from the pilot, three batteries, home before sunset.</li>
+<li>The water stays on the roads as the satellite saw it, and no car drives through it. In truth some of it drains within hours.</li>
+<li>Cars drive 18 km/h on every road. That is a guess, checked by hand against the usual driving times in Google Maps to 14 places: inside their range for all 14.</li>
+<li>Written leave to fly near the airport and 2 km from the pilot. Nobody has asked for it yet.</li>
+<li>Colours of the houses, windows, cars, the shape of the trees.</li>
+</ul></div>
+<div><h3>Left out</h3><ul>
+<li>Olango and the other islands without a bridge: 31 flooded pieces of street that need a boat.</li>
+<li>What trees hide. Of the flooded streets 3 in 100 lie almost wholly under crowns. A drone passes over them and sees leaves.</li>
+<li>The 3 in 100 flooded streets where Lupad lets no drone fly, beside towers and power lines or behind a hill.</li>
+</ul></div>
+</div>
+<h3 style="margin-top:26px">On this device</h3>
+<p id="machine" style="margin:0"></p>
+<p>Houses and heights: Google Open Buildings v3 and 2.5D Temporal, CC BY 4.0. Trees: Meta and WRI canopy height maps, CC BY 4.0, source imagery © 2016 Vantor. Streets, coast, names: © OpenStreetMap contributors, ODbL. Flood: EOS-RS, contains modified Copernicus Sentinel data 2025. Hills: Copernicus GLO-30 © DLR and Airbus, provided under Copernicus by the European Union and ESA. Weather: ERA5 by way of Open-Meteo. Nothing on this page comes from Google Maps itself; it was only looked at. Code: <a href="https://github.com/BFAlajid/floodswarm">github.com/BFAlajid/floodswarm</a>, MIT licence.</p>
+</div></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.4/esm/browser.js"}}</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

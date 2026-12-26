@@ -27,12 +27,15 @@ def height(lon, lat):
     c, r = c - 0.5, r - 0.5
     i, j = np.floor(c).astype(int), np.floor(r).astype(int)
     a, b = c - i, r - j
+    i, j = np.clip(i, 0, dem.shape[1] - 2), np.clip(j, 0, dem.shape[0] - 2)  # a power line may run off the map
     return (dem[j, i] * (1 - a) + dem[j, i + 1] * a) * (1 - b) + (dem[j + 1, i] * (1 - a) + dem[j + 1, i + 1] * a) * b
 
 
 num = lambda v: float("".join(c for c in str(v).split(";")[0] if c in "0123456789.") or 0)
 GUESS = dict(tower=60, communications_tower=60, mast=45, chimney=100, crane=60)
-tall, run, wires = [], [], []
+# Mactan airport as others publish it: PilotNav, SkyVector, SKYbrary, and the data sheet of the airport authority itself. Not taken from the open map: that knows other airstrips too.
+ARPS = [(123.9797, 10.3093), (123.9795, 10.3075), (123.98111, 10.30889), (123.98278, 10.31333)]
+tall, wires = [], []
 for o in json.load(open(SRC / "raw/places.json")):
     t, g = o["t"], np.array(o["g"])
     h = max(num(t.get("height", 0)), 3.2 * num(t.get("building:levels", 0)))
@@ -51,15 +54,16 @@ for o in json.load(open(SRC / "raw/places.json")):
                 guess,
             )
         )
-    if t.get("aeroway") == "runway":
-        run.append(g.mean(0))
     if (
         t.get("power") == "line" and len(g) > 1
     ):  # wires hang from tower top to tower top, 50 m up unless the map says otherwise
         x, y = T.transform(g[:, 0], g[:, 1])
         up = height(g[:, 0], g[:, 1]) + 50
         wires += [(x[i], y[i], up[i], x[i + 1], y[i + 1], up[i + 1]) for i in range(len(x) - 1)]
-run = np.mean(run, 0)
+for l in open(Path(__file__).resolve().parent.parent / "data/towers.csv"):  # what the open map does not know
+    if l[0] != "#" and l[:3] != "lat":
+        la, lo, r, h = map(float, l.split(","))
+        tall.append((shapely.Point(*T.transform(lo, la)).buffer(r), h, float(height(lo, la)) + h, h))
 streets = pickle.load(open(SRC / "work/osm.pkl", "rb"))["streets"]
 road = shapely.STRtree([shapely.LineString(np.c_[T.transform(*np.array(s["pts"]).T)]) for s in streets])
 tree = shapely.STRtree([t[0] for t in tall])
@@ -135,7 +139,7 @@ for f in json.load(open(D / "list.json")):
         steep += 1
         silent += [f["file"]] if f["top"] <= 119 else []
     n += len(P)
-    d = GEO.inv(lon, lat, np.full_like(lon, run[0]), np.full_like(lat, run[1]))[2].min()
+    d = min(GEO.inv(lon, lat, np.full_like(lon, a), np.full_like(lat, b))[2].min() for a, b in ARPS)
     air += [d] if not f["clear"] else []
     x, y = T.transform(lon, lat)
     p0 = shapely.Point(*T.transform(P[0][0], P[0][1]))  # straight up from here
@@ -181,7 +185,7 @@ print(
 print(
     f"over 125 m for 40 m of the way or more: {steep} files, the app says nothing about {len(silent)} of them {silent[:5]}. It warns on {warned} files in all"
 )
-print(f"closest to the middle of the runway without clearance: {min(air) / 1000:.2f} km")
+print(f"closest to any published reference point of the airport without clearance: {min(air) / 1000:.2f} km")
 print(
     f"flights through a mapped building or tower of 20 m or more ({len(tall)} of them, {sum(t[3] > 0 for t in tall)} with a guessed height): {len(bad)}",
     bad[:3],

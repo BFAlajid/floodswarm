@@ -35,7 +35,10 @@ if (!isMainThread) {
     pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)],
     wasm = new WebAssembly.Module(new Uint8Array(readFileSync(here + "build/lupad.wasm"))),
     areas = Object.fromEntries(
-      ["north", "south", "city"].map((a) => [a, readArea(new Uint8Array(readFileSync(`${here}data/areas/${a}.bin`)))]),
+      ["north", "south", "city", "mactan", "danao", "carcar"].map((a) => [
+        a,
+        readArea(new Uint8Array(readFileSync(`${here}data/areas/${a}.bin`))),
+      ]),
     );
   const log = (): Log => {
     const units: Unit[] = Array.from({ length: 1 + Math.floor(rnd() * 5) }, (_, i) => {
@@ -43,7 +46,7 @@ if (!isMainThread) {
       return { name: `Drone ${i + 1}`, model: m.id, mins: usable(m.id), packs: m.packs, hubs: 1, base: -1 };
     });
     const setup: Setup = {
-      area: pick(["north", "south", "city"]),
+      area: pick(["north", "south", "city", "mactan", "danao", "carcar"]),
       job: pick(JOBS).id,
       size: 100,
       wind: 3,

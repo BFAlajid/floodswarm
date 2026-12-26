@@ -27,7 +27,10 @@ z = np.load(SRC / "work/pieces.npz", allow_pickle=True)
 A, B = z["A"], z["B"]
 M = (A + B) / 2
 bgy = pd.read_pickle(SRC / "work/bgy.pkl").to_crs(32651)
+# what is only drawn faded: the other side of the channel
 ISLE = ["Lapu-Lapu City (Opon)", "Cordova"]
+if ID == "mactan":
+    ISLE = [t for t in bgy.adm3_name.unique() if t not in ISLE]
 isle = bgy[bgy.adm3_name.isin(ISLE)].geometry.union_all()
 i = np.flatnonzero((M[:, 0] >= X0) & (M[:, 0] < X0 + W) & (M[:, 1] >= Y0) & (M[:, 1] < Y0 + H))
 i = i[~shapely.contains(isle.buffer(150), shapely.points(M[i]))]
@@ -68,6 +71,8 @@ town = lambda s: {
     "Cebu City (Capital)": "Cebu City",
     "City of Naga": "Naga City",
     "City of Talisay": "Talisay City",
+    "City of Carcar": "Carcar City",
+    "Lapu-Lapu City (Opon)": "Lapu-Lapu City",
 }.get(s, s)
 barangays = [[clean(near.adm4_name[k]), town(near.adm3_name[k])] for k in used]
 
@@ -239,18 +244,24 @@ rng = np.random.default_rng(1)  # fill the gaps with dry roadsides
 for j in rng.permutation(np.flatnonzero((lev == 0) & (cls <= 3) & ~bridge)):
     if not any(np.hypot(s[0] - M[j, 0], s[1] - M[j, 1]) < 1100 for s in spots):
         add(M[j, 0], M[j, 1], "Roadside", nm[j], 1100)
+# The middle of Mactan's two runways. The open map knows small airstrips too: only what lies near 10.3093 N, 123.9797 E counts.
+# The reference points that others publish for this airport lie up to 456 m away from that middle, so the circle gets 200 m more than its 10 km.
+# With the 400 m that the planner adds, nothing flies within 10 km of any of them, the way home included. test/core_test.py checks it.
+ARP, R = np.array(T.transform(123.9797, 10.3093)), 10200
 air = [np.array(T.transform(*np.array(o["g"]).T)).mean(1) for o in places if o["t"].get("aeroway") == "runway"]
-air = np.mean(air, 0)
+air = np.mean([a for a in air if np.hypot(*(a - ARP)) < 4000], 0)
 # the stops for a pilot who must keep the drone in sight: the fewest places from which every street is within 500 m, open places preferred, dry roadsides elsewhere
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import csr_matrix, vstack
 
-free = lambda p, r: np.hypot(p[:, 0] - air[0], p[:, 1] - air[1]) > r
+# where every street lies inside the circle, every flight needs written leave, and the stops are for crews that have it
+ALL = np.hypot(M[:, 0] - air[0], M[:, 1] - air[1]).max() < R
+free = lambda p, r: np.full(len(p), ALL) | (np.hypot(p[:, 0] - air[0], p[:, 1] - air[1]) > r)
 grid = lambda k, size: np.unique((np.floor((M[k] - [X0, Y0]) / size) + 0.5) * size + [X0, Y0], axis=0)
 street = np.flatnonzero((cls <= 3) & ~bridge)
 need = np.concatenate([grid(street, z_) for z_ in (100, 120)])
-need = need[free(need, 10400)]  # both square sizes the app uses
-pool = np.flatnonzero((lev == 0) & (cls <= 3) & ~bridge & free(M, 10450))
+need = need[free(need, R + 400)]  # both square sizes the app uses
+pool = np.flatnonzero((lev == 0) & (cls <= 3) & ~bridge & free(M, R + 450))
 pool = pool[np.unique(np.floor(M[pool] / 100).astype(int), axis=0, return_index=True)[1]]
 
 
@@ -267,7 +278,7 @@ def dry(p):
 
 pool = pool[dry(M[pool])]
 old = np.array([s[:2] for s in spots], float)
-out = ~free(old, 10450)
+out = ~free(old, R + 450)
 P = np.r_[old, M[pool]]
 cost = np.r_[np.where(out, 50, np.where(np.arange(len(old)) < n_open, 0.8, 0.95)), np.ones(len(pool))]
 rows, kept = [], []
@@ -376,7 +387,7 @@ head = dict(
     ],
     marks=marks,
     airport=dict(
-        name="Mactan-Cebu International Airport", x=round(float(air[0]) - X0), y=round(float(air[1]) - Y0), r=10000
+        name="Mactan-Cebu International Airport", x=round(float(air[0]) - X0), y=round(float(air[1]) - Y0), r=R
     ),
     land=rings(land, 8),
     isle=rings(isle.buffer(2).buffer(-2), 8),

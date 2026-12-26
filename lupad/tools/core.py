@@ -37,7 +37,7 @@ GW, GH, MAXP, MAXQ, MAXO, MAXS, MAXD, MAXR, MAXW, BINS, MAXWR, SKYH = (
     140,
     60000,
     24000,
-    800,
+    1600,
     480,
     12,
     420,

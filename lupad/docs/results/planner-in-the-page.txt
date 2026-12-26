@@ -1,17 +1,20 @@
-node test/log.test.ts 200000 ; node test/plan.test.ts 20000 51 ; node test/cross.test.ts 80 24 ; node test/crews.test.ts 100 11 ; node test/crews.test.ts 100 21 ; python3 test/core_test.py 3000 ; node test/odd.test.ts 3000 1
-200023 merges, 0 disagreements, packs 61 bytes on average, 468 at most, 21 s
+node test/log.test.ts 200000 ; node test/plan.test.ts 20000 ; node test/cross.test.ts 80 ; node test/crews.test.ts 200 ; python3 test/core_test.py 3000 ; node test/odd.test.ts 3000 ; node test/base.test.ts
+200023 merges, 0 disagreements, packs 61 bytes on average, 468 at most, 23 s
 3000 text codes read back in any order. Of 3000 damaged codes 3000 were refused, 0 got through.
 3000 messages, a part of every third one lost at first and sent again: all read, none wrong
 one flight of 108 photos: 146 bytes to claim it, 264 bytes with every square marked, 376 with the whole set-up, 2 radio messages of 200 characters
-film flights by the realistic clock against the battery plan: -3.1% in the middle, -0.5% for 99 of 100, -0.3% at most
-20000 flights from 1768 operations ({"flood":5568,"road":5954,"search":2817,"damage":5661}), 1194187 squares, 122646 km, 13450 film flights with 68 points each, 6759 of 7663 moves with a way by road: 0 rule breaks, 865 s
-2826 pairs of routes, 109 close, 114 with a warning, 0 missed
-100 operations with 2 to 4 crews and a command post: 1430 flights, 2635 live marks, 312 own take-off spots, 141 spots of no use, 52 drones lost, 193 broken or sent home, 507 changes of the wind, 439 clocks that jumped, 373 times the command post meddled with a crew's drone, 6719 swaps, 3802 parts lost: 0 faults, 568 s
-100 operations with 2 to 4 crews and a command post: 1376 flights, 2585 live marks, 358 own take-off spots, 139 spots of no use, 56 drones lost, 184 broken or sent home, 524 changes of the wind, 463 clocks that jumped, 381 times the command post meddled with a crew's drone, 6630 swaps, 3771 parts lost: 0 faults, 577 s
-8718 flights checked in 98 s, 0 rule breaks
-  north 0 of 366017 path samples higher than the 120 m cap allows
-  south 0 of 361082 path samples higher than the 120 m cap allows
-  city 0 of 375558 path samples higher than the 120 m cap allows
-2479 refused
-521 fine
+film flights by the realistic clock against the battery plan: -4.3% in the middle, -0.5% for 99 of 100, -0.3% at most
+20000 flights from 2009 operations ({"flood":5670,"damage":4998,"road":6533,"search":2799}), 1110586 squares, 120412 km, 13180 film flights with 63 points each, 7152 of 7477 moves with a way by road, 47 times over a gap in the open map: 0 rule breaks, 719 s
+2111 pairs of routes, 69 close, 77 with a warning, 0 missed
+200 operations with 2 to 4 crews and a command post: 2734 flights, 5038 live marks, 678 own take-off spots, 289 spots of no use (36 of them under water before the first drive), 134 drones lost, 358 broken or sent home, 994 changes of the wind, 914 clocks that jumped, 810 times the command post meddled with a crew's drone, 13297 swaps, 7415 parts lost: 0 faults, 1180 s
+17483 flights checked in 173 s, 0 rule breaks
+  north 0 of 364562 path samples higher than the 120 m cap allows
+  south 0 of 360977 path samples higher than the 120 m cap allows
+  city 0 of 368778 path samples higher than the 120 m cap allows
+  mactan 0 of 420518 path samples higher than the 120 m cap allows
+  danao 0 of 340065 path samples higher than the 120 m cap allows
+  carcar 0 of 369189 path samples higher than the 120 m cap allows
+2478 refused
+522 fine
 3000 odd messages: 0 got past the reader and broke something
+48 first flights from a base, 0 of them right beside it: 0 faults

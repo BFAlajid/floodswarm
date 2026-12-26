@@ -33,7 +33,7 @@ def write(path, area, town=None):
 
 
 if __name__ == "__main__":
-    for a in sys.argv[1:] or ["north", "south", "city"]:
+    for a in sys.argv[1:] or ["north", "south", "city", "mactan", "danao", "carcar"]:
         area, _, town = a.partition(":")
         write(ROOT / f"build/{(town or area).lower().replace(' ', '_')}.raw", area, town or None)
         print(a, num("np").value, "pieces of", num("nr").value)

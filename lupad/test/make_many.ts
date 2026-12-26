@@ -13,12 +13,12 @@ const out = process.argv[2],
 mkdirSync(out, { recursive: true });
 const rnd = random(Number(process.argv[4] ?? 77)),
   dji = MODELS.filter((m) => m.dji),
-  ps = ["north", "south", "city"].map(
+  ps = ["north", "south", "city", "mactan", "danao", "carcar"].map(
     (a) => new Planner(wasm, readArea(new Uint8Array(readFileSync(`${here}data/areas/${a}.bin`)))),
   ),
   list: unknown[] = [];
 for (let i = 0; i < N; i++) {
-  const p = ps[i % 3],
+  const p = ps[i % ps.length],
     m = dji[Math.floor(rnd() * dji.length)],
     units: Unit[] = [{ name: "D", model: m.id, mins: usable(m.id), packs: 3, base: -1 }],
     clear = rnd() < 0.5,

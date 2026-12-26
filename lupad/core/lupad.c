@@ -33,22 +33,55 @@ void *memcpy(void *d, const void *s, __SIZE_TYPE__ n) {
 #include <string.h>
 #endif
 
+/* How much fits in. METRO: all of Metro Cebu as one map, only for the replays in sim/metro */
+#ifdef METRO
+#define GW 690
+#define GH 640
+#define MAXP 170000
+#define MAXQ 45000
+#define MAXO 6000
+#define MAXWR 8000
+#define MAXS 2400
+#define MAXSH 6000
+#define MAXD 60
+#define MAXB 20000
+#define MAXT 700
+#define MAXN 9000000
+#define MAXE 1600000
+#define MAXNOT 8000
+typedef u64 bits;
+#else
 #define GW 120 /* ground height grid, 100 m */
 #define GH 140
 #define MAXP 60000 /* street pieces */
 #define MAXQ 24000 /* squares to photograph */
-#define MAXO 800 /* obstacles */
+#define MAXO 1600 /* obstacles */
 #define MAXWR 2000 /* spans of power lines */
-/* metres: a span counts as hanging between the tops of two towers of this height. Almost none has its height on the map
- */
-#define WIRE 50
 #define MAXS 480 /* take-off spots */
 #define MAXSH 1200 /* stretches of wire that nothing may cross */
 #define MAXD 12 /* drones */
-#define MAXR 420 /* squares in one flight */
-#define MAXW 2600 /* points in one flight path */
 #define MAXB 1200 /* blocks of squares */
 #define MAXT 300 /* cells across, for the smallest square */
+#define MAXN 3200000 /* squares near a spot, all spots together */
+#define MAXE 500000 /* joints between street pieces */
+#define MAXNOT 1000
+typedef u32 bits;
+#endif
+/* A replay that tells its story defines these before it includes this file: sim/metro/tale.c */
+#ifndef ON_DRIVE
+#define ON_DRIVE(crew, time, piece)
+#define ON_WATER(crew, time, piece)
+#define ON_FLIGHT(crew, start, seconds, lost, cut, last)
+#define ON_SPOT(crew, time, spot, ok)
+#endif
+/* metres: the longer side of the map, and bins of 50 m along it */
+#define SIDE ((GW > GH ? GW : GH) * 100)
+#define BINS50 (SIDE / 50 + 1)
+/* metres: a span counts as hanging between the tops of two towers of this height. Almost none has its height on the map
+ */
+#define WIRE 50
+#define MAXR 420 /* squares in one flight */
+#define MAXW 2600 /* points in one flight path */
 #define BIG 1e9
 
 /* ---------- filled in by the caller ---------- */
@@ -122,12 +155,11 @@ API float WR[MAXWR][6];
 API int nw;
 /* ground every 40 m, in half metres. LINK: 1 when it is filled in, and then no drone goes where a hill stands between
  * it and its remote */
-#define FW 300
-#define FH 350
+#define FW (GW * 5 / 2)
+#define FH (GH * 5 / 2)
 API u16 FINE[FH][FW];
 API int LINK;
 /* where a crew has lost the signal: from this spot, over this square */
-#define MAXNOT 1000
 API int NOTS[MAXNOT], NOTQ[MAXNOT], nnot;
 /* Take-off spots, and the exact ground height there: every height in a flight file counts from it. STOP: 1 where the
  * planner may send a crew on its own, 0 for an empty place in the list */
@@ -173,7 +205,6 @@ static int nsh;
 static float qw_[MAXQ], sw_[MAXS];
 /* metres looked at round a take-off spot when choosing where to go next */
 #define REACH 2500
-#define MAXN 3200000
 /* squares near each spot, and how far in steps of 10 m */
 static u16 nearq[MAXN];
 static u8 neard[MAXN];
@@ -192,7 +223,6 @@ API double plan_time, plan_value, plan_home, plan_far, plan_dist, plan_rate;
 API int plan_spot;
 
 /* ---------- the roads, for the car ---------- */
-#define MAXE 500000
 /* every street piece of the area, also outside the job: the car drives on all of them */
 API float RC[MAXP][4];
 API u8 RK[MAXP];
@@ -275,7 +305,7 @@ API int squares(void) {
     static u8 lv[MAXT * MAXT];
     static int id[MAXT * MAXT];
     double s = G[G_SIZE];
-    int n = (int)(14000 / s) + 1;
+    int n = (int)(SIDE / s) + 1;
     if (n > MAXT) return -1;
     memset(w, 0, sizeof w);
     memset(lv, 0, sizeof lv);
@@ -457,7 +487,7 @@ static double za[4];
 static int nz;
 static void ready1(double agl) {
     double s = G[G_SIZE], clear = G[G_CLEAR];
-    tw = (int)(14000 / s) + 1;
+    tw = (int)(SIDE / s) + 1;
     for (int i = 0; i < tw * tw; i++) qg[i] = -1;
     ntall = nh = 0;
     memset(over, 0, sizeof over);
@@ -471,7 +501,7 @@ static void ready1(double agl) {
             HX[nh] = x;
             HY[nh] = y;
             HR[nh++] = r;
-        } else if (x > -r && y > -r && x < 12000 + r && y < 14000 + r)
+        } else if (x > -r && y > -r && x < GW * 100 + r && y < GH * 100 + r)
             for (int j = gy(y - r - 30); j <= gy(y + r + 30); j++)
                 for (int i = gx(x - r - 30); i <= gx(x + r + 30); i++)
                     if (otop[o] + 20 > over[j][i]) over[j][i] = (u16)(otop[o] + 21);
@@ -561,7 +591,7 @@ static void ready1(double agl) {
     /* blocks: the unit in which a flight picks its next neighbourhood */
     static short id[MAXB * 4];
     double b = G[G_BLOCK];
-    int n = (int)(14000 / b) + 1;
+    int n = (int)(SIDE / b) + 1;
     nb = 0;
     if (n * n > MAXB * 4) n = 69;
     for (int i = 0; i < n * n; i++) id[i] = -1;
@@ -993,15 +1023,74 @@ API double path(int dr, int s) {
 }
 
 /* ---------- driving ---------- */
+/* Bits of street that the open map never joined to the rest: a school yard, a lane behind a wall. In truth a car gets
+ * there, so each bit gets a joint to the nearest street of the big net, up to LOOSE metres long. What lies farther off,
+ * an island without a bridge for example, stays alone. */
+#define LOOSE 250
+static int head_(int *up, int p) {
+    while (up[p] != p) p = up[p] = up[up[p]];
+    return p;
+}
+static int join(int m, const int *bin, const int *nxt, int *pa, int *pb, float *pl) {
+    static int up[MAXP], size[MAXP], to[MAXP], at[MAXP];
+    static float gap[MAXP], len[MAXP];
+    for (int p = 0; p < nr; p++) up[p] = p;
+    for (int i = 0; i < m; i++) up[head_(up, pa[i])] = head_(up, pb[i]);
+    for (int turn = 0; turn < 6; turn++) {
+        int big = 0, more = 0;
+        for (int p = 0; p < nr; p++) size[p] = 0;
+        for (int p = 0; p < nr; p++) {
+            int h = head_(up, p);
+            if (++size[h] > size[big]) big = h;
+        }
+        for (int p = 0; p < nr; p++) gap[p] = LOOSE;
+        for (int p = 0; p < nr; p++) {
+            int h = head_(up, p);
+            if (h == big) continue;
+            double half = hyp(RC[p][2] - RC[p][0], RC[p][3] - RC[p][1]) / 2;
+            for (int k = 0; k < 4; k += 2) {
+                double x = RC[p][k], y = RC[p][k + 1];
+                int i = (int)(x / 50), j = (int)(y / 50), r = LOOSE / 50 + 1;
+                for (int jj = j - r; jj <= j + r; jj++)
+                    for (int ii = i - r; ii <= i + r; ii++) {
+                        if (ii < 0 || jj < 0 || ii >= BINS50 || jj >= BINS50) continue;
+                        for (int q = bin[jj * BINS50 + ii]; q >= 0; q = nxt[q]) {
+                            if (head_(up, q) != big) continue;
+                            double dx = RC[q][2] - RC[q][0], dy = RC[q][3] - RC[q][1], l2 = dx * dx + dy * dy,
+                                   t = l2 > 0 ? ((x - RC[q][0]) * dx + (y - RC[q][1]) * dy) / l2 : 0;
+                            t = t < 0 ? 0 : t > 1 ? 1 : t;
+                            double d = hyp(RC[q][0] + t * dx - x, RC[q][1] + t * dy - y);
+                            if (d < gap[h]) {
+                                gap[h] = (float)d;
+                                at[h] = p;
+                                to[h] = q;
+                                len[h] = (float)(half + d + absd(t - .5) * root(l2));
+                            }
+                        }
+                    }
+            }
+        }
+        for (int h = 0; h < nr; h++)
+            if (up[h] == h && h != big && gap[h] < LOOSE && m < MAXE) {
+                pa[m] = at[h];
+                pb[m] = to[h];
+                pl[m++] = len[h];
+                up[h] = big;
+                more = 1;
+            }
+        if (!more) break;
+    }
+    return m;
+}
 /* join the pieces: two hang together where an end of one lies within 8 m of the other */
 API int roads(void) {
-    static int bin[281 * 281], nxt[MAXP], pa[MAXE], pb[MAXE], fill[MAXP];
+    static int bin[BINS50 * BINS50], nxt[MAXP], pa[MAXE], pb[MAXE], fill[MAXP];
     static float pl[MAXE];
     int m = 0;
-    for (int i = 0; i < 281 * 281; i++) bin[i] = -1;
+    for (int i = 0; i < BINS50 * BINS50; i++) bin[i] = -1;
     for (int p = 0; p < nr; p++) {
         double x = (RC[p][0] + RC[p][2]) / 2, y = (RC[p][1] + RC[p][3]) / 2;
-        int b = clampi((int)(y / 50), 0, 280) * 281 + clampi((int)(x / 50), 0, 280);
+        int b = clampi((int)(y / 50), 0, BINS50 - 1) * BINS50 + clampi((int)(x / 50), 0, BINS50 - 1);
         nxt[p] = bin[b];
         bin[b] = p;
         RQ[p] = RO[p] >= 0 ? PQ[RO[p]] : -1;
@@ -1012,8 +1101,8 @@ API int roads(void) {
             int i = (int)(x / 50), j = (int)(y / 50);
             for (int jj = j - 1; jj <= j + 1; jj++)
                 for (int ii = i - 1; ii <= i + 1; ii++) {
-                    if (ii < 0 || jj < 0 || ii > 280 || jj > 280) continue;
-                    for (int q = bin[jj * 281 + ii]; q >= 0; q = nxt[q]) {
+                    if (ii < 0 || jj < 0 || ii >= BINS50 || jj >= BINS50) continue;
+                    for (int q = bin[jj * BINS50 + ii]; q >= 0; q = nxt[q]) {
                         if (q == p) continue;
                         double dx = RC[q][2] - RC[q][0], dy = RC[q][3] - RC[q][1], l2 = dx * dx + dy * dy,
                                t = l2 > 0 ? ((x - RC[q][0]) * dx + (y - RC[q][1]) * dy) / l2 : 0;
@@ -1026,6 +1115,7 @@ API int roads(void) {
                     }
                 }
         }
+    m = join(m, bin, nxt, pa, pb, pl);
     if (m * 2 > MAXE) return -1;
     for (int p = 0; p <= nr; p++) e0[p] = 0;
     for (int i = 0; i < m; i++) {
@@ -1105,11 +1195,11 @@ API int roads(void) {
     for (int i = 0; i < ns; i++) {
         double best = 200 * 200;
         SR[i] = -1;
-        int b = clampi((int)(SP[i][0] / 50), 0, 280), d = clampi((int)(SP[i][1] / 50), 0, 280);
+        int b = clampi((int)(SP[i][0] / 50), 0, BINS50 - 1), d = clampi((int)(SP[i][1] / 50), 0, BINS50 - 1);
         for (int jj = d - 4; jj <= d + 4; jj++)
             for (int ii = b - 4; ii <= b + 4; ii++)
-                if (ii >= 0 && jj >= 0 && ii <= 280 && jj <= 280)
-                    for (int q = bin[jj * 281 + ii]; q >= 0; q = nxt[q]) {
+                if (ii >= 0 && jj >= 0 && ii < BINS50 && jj < BINS50)
+                    for (int q = bin[jj * BINS50 + ii]; q >= 0; q = nxt[q]) {
                         double l = sq((RC[q][0] + RC[q][2]) / 2 - SP[i][0]) + sq((RC[q][1] + RC[q][3]) / 2 - SP[i][1]);
                         if (l < best) {
                             best = l;
@@ -1721,8 +1811,8 @@ API void slices(void) {
             }
         static const double c8[8] = {1, .707, 0, -.707, -1, -.707, 0, .707};
         int a = same > 1 ? before * 8 / same : 0;
-        cx[k] = (s >= 0 ? SP[s][0] : 6000) + (same > 1 ? 900 * c8[a & 7] : 0);
-        cy[k] = (s >= 0 ? SP[s][1] : 7000) + (same > 1 ? 900 * c8[(a + 6) & 7] : 0);
+        cx[k] = (s >= 0 ? SP[s][0] : GW * 50) + (same > 1 ? 900 * c8[a & 7] : 0);
+        cy[k] = (s >= 0 ? SP[s][1] : GH * 50) + (same > 1 ? 900 * c8[(a + 6) & 7] : 0);
         bias[k] = 0;
     }
     for (int q = 0; q < nq; q++) {
@@ -1770,7 +1860,7 @@ API void slices(void) {
 }
 /* A drone that is out gives its part away: every square goes to the drone that is next in line for it. gone: one bit
  * per drone. */
-API void take_over(int gone) {
+API void take_over(bits gone) {
     memcpy(SLICE, first_cut, (u32)nq);
     if (!gone) return;
     for (int q = 0; q < nq; q++)
@@ -2107,6 +2197,10 @@ static void near_misses(int k) {
 }
 
 API u8 WP[MAXP]; /* truth for the car: 1 where a piece is under water */
+/* only for the replay: 1 when every crew knows from the start which streets are under water */
+API int TOLD;
+/* replay only: streets where the cars start, when there is more than one base */
+API int BASE[8], nbase;
 API u8 BADSPOT[MAXS]; /* truth for the crew: 1 where nobody can take off after all. They see it when they get there */
 /* when the command post heard that a street is closed, what each crew has stood before, spots it gave up, and the piece
  * where its car is */
@@ -2160,6 +2254,7 @@ static double ride(int k, double t, int to, int *ok) {
                 closed[k][p] = SHUT[p] = 1;
                 closed_at[p] = (float)mind(closed_at[p], next_on(k, t) + 90);
                 t += 45;
+                ON_WATER(k, t, p);
                 hit = 1;
                 break;
             }
@@ -2170,6 +2265,7 @@ static double ride(int k, double t, int to, int *ok) {
                     break;
                 }
             pos_[k] = p;
+            ON_DRIVE(k, t, p);
         }
         if (!hit) return t;
     }
@@ -2180,8 +2276,8 @@ static double ride(int k, double t, int to, int *ok) {
 /* The ground of the replay: every 30 m, in quarter metres, closer to the truth than the map of the planner. RAWS: 1
  * when it is filled in. Then a hill in the way costs signal, as an edge does at 2.4 GHz, for a remote that reaches 8 km
  * in the open, and a drone that hears nothing for three seconds comes home */
-#define RW 400
-#define RH 467
+#define RW (GW * 10 / 3)
+#define RH ((GH * 10 + 2) / 3)
 API u16 RAW[RH][RW];
 API int RAWS;
 static double raw_at(double x, double y) {
@@ -2267,12 +2363,23 @@ API double simulate(void) {
     for (int k = 0; k < MAXD; k++) used[k] = -1;
     if (roads_) {
         memset(closed, 0, sizeof closed);
-        for (int p = 0; p < nr; p++) closed_at[p] = (float)BIG;
+        for (int p = 0; p < nr; p++) closed_at[p] = TOLD && WP[p] ? 0 : (float)BIG;
         memset(nogo, 0, sizeof nogo);
     }
     for (int k = 0; k < nd; k++) calm_use[k] = D[k][D_USE];
     sky(0, 0);
     slices();
+    /* several bases: the crew of a part starts from the base nearest to it */
+    for (int k = 0; k < nd && roads_ && nbase > 0; k++) {
+        double best = BIG;
+        for (int b = 0; b < nbase; b++) {
+            double l = hyp((RC[BASE[b]][0] + RC[BASE[b]][2]) / 2 - cx[k], (RC[BASE[b]][1] + RC[BASE[b]][3]) / 2 - cy[k]);
+            if (l < best) {
+                best = l;
+                pos_[k] = BASE[b];
+            }
+        }
+    }
     for (int guard = 0; guard < 4000; guard++) {
         int k = -1;
         for (int i = 0; i < nd; i++)
@@ -2304,9 +2411,9 @@ API double simulate(void) {
         /* what this crew knows right now: its own marks, and what the command post knew when they last had contact */
         /* a drone that the wind or the rain keeps down gives its part away as long as that lasts */
         double news = mode ? -1 : last_on(k, now);
-        int gone = 0;
+        bits gone = 0;
         for (int j = 0; j < nd; j++)
-            if (j != k && (gone_t[j] <= news || (mode == 0 && !may_fly(j, when)))) gone |= 1 << j;
+            if (j != k && (gone_t[j] <= news || (mode == 0 && !may_fly(j, when)))) gone |= (bits)1 << j;
         sky(k, when);
         wind = hyp(G[G_WX], G[G_WY]);
         int dark = M[M_SKY] > 0 && SKY[sky_(when)][2] <= 0;
@@ -2333,7 +2440,7 @@ API double simulate(void) {
             }
             G[G_LATEST] = lim;
         }
-        double away = mode & 1 ? 0 : mode == 2 ? 1 : away_for((now - news) / 60, nd - __builtin_popcount((u32)gone));
+        double away = mode & 1 ? 0 : mode == 2 ? 1 : away_for((now - news) / 60, nd - __builtin_popcountll(gone));
         layer(D[k][D_AGL]);
         nnot = 0;
         for (int j = 0; j < nd; j++)
@@ -2387,6 +2494,7 @@ API double simulate(void) {
                 ok = 0;
                 t1 += 180;
             }
+            ON_SPOT(k, t1, ks, ok);
             if (!ok) {
                 IDLE[2]++;
                 nogo[k][ks] = 1;
@@ -2506,6 +2614,7 @@ API double simulate(void) {
         log_point(k, start + t2, sx, sy, W3[lastw][2]);
         t2 += drop(D[k], plan_spot, W3[lastw][2]);
         log_point(k, start + t2, sx, sy, SG[plan_spot]);
+        ON_FLIGHT(k, start, t2, lost, cut, lastw);
         near_misses(k);
         G[G_WX] = ox;
         G[G_WY] = oy;

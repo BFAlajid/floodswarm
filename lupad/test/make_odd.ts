@@ -13,12 +13,12 @@ const out = process.argv[2],
   wasm = new WebAssembly.Module(new Uint8Array(readFileSync(here + "build/lupad.wasm")));
 mkdirSync(out, { recursive: true });
 const rnd = random(4242),
-  ps = ["north", "south", "city"].map(
+  ps = ["north", "south", "city", "mactan", "danao", "carcar"].map(
     (a) => new Planner(wasm, readArea(new Uint8Array(readFileSync(`${here}data/areas/${a}.bin`)))),
   ),
   list: unknown[] = [];
 for (let i = 0; list.length < N && i < 200; i++) {
-  const p = ps[i % 3],
+  const p = ps[i % ps.length],
     id = rnd() < 0.6 ? "m30t" : "mini4",
     job = ["road", "damage", "flood", "road"][i % 4],
     units: Unit[] = [{ name: "D", model: id, mins: usable(id), packs: 3, base: -1 }],

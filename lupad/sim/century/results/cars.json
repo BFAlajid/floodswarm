@@ -1,22 +1,22 @@
 {
  "talisay": {
-  "streets_reached": 0.35048629531388154,
+  "streets_reached": 0.35455349248452694,
   "flooded_seen": 0.23170731707317074,
   "pieces_seen": 0.11751662971175167
  },
  "minglanilla": {
-  "streets_reached": 0.6299979283198675,
+  "streets_reached": 0.6679096747462192,
   "flooded_seen": 0.22878228782287824,
   "pieces_seen": 0.08671586715867159
  },
  "liloan": {
-  "streets_reached": 0.8613773779678513,
-  "flooded_seen": 0.44655581947743467,
-  "pieces_seen": 0.2209026128266033
+  "streets_reached": 0.9014894558324731,
+  "flooded_seen": 0.4489311163895487,
+  "pieces_seen": 0.22327790973871733
  },
  "cebu": {
-  "streets_reached": 0.7945102135561746,
-  "flooded_seen": 0.6244131455399061,
-  "pieces_seen": 0.30650570087189805
+  "streets_reached": 0.8203922934076138,
+  "flooded_seen": 0.6264252179745138,
+  "pieces_seen": 0.3091884641180416
  }
 }

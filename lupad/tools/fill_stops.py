@@ -13,10 +13,12 @@ from core import *
 from heights import exact
 
 
-def open_squares(h, ok, spots, ground):  # squares without a stop, for both square sizes and all three height layers
+def open_squares(
+    h, ok, spots, ground, leave
+):  # squares without a stop, for both square sizes and all three height layers
     out = []
     for size in (100, 120):
-        n = setup(size=size)
+        n = setup(size=size, airport=leave)
         real = PK[: h["pieces"]] <= 3
         px, py = (PC[: h["pieces"], 0] + PC[: h["pieces"], 2]) / 2, (PC[: h["pieces"], 1] + PC[: h["pieces"], 3]) / 2
         street = set(
@@ -41,20 +43,22 @@ for a in sys.argv[1:]:
     h = load(a)
     n = h["pieces"]
     ns = len(h["spots"])
-    setup()
+    leave = np.hypot(PC[:n, 0] - h["airport"]["x"], PC[:n, 1] - h["airport"]["y"]).max() < h["airport"]["r"]
+    leave = int(leave)  # every street lies inside the circle: whoever flies there has written leave
+    setup(airport=leave)
     spots, ground, ok = (
         SP[:ns].astype(float).copy(),
         SG[:ns].astype(float).copy(),
         OKS[:ns].astype(bool).copy() & np.array([s[7] for s in h["spots"]], bool),
     )
-    need = open_squares(h, ok, spots, ground)
+    need = open_squares(h, ok, spots, ground, leave)
     first = len(np.unique(need[:, :2], axis=0))
     mid = np.c_[(PC[:n, 0] + PC[:n, 2]) / 2, (PC[:n, 1] + PC[:n, 3]) / 2].astype(float)
     dry = np.flatnonzero((PL[:n] == 0) & (PK[:n] <= 3))
     wet = mid[PL[:n] > 0]
     x0, y0 = h["box"][:2]
     wires = shapely.union_all([shapely.LineString(np.array(l)[:, :2]) for l in h["lines"]]) if h["lines"] else None
-    ax, ay, ar = h["airport"]["x"], h["airport"]["y"], h["airport"]["r"] + 450
+    ax, ay, ar = h["airport"]["x"], h["airport"]["y"], 0 if leave else h["airport"]["r"] + 450
     for _ in range(40):
         if not len(need):
             break

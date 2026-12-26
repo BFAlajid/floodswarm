@@ -15,7 +15,13 @@ NICE = dict(
     liloan="Liloan",
     mandaue="Mandaue",
     cebu="Cebu City",
+    lapulapu="Lapu-Lapu",
+    cordova="Cordova",
+    danao="Danao",
+    sanfernando="San Fernando",
+    carcar="Carcar",
 )
+EIGHT = list(NICE)[:8]
 A, B = "four Matrice 30T", "two and two"
 INF = float("inf")
 
@@ -73,7 +79,7 @@ def exam_final():
         out.append(
             f"| {NICE[t]} | {f} | {three(x[k])}, {share(x[k]['evening'])} | {three(y[k])}, {share(y[k]['evening'])} |"
         )
-    return rows("| Town | Drones | the exam | the finished 0.4 |", out)
+    return rows("| Town | Drones | the exam | today, with 0.5 |", out)
 
 
 def better():
@@ -93,6 +99,17 @@ def after():
     )
 
 
+def rest():
+    x = load("rest")
+    return rows(
+        "| Four Matrice 30T in | p50 | p85 | p99 | known by the first evening | first take-off at 7 the next morning |",
+        [
+            f"| {NICE[t]} | {three(x[f'{t} | tino'], ' | ')} | {share(x[f'{t} | tino']['evening'])} | {three(x[f'{t} | morning'])}, {share(x[f'{t} | morning']['evening'])} |"
+            for t in list(NICE)[8:]
+        ],
+    )
+
+
 def forecast():
     said, was = load("forecast"), {}
     for k, x in [*load("tino").items(), *load("exam_final").items()]:
@@ -100,7 +117,10 @@ def forecast():
             was[k.split(" | ")[0]] = x
     return rows(
         "| Town | the app beforehand | the replay with the real flood |",
-        [f"| {NICE[t]} | {three(dict(times=said[t])).replace('never', 'over 8:00')} | {three(was[t])} |" for t in NICE],
+        [
+            f"| {NICE[t]} | {three(dict(times=said[t])).replace('never', 'over 8:00')} | {three(was[t])} |"
+            for t in EIGHT
+        ],
     )
 
 
@@ -171,7 +191,7 @@ def hills():
                 for w in ("0.3", "0.4")
             )
             + " |"
-            for t, n in NICE.items()
+            for t, n in list(NICE.items())[:8]
         ],
     )
 
@@ -209,7 +229,7 @@ def dawn():
         "| Town | " + " | ".join(kinds) + " |",
         [
             f"| {n}{', twelve' if t == 'cebu' else ''} | " + " | ".join(cell(t, f) for f in kinds) + " |"
-            for t, n in NICE.items()
+            for t, n in list(NICE.items())[:8]
         ],
     )
 
@@ -331,7 +351,7 @@ def wetspots():
         [
             f"| {NICE[t]} | {w} | " + " | ".join(cell(t, f, c) for c in ("as planned", "finds out", "knows")) + " |"
             for f, w in (("tino", "that afternoon"), ("morning", "7 the next morning"))
-            for t in NICE
+            for t in EIGHT
         ],
     )
 
@@ -345,6 +365,8 @@ def webots():
         ("city-4", "Cebu City"),
         ("south-6", "Talisay to Naga"),
         ("south-8", "Talisay to Naga"),
+        ("cebu-towers-5", "Cebu City, between its towers"),
+        ("lapulapu-5", "Lapu-Lapu"),
     ):
         p = ROOT / f"sim/webots/results/{name}.json"
         if not p.exists():

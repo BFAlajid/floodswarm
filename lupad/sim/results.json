@@ -1,6 +1,6 @@
 {
  "operations": 900,
- "lupad_flights": 29020,
+ "lupad_flights": 28241,
  "too_low": 0,
  "airport": 0,
  "tower": 0,
@@ -8,33 +8,33 @@
  "way_home": 0,
  "sky": 0,
  "behind_a_hill": 0,
- "signal_lost": 39,
+ "signal_lost": 23,
  "missions": 3600,
- "flights": 121039,
+ "flights": 117006,
  "known": {
   "Lupad": [
-   0.3365,
-   0.4683,
-   0.5427,
-   0.5921
+   0.2864,
+   0.399,
+   0.465,
+   0.5104
   ],
   "same slices and routes, no sharing": [
-   0.2844,
-   0.4304,
-   0.5005,
-   0.541
+   0.249,
+   0.3756,
+   0.4352,
+   0.4702
   ],
   "every pilot alone, nearest street first": [
-   0.1068,
-   0.1681,
-   0.1973,
-   0.2194
+   0.0918,
+   0.1444,
+   0.1707,
+   0.1896
   ],
   "slices on paper, flown nearest first": [
-   0.2262,
-   0.3388,
-   0.3963,
-   0.435
+   0.1947,
+   0.2942,
+   0.3464,
+   0.3801
   ]
  }
 }

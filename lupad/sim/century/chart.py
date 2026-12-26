@@ -36,13 +36,14 @@ rows += [
     )
 ]
 met = sum(round(v) <= g for _, t in rows if t for v, g in zip(t, GOAL))
+LAST = max(6, int(max(max(t) for _, t in rows if t) / 60) + 1)  # hours on the axis
 W, H = (10.8, 13.5) if tall else (16, 10.4)
 k = 1.0 if tall else 0.92  # letters a little smaller on the wide one
 fig = plt.figure(figsize=(W, H), dpi=100 if not tall else 200, facecolor=PAPER)
 ax = fig.add_axes([0.315, 0.1, 0.655, 0.65] if tall else [0.215, 0.115, 0.76, 0.63], facecolor=PAPER)
-ax.set_xlim(0, 6.15)
+ax.set_xlim(0, LAST + 0.15)
 ax.set_ylim(len(rows) - 0.35, -0.75)
-for h in range(0, 7):
+for h in range(0, LAST + 1):
     ax.axvline(h, color=GRID, lw=1, zorder=0)
 for g, c, s in zip(GOAL, HUE, SAY):
     ax.axvline(g / 60, color=c, lw=3, zorder=1, alpha=0.9, dashes=(4, 2.5))
@@ -90,8 +91,8 @@ for i, (name, t) in enumerate(rows):
             **(R if good else B),
         )
 ax.set_yticks([])
-ax.set_xticks(range(0, 7))
-ax.set_xticklabels(["take-off"] + [f"{h} h" for h in range(1, 7)], color=SOFT, fontsize=16 * k, **R)
+ax.set_xticks(range(0, LAST + 1))
+ax.set_xticklabels(["take-off"] + [f"{h} h" for h in range(1, LAST + 1)], color=SOFT, fontsize=16 * k, **R)
 ax.tick_params(length=0, pad=8)
 for s in ax.spines.values():
     s.set_visible(False)

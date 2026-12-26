@@ -1,5 +1,6 @@
 /** Hands a file to the person. On an ordinary page that is a download. Inside claude.ai the viewer asks first, and only knows some file types, so others travel in a .zip. */
 import { strToU8, zipSync } from "fflate";
+import { AREAS } from "./area.ts";
 interface Downloads {
   save(r: { filename: string; data: string | Uint8Array }): Promise<{ status: string }>;
 }
@@ -90,7 +91,7 @@ export async function wholePage(): Promise<string> {
     at = page.lastIndexOf("<", page.indexOf('id="notices"')),
     tag = page.slice(at, page.indexOf(">", at) + 1);
   let maps = "";
-  for (const id of ["around", "city", "north", "south"])
+  for (const id of ["around", ...AREAS.map(([a]) => a)].sort())
     maps += tag.replace("notices", `area-${id}`) + (await get(`areas/${id}.txt`)) + "</script>\n";
   return page.slice(0, at) + maps + page.slice(at);
 }

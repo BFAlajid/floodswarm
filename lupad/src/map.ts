@@ -25,6 +25,7 @@ export interface Look {
   /** a take-off spot is being tapped */ pick: boolean;
   around: Pack | null;
   /** where this phone is, and how many metres that can be off */ here: { x: number; y: number; off: number } | null;
+  /** where all cars start */ base?: [number, number];
 }
 interface Paint {
   out: string;
@@ -772,6 +773,23 @@ export class MapView {
         }
       }
     });
+    if (l.base) {
+      const x = X(l.base[0]),
+        y = Y(l.base[1]);
+      g.fillStyle = p.ink;
+      g.strokeStyle = p.land;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x - 9, y + 8);
+      g.lineTo(x - 9, y - 2);
+      g.lineTo(x, y - 10);
+      g.lineTo(x + 9, y - 2);
+      g.lineTo(x + 9, y + 8);
+      g.closePath();
+      g.stroke();
+      g.fill();
+      text("Cars start", x, y - 18, 13, 800);
+    }
     if (l.here) {
       const x = X(l.here.x),
         y = Y(l.here.y);

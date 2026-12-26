@@ -18,38 +18,52 @@ This part answers both. [Webots](https://github.com/cyberbotics/webots), a free 
 | Cebu City | 4 of 4 | 4 | 5.6, gusts to 8.3 | 20.9 to 21.1 | 20.1 to 20.5 | 57% | 3.9 m |
 | Talisay to Naga | 4 of 4 | 6 | 8.4, gusts to 11.9 | 19.8 to 20.1 | 17.5 to 18.3 | 56 to 57% | 4.0 m |
 | Talisay to Naga | 4 of 4 | 8 | 11.1, gusts to 15.3 | 19.1 | 14.7 to 15.0 | 51 to 53% | 4.0 m |
+| Cebu City, between its towers | 4 of 4 | 5 | 7.1, gusts to 9.9 | 20.2 to 20.6 | 18.8 to 19.5 | 56 to 57% | 3.9 m |
+| Lapu-Lapu | 4 of 4 | 5 | 7.0, gusts to 9.8 | 20.4 to 20.5 | 19.1 to 19.3 | 56 to 57% | 3.9 m |
 <!-- end -->
 
-Every flight came home by itself. All numbers come from the simulator's own record of where the body was, not from what the autopilot believed.
+Every flight came home by itself: 32 of them, 337 km, 9.7 hours in the air. All numbers come from the simulator's own record of where the body was, not from what the autopilot believed. The last two lines were flown with version 0.5, the others with 0.4.
 
 - **The two physics agree on the time to within 2%.** The four first flights over Talisay take 15.5 to 16.1 minutes in Webots and 15.7 to 16.3 in ArduPilot's own physics. Lupad had planned 19.2 to 19.4. In wind it leaves time to spare. In still air the plan is right to within a minute.
 - **They do not agree on the battery.** Webots uses 52 to 55% of it on those four, ArduPilot's own physics 43 to 45%. The body in Webots knows drag, gusts, wind that grows with height, and what rotors need at speed. It is fitted to three numbers of the maker: 36 minutes of hovering, 41 minutes at 10 m/s, 23 m/s at most. Lupad plans with 60%, so both fit.
 - **Wind is the limit, not the battery.** Lupad keeps a Matrice down when it blows more than 8 m/s on the ground, which is 11 up there. In the four flights at exactly that limit the drones lean 33 to 35 degrees when they fly straight against it, and 36 is all they may. In still air it is 11. The limit is in the right place, and nobody should raise it.
+- **Between towers they keep their distance.** The four flights over the middle of Cebu City come within 100 m of 50 buildings of 40 m or more, and cross some of them. The closest is 20 m away, measured to the circle on the map, which is a little wider and higher than the building. The maps of 0.4 knew 13 of the 50.
 
 ## Do houses hide the streets?
 
 Hardly. The camera looks straight down, so only a wall between the drone and the street can be in the way.
 
-`sim/view/see.py` takes every flight that Lupad plans for eight towns, 367 of them, and the outlines of 109,683 houses. For every fifth of a second and every two metres of street it draws a line up to the camera. A roof that reaches above the line hides the street.
+`sim/view/see.py` takes every flight that Lupad plans for eight towns, 362 of them, and the outlines of 109,683 houses. For every fifth of a second and every two metres of street it draws a line up to the camera. A roof that reaches above the line hides the street.
 
-| Street pieces of 50 m with houses on both sides or close by | 17,455 |
+| Street pieces of 50 m with houses on both sides or close by | 17,106 |
 |---|---|
-| Of their surface, in the picture for a second or more | 98.9% |
-| Of their surface, really visible for a second or more | **98.0%** |
-| The same, if every house were a storey higher | 97.5% |
-| Pieces of which at least half can be seen | 98.9% |
-| Pieces of which nothing can be seen | 0.25% |
-| Narrow paths alone | 96.8% |
+| Of their surface, in the picture for a second or more | 99.0% |
+| Of their surface, really visible for a second or more | **98.3%** |
+| The same, if every house were a storey higher | 97.7% |
+| Pieces of which at least half can be seen | 99.1% |
+| Pieces of which nothing can be seen | 0.08% |
+| Narrow paths alone | 97.0% |
 
 A second way to count gives the same answer. For 108 moments of two flights the camera in Webots took a picture, with every street painted white and every house red. On 38,723 points of streets the picture and the sum agree in 98.9% (`sim/view/check_camera.py`).
 
-**Trees are not in this number.** The map does not have them. A street under a closed row of trees cannot be seen from above, and nobody knows yet how many there are.
+### Trees hide more than houses
+
+The open map has no trees. Meta's canopy map does: the height of every tree, worked out by an AI from satellite photos. With it, and with 976,000 houses and their heights from Google's Open Buildings, `sim/metro/view.py` asks the same question again, for all 66,489 street pieces of the eight towns and the same 362 flights:
+
+| | houses alone | houses and trees |
+|---|---|---|
+| Of the surface, in the picture for a second or more | 98.9% | 98.9% |
+| Of the surface, really visible | 98.1% | **74.8%** |
+| Pieces of which a quarter or more can be seen | 99.6% | 90.5% |
+| Pieces of which nothing can be seen | 0.2% | 3.8% |
+
+**A quarter of the streets' surface lies under crowns.** The flooded ones do better, because they lie in the plain: 84% of their surface is open to the sky, and [3 of every 100 pieces lie almost wholly under trees](../sim/metro/README.md#what-trees-hide). A drone passes over those and sees leaves. The app does not say so yet, and the replays count them as seen. It is [the next thing to do](ROADMAP.md).
 
 ## What it found wrong
 
-**The first take-off spot can stand in the water.** The replays take for granted that every crew stands at its first spot when the clock starts. In the 3D town, the first spot of drone 1 lies in the flood. Held against the satellite's map, 46 of 736 take-off spots in the eight towns stand beside a street under water. The hazard map does not help much: it warns of 19 of the 46, and of 118 dry ones too.
+**The first take-off spot can stand in the water.** The replays take for granted that every crew stands at its first spot when the clock starts. In the 3D town, the first spot of drone 1 lies in the flood. Held against the satellite's map, 46 of 742 take-off spots in the eight towns stand beside a street under water. The hazard map does not help much: it warns of 19 of the 46, and of 118 dry ones too.
 
-[What that costs is in the replays](TYPHOONS.md#if-the-first-spot-stands-in-the-water). In most towns it is minutes. In Talisay on the next morning half of the flooded streets are known 44 minutes later, when a crew finds out on the spot.
+[What that costs is in the replays](TYPHOONS.md#if-the-first-spot-stands-in-the-water). In half of the towns it is next to nothing. In Talisay on the next morning half of the flooded streets are known two hours and 20 minutes later, when a crew finds out on the spot.
 
 One question to the barangay, "is it dry there?", costs nothing and saves nearly all of it. Since 0.4.2 the app asks it before the first drive. One tap on "No, there is water" marks the street, rules the spot out for every crew and plans another one.
 
@@ -88,7 +102,7 @@ Everything here is free. Webots R2027a is a [download of 163 MB](https://github.
 pip install numpy scipy shapely opencv-python-headless mapbox_earcut pyproj pymavlink
 
 # the flights: Lupad's files, ArduPilot and Webots (ARDUPILOT is a folder with a built SITL, see docs/SOURCES.md)
-node sim/webots/flights.ts sim/webots/flights "Talisay City" 7.5 2
+node sim/webots/flights.ts sim/webots/flights "Talisay City" 7.5 2          # for Cebu City or Lapu-Lapu add: city clear, or: mactan clear
 ARDUPILOT=~/ardupilot python3 sim/webots/fly.py sim/webots/flights out d1-1,d2-1,d3-1,d4-1
 python3 sim/webots/compare.py sim/webots/flights out
 

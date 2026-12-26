@@ -1,4 +1,5 @@
-"""The big run: random operations in all three areas, four ways of working each, on every processor core. python3 sim/mass.py [operations per area] [halts=0 for drones that fly through the photo points]
+"""The big run: random operations on all six maps, four ways of working each, on every processor core. python3 sim/mass.py [operations per area] [film=0 for drones that stop at every photo]
+On Mactan everything lies inside the airport circle, so there, and only there, the crews hold leave to fly near it.
 Stop it at any time and start it again: finished parts stay, and the areas move forward together."""
 
 import os, subprocess, sys
@@ -21,7 +22,14 @@ def part(job):
         return
     t = f.with_suffix(".tmp")
     subprocess.run(
-        [str(R / "build/batch"), str(R / f"build/{a}.raw"), str(FIRST + i * PART), str(PART), *sys.argv[2:]],
+        [
+            str(R / "build/batch"),
+            str(R / f"build/{a}.raw"),
+            str(FIRST + i * PART),
+            str(PART),
+            *(["airport=1"] if a == "mactan" else []),
+            *sys.argv[2:],
+        ],
         stdout=open(t, "w"),
         check=True,
     )
@@ -31,5 +39,9 @@ def part(job):
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
 with ThreadPoolExecutor(os.cpu_count()) as ex:
-    list(ex.map(part, [(a, i) for i in range(n // PART) for a in ("north", "south", "city")]))
+    list(
+        ex.map(
+            part, [(a, i) for i in range(n // PART) for a in ("north", "south", "city", "mactan", "danao", "carcar")]
+        )
+    )
 print("MASSDONE")

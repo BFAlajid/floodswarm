@@ -1,6 +1,6 @@
 """Replay one flood over one town: how soon does the command post know the flooded streets?
 python3 replay.py <town> <flood> [runs] [name=value ...]        python3 replay.py talisay tino 40 mix=0 drones=4 range=2000
-Towns: talisay minglanilla naga compostela consolacion liloan mandaue cebu. Floods: tino (the satellite map), morning (the same, but nobody flies before 7 a.m. of the next day), wrong (twenty versions with a third of its patches somewhere else), or a name in floods/.
+Towns: talisay minglanilla naga compostela consolacion liloan mandaue cebu lapulapu cordova danao sanfernando carcar. Floods: tino (the satellite map), morning (the same, but nobody flies before 7 a.m. of the next day), wrong (twenty versions with a third of its patches somewhere else), or a name in floods/.
 Settings: see core/century.c. mix=0 four Matrice 30T, 1 four Mini 4 Pro, 2 half and half. wind=6: that wind all day, and no night."""
 
 import gzip, hashlib, struct, subprocess, sys, os
@@ -22,6 +22,11 @@ TOWNS = {
     "liloan": ("north", "Liloan"),
     "mandaue": ("city", "Mandaue City"),
     "cebu": ("city", "Cebu City"),
+    "lapulapu": ("mactan", "Lapu-Lapu City"),
+    "cordova": ("mactan", "Cordova"),
+    "danao": ("danao", "Danao City"),
+    "sanfernando": ("carcar", "San Fernando"),
+    "carcar": ("carcar", "Carcar City"),
 }
 
 

@@ -1,285 +1,285 @@
 {
  "talisay | one Mini 4 Pro | tino": {
   "times": [
-   449.1838565022422,
+   456.0289855072464,
    Infinity,
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.7020949202817945,
+  "ever": 0.5477011494252874,
   "whole": [
    Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 10.87,
+  "flights": 10.0333,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | one Mini 4 Pro | morning": {
   "times": [
-   212.3108108108108,
+   219.25531914893617,
    Infinity,
    Infinity
   ],
-  "evening": 0.7782,
-  "ever": 0.8361512791991101,
+  "evening": 0.560983,
+  "ever": 0.5841861327400816,
   "whole": [
-   515.6153846153846,
+   Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 17.15,
-  "quiet": 0.017,
+  "flights": 19.1667,
+  "quiet": 0.0,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | two Mini 4 Pro | tino": {
   "times": [
-   368.03225806451616,
-   633.4191176470588,
+   365.23478260869564,
+   Infinity,
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.903615127919911,
+  "ever": 0.7451056729699665,
   "whole": [
-   499.9441860465116,
+   581.4152046783626,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 21.8,
+  "flights": 20.95,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | two Mini 4 Pro | morning": {
   "times": [
-   128.0185758513932,
-   391.6446700507614,
+   124.08648648648649,
+   Infinity,
    Infinity
   ],
-  "evening": 0.9388,
-  "ever": 0.9626065999258435,
+  "evening": 0.787533,
+  "ever": 0.8147942157953282,
   "whole": [
-   263.19893899204243,
-   622.9258064516129,
+   336.0487804878049,
+   Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 35.38,
-  "quiet": 0.067,
+  "flights": 34.0,
+  "quiet": 0.0,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | one Matrice 30T | tino": {
   "times": [
-   82.6086956521739,
-   378.82706766917295,
+   78.68259385665529,
+   Infinity,
    Infinity
   ],
-  "evening": 0.6019,
-  "ever": 0.9416017797552837,
+  "evening": 0.576,
+  "ever": 0.832109751575825,
   "whole": [
-   290.20399579390113,
-   667.4768518518518,
+   463.1584984358707,
+   Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 18.3,
-  "quiet": 0.033,
+  "flights": 16.85,
+  "quiet": 0.0333,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | one Matrice 30T | morning": {
   "times": [
-   65.65,
-   293.34054054054053,
+   64.65188470066519,
+   545.4193548387096,
    Infinity
   ],
-  "evening": 0.9344,
-  "ever": 0.9380422691879866,
+  "evening": 0.88005,
+  "ever": 0.8880793474230626,
   "whole": [
-   208.38048780487804,
-   585.1677852348994,
+   448.32990506329116,
+   Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 20.48,
-  "quiet": 0.017,
+  "flights": 15.0167,
+  "quiet": 0.05,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | two Matrice 30T | tino": {
   "times": [
-   54.482384823848236,
-   242.3916083916084,
+   54.30686406460296,
+   313.79555555555555,
    Infinity
   ],
-  "evening": 0.8019,
-  "ever": 0.9807193177604746,
+  "evening": 0.75705,
+  "ever": 0.9654801631442343,
   "whole": [
-   138.17693522906794,
-   367.2545871559633,
+   147.00098522167488,
+   467.21014492753625,
    Infinity
   ],
   "storms": 1,
-  "flights": 29.65,
-  "quiet": 0.033,
+  "flights": 24.7833,
+  "quiet": 0.0333,
   "bad": 0.0,
   "near": 0.9967
  },
  "talisay | two Matrice 30T | morning": {
   "times": [
-   40.298701298701296,
-   155.28934010152284,
-   403.4333333333331
+   40.209178228388474,
+   327.39130434782606,
+   Infinity
   ],
-  "evening": 0.9927,
-  "ever": 0.993084909158324,
+  "evening": 0.881567,
+  "ever": 0.8832220986281053,
   "whole": [
-   105.46662621359224,
-   252.15079365079364,
+   191.0671718911471,
+   Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 27.62,
-  "quiet": 0.05,
+  "flights": 15.4333,
+  "quiet": 0.0,
   "bad": 0.0,
   "near": 0.9967
  },
  "compostela | one Mini 4 Pro | tino": {
   "times": [
-   363.46153846153845,
-   Infinity,
+   354.4453608247423,
+   621.0,
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.8462393162393163,
+  "ever": 0.8683760683760684,
   "whole": [
-   633.9629629629629,
+   Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 12.17,
+  "flights": 11.1333,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | one Mini 4 Pro | morning": {
   "times": [
-   180.7958762886598,
-   537.8571428571429,
+   174.71672354948805,
+   437.56,
    Infinity
   ],
-  "evening": 0.8854,
-  "ever": 0.9087179487179488,
+  "evening": 0.8723169999999999,
+  "ever": 0.8724786324786324,
   "whole": [
-   449.6637168141593,
+   715.2966101694915,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 20.13,
+  "flights": 18.1333,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | two Mini 4 Pro | tino": {
   "times": [
-   338.3790087463557,
-   437.77777777777777,
+   338.3787234042553,
+   418.0833333333333,
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.9426495726495726,
+  "ever": 0.9405128205128205,
   "whole": [
-   450.30534351145036,
+   491.23981900452486,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 23.5,
+  "flights": 23.1,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | two Mini 4 Pro | morning": {
   "times": [
-   161.8118811881188,
-   259.1034482758621,
+   161.12104283054003,
+   244.75,
    Infinity
   ],
-  "evening": 0.9506999999999999,
-  "ever": 0.9794871794871794,
+  "evening": 0.945133,
+  "ever": 0.9653846153846154,
   "whole": [
-   271.9789473684211,
-   600.849199663016,
+   327.08019441069257,
+   698.9103448275862,
    Infinity
   ],
   "storms": 1,
-  "flights": 33.22,
+  "flights": 33.15,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | one Matrice 30T | tino": {
   "times": [
-   53.37972166998012,
-   164.66666666666666,
+   52.51764705882353,
+   145.24,
    Infinity
   ],
-  "evening": 0.7926,
-  "ever": 0.9644444444444444,
+  "evening": 0.7951330000000001,
+  "ever": 0.9532478632478633,
   "whole": [
-   176.23614457831326,
-   537.5535714285714,
+   356.031746031746,
+   Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 18.83,
+  "flights": 17.9833,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | one Matrice 30T | morning": {
   "times": [
-   52.32962962962963,
-   100.13636363636364,
+   52.56,
+   134.53731343283582,
    Infinity
   ],
-  "evening": 0.9781,
-  "ever": 0.9825641025641025,
+  "evening": 0.95215,
+  "ever": 0.958034188034188,
   "whole": [
-   141.548128342246,
-   428.8349514563107,
+   345.2435064935065,
+   719.1151515151515,
    Infinity
   ],
   "storms": 1,
-  "flights": 18.3,
+  "flights": 19.6,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "compostela | two Matrice 30T | tino": {
   "times": [
-   27.3852140077821,
-   102.38095238095238,
-   391.0
+   27.34108527131783,
+   109.44186046511628,
+   636.75
   ],
-  "evening": 0.8748,
-  "ever": 0.9982905982905983,
+  "evening": 0.865717,
+  "ever": 0.9913675213675214,
   "whole": [
-   112.4057480980558,
-   252.18493150684932,
-   642.8645161290319
+   120.41012425218592,
+   367.5623409669211,
+   Infinity
   ],
   "storms": 1,
-  "flights": 27.15,
+  "flights": 26.4833,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
@@ -287,18 +287,18 @@
  "compostela | two Matrice 30T | morning": {
   "times": [
    13.041420118343195,
-   64.03174603174604,
-   390.0
+   73.40259740259741,
+   562.0
   ],
-  "evening": 0.9962,
-  "ever": 0.9962393162393163,
+  "evening": 0.9906830000000001,
+  "ever": 0.9925641025641025,
   "whole": [
-   82.54003139717426,
-   238.86194029850745,
+   97.3241551939925,
+   349.399577167019,
    Infinity
   ],
   "storms": 1,
-  "flights": 24.38,
+  "flights": 25.2167,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
@@ -310,14 +310,14 @@
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.7716943784639747,
+  "ever": 0.6674188440221694,
   "whole": [
    Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 12.32,
+  "flights": 11.3833,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
@@ -325,133 +325,133 @@
  "liloan | one Mini 4 Pro | morning": {
   "times": [
    153.08,
-   704.4444444444445,
+   Infinity,
    Infinity
   ],
-  "evening": 0.7896000000000001,
-  "ever": 0.8522961203483769,
+  "evening": 0.760733,
+  "ever": 0.818646080760095,
   "whole": [
    Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 19.5,
+  "flights": 18.4167,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | two Mini 4 Pro | tino": {
   "times": [
-   323.79879879879877,
-   560.0597014925373,
+   323.8403614457831,
+   676.0,
    Infinity
   ],
   "evening": 0.0,
-  "ever": 0.9026128266033254,
+  "ever": 0.8678147268408551,
   "whole": [
-   683.2271167048054,
+   Infinity,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 24.33,
+  "flights": 24.4333,
   "quiet": 0.0,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | two Mini 4 Pro | morning": {
   "times": [
-   145.34084507042255,
-   429.54545454545456,
+   145.35393258426967,
+   506.50666666666666,
    Infinity
   ],
-  "evening": 0.9231,
-  "ever": 0.965360253365004,
+  "evening": 0.898667,
+  "ever": 0.9572842438638163,
   "whole": [
-   507.48,
+   578.6451612903226,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 40.4,
-  "quiet": 0.033,
+  "flights": 37.8167,
+  "quiet": 0.05,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | one Matrice 30T | tino": {
   "times": [
-   38.64,
-   291.8888888888889,
+   38.44565217391305,
+   417.2093023255814,
    Infinity
   ],
-  "evening": 0.5845,
-  "ever": 0.9538004750593825,
+  "evening": 0.585783,
+  "ever": 0.9237925574030087,
   "whole": [
-   309.88722826086956,
+   422.4046579330422,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 19.87,
-  "quiet": 0.0,
+  "flights": 18.2667,
+  "quiet": 0.0333,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | one Matrice 30T | morning": {
   "times": [
    31.530275229357798,
-   305.09090909090907,
+   456.02985074626866,
    Infinity
   ],
-  "evening": 0.9416,
-  "ever": 0.9494061757719715,
+  "evening": 0.91,
+  "ever": 0.9191211401425178,
   "whole": [
-   344.6363249680987,
+   472.5531088082902,
    Infinity,
    Infinity
   ],
   "storms": 1,
-  "flights": 22.22,
-  "quiet": 0.083,
+  "flights": 21.2,
+  "quiet": 0.0167,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | two Matrice 30T | tino": {
   "times": [
-   29.970588235294116,
-   152.62295081967213,
-   488.53333333333364
+   29.95906432748538,
+   236.0,
+   Infinity
   ],
-  "evening": 0.7529,
-  "ever": 0.9949326999208234,
+  "evening": 0.7459999999999999,
+  "ever": 0.954750593824228,
   "whole": [
-   183.35242156564118,
-   457.96367305751767,
+   246.39882121807466,
+   700.5051194539249,
    Infinity
   ],
   "storms": 1,
-  "flights": 36.35,
-  "quiet": 0.083,
+  "flights": 34.3167,
+  "quiet": 0.0167,
   "bad": 0.0,
   "near": 1.0
  },
  "liloan | two Matrice 30T | morning": {
   "times": [
    22.230101302460202,
-   149.44086021505376,
-   383.76000000000056
+   243.1044776119403,
+   556.9272727272728
   ],
-  "evening": 0.9964,
-  "ever": 0.998535233570863,
+  "evening": 0.992983,
+  "ever": 0.9950514647664291,
   "whole": [
-   172.59022384650527,
-   436.36036036036035,
+   257.1660130718954,
+   546.8456375838927,
    Infinity
   ],
   "storms": 1,
-  "flights": 43.05,
-  "quiet": 0.067,
+  "flights": 40.0,
+  "quiet": 0.1167,
   "bad": 0.0,
   "near": 1.0
  }

@@ -10,7 +10,7 @@ import {
 } from "react";
 import jsQR from "jsqr";
 import qrcode from "qrcode-generator";
-import { inBox, lonLat, onMap, type Spot, spotName } from "./area.ts";
+import { AREAS, inBox, lonLat, onMap, type Spot, spotName } from "./area.ts";
 import { type App as Kind, MODELS, aloft, calm, model } from "./drones.ts";
 import { type Dummy, gpx, kml, kmz, litchi, qgcPlan, readDummy, waypoints } from "./files.ts";
 import { type Reel, correct, moment, part, readSrt, squareAt } from "./film.ts";
@@ -240,6 +240,16 @@ function Forecast(): ReactElement | null {
     n = log.op.units.filter((u) => !u.out && !grounded(u, log.op.setup.wind)).length,
     flood = log.op.setup.job === "flood";
   if (!n) return null;
+  if (S.walled())
+    return (
+      <>
+        <h2>What {n === 1 ? "this drone" : `these ${n} drones`} can see</h2>
+        <p className="warn">
+          Nothing yet. All of this lies inside 10 km of the airport, and nobody may fly there without written clearance
+          from CAAP and the tower. Ask for it before the storm, then tick the box above.
+        </p>
+      </>
+    );
   return (
     <>
       <h2>What {n === 1 ? "this drone" : `these ${n} drones`} can see</h2>
@@ -337,16 +347,7 @@ function PlanTab(): ReactElement {
         </p>
       ) : (
         <>
-          <Seg
-            name="Area"
-            value={st.area}
-            on={(v) => S.change({ area: v })}
-            options={[
-              ["north", "North"],
-              ["south", "South"],
-              ["city", "City"],
-            ]}
-          />
+          <Seg name="Area" value={st.area} on={(v) => S.change({ area: v })} options={AREAS} />
           <p className="small">
             {a ? `${a.towns}. ${planner!.count.toLocaleString("en")} squares of ${st.size}\u00a0m.` : "Loading"}
           </p>
@@ -450,6 +451,24 @@ function PlanTab(): ReactElement {
         Minutes start at 60% of what the battery gives at this speed. The rest is for old batteries, wind and the way
         home. A charger fills one battery after the other.
       </p>
+      {!locked && (
+        <>
+          <h2>Where the cars start</h2>
+          <p className="small">
+            {st.start
+              ? `All of them at ${S.baseName()}. The first flights and the forecast count the drive from there, round the streets you know are closed.`
+              : "Lupad takes for granted that every crew waits beside its first take-off spot. If they all leave from one place, say where. That costs time, and the forecast shows how much."}
+          </p>
+          <button className="btn quiet wide" onClick={() => S.set({ base: true })}>
+            {st.start ? "Move the start" : "All cars start at one place"}
+          </button>
+          {st.start && (
+            <button className="link" onClick={() => S.change({ start: undefined })}>
+              Every crew waits in its own part of town
+            </button>
+          )}
+        </>
+      )}
       <h2>Limits today</h2>
       <Seg
         name="Reach"
@@ -2163,8 +2182,8 @@ function ReportTab(): ReactElement {
         <p className="warn">This clears the flights and marks on this phone. Save them as a file under Share first.</p>
       )}
       <p className="small" style={{ marginTop: 18 }}>
-        Lupad 0.4.2. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water.
-        Street and building data can be old. The pilot decides.
+        Lupad 0.5. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water. Street
+        and building data can be old. The pilot decides.
       </p>
     </>
   );
@@ -2206,9 +2225,10 @@ function MapBox(): ReactElement {
       sel: s.tab === "mark" || s.tab === "fly" ? s.sel : null,
       street: s.tab === "mark" ? s.street : null,
       draw: s.draw,
-      pick: s.pick !== null || s.block !== null,
+      pick: s.pick !== null || s.block !== null || s.base,
       around: s.around,
       here: S.hereAt(),
+      base: s.log.op.setup.start,
     });
   };
   useEffect(() => {
@@ -2230,6 +2250,10 @@ function MapBox(): ReactElement {
         return;
       }
       if (!inBox(x, y)) return;
+      if (s.base) {
+        S.setBase(x, y);
+        return;
+      }
       if (s.block !== null) {
         const i = p.roadAt(x, y, Math.max(40, near));
         if (i < 0) S.say("No street there. Zoom in and tap the street itself.");
@@ -2373,6 +2397,12 @@ function MapBox(): ReactElement {
           <br />
           <button onClick={() => S.hereNow(here, st.sel!)}>Yes, put the phone right</button>{" "}
           <button onClick={() => S.set({ sel: null })}>No</button>
+        </div>
+      ) : st.base ? (
+        <div className="banner">
+          Tap the street where all cars start. Zoom in first.
+          <br />
+          <button onClick={() => S.set({ base: false })}>Never mind</button>
         </div>
       ) : st.block !== null ? (
         <div className="banner">

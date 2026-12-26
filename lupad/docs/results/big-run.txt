@@ -1,106 +1,106 @@
-900 random operations (300 in each area), four ways of working: 3600 missions, 121,039 flights, 0.7 million km, 3 years in the air
+900 random operations (150 in each area), four ways of working: 3600 missions, 117,006 flights, 0.7 million km, 3 years in the air
 
 All (900 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       33.6  46.8  54.3  59.2   at the command post  30.2  45.2  53.3  58.5
-  same slices and routes, no sharing          28.4  43.0  50.0  54.1   at the command post  16.1  28.2  35.1  39.6
-  every pilot alone, nearest street first     10.7  16.8  19.7  21.9   at the command post   6.6  11.4  13.8  15.6
-  slices on paper, flown nearest first        22.6  33.9  39.6  43.5   at the command post  12.9  21.5  27.0  30.8
-  Lupad against paper slices: +11.0 +12.9 +14.6 +15.7 points (error 0.4). Against the same plan without sharing: +5.2 +3.8 +4.2 +5.1 (error 0.3)
+  Lupad                                       28.6  39.9  46.5  51.0   at the command post  25.2  38.5  45.7  50.3
+  same slices and routes, no sharing          24.9  37.6  43.5  47.0   at the command post  13.2  22.3  28.1  32.8
+  every pilot alone, nearest street first      9.2  14.4  17.1  19.0   at the command post   5.7   9.4  11.6  13.3
+  slices on paper, flown nearest first        19.5  29.4  34.6  38.0   at the command post  10.3  17.3  22.0  25.6
+  Lupad against paper slices: +9.2 +10.5 +11.9 +13.0 points (error 0.4). Against the same plan without sharing: +3.7 +2.3 +3.0 +4.0 (error 0.3)
 
-In sight, 500 m (351 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       21.3  30.7  36.5  40.8   at the command post  19.5  29.6  35.9  40.3
-  same slices and routes, no sharing          18.5  27.0  31.6  35.1   at the command post  12.2  19.6  23.6  26.9
-  every pilot alone, nearest street first      6.9   8.7  10.0  11.5   at the command post   5.3   7.0   8.1   9.3
-  slices on paper, flown nearest first        17.2  22.7  26.1  29.0   at the command post  10.9  16.0  19.7  22.2
-  Lupad against paper slices: +4.2 +8.0 +10.4 +11.8 points (error 0.5). Against the same plan without sharing: +2.9 +3.6 +5.0 +5.7 (error 0.4)
+In sight, 500 m (360 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       18.0  25.8  30.5  34.1   at the command post  16.5  24.9  30.0  33.5
+  same slices and routes, no sharing          16.1  23.6  27.4  29.9   at the command post  11.0  17.2  20.7  23.5
+  every pilot alone, nearest street first      7.1   9.3  10.5  11.6   at the command post   5.1   7.2   8.3   9.2
+  slices on paper, flown nearest first        14.9  20.4  23.4  25.6   at the command post   9.8  14.8  17.9  20.2
+  Lupad against paper slices: +3.0 +5.4 +7.1 +8.4 points (error 0.5). Against the same plan without sharing: +1.8 +2.3 +3.2 +4.2 (error 0.4)
 
-1 km (198 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       34.0  49.0  57.5  62.8   at the command post  30.3  46.8  56.5  61.9
-  same slices and routes, no sharing          28.8  46.0  54.5  58.8   at the command post  14.2  27.4  35.3  39.3
-  every pilot alone, nearest street first     12.9  19.0  22.3  24.5   at the command post   7.3  12.6  15.3  17.1
-  slices on paper, flown nearest first        24.9  37.1  43.9  47.5   at the command post  12.7  21.9  27.5  30.7
-  Lupad against paper slices: +9.1 +11.9 +13.7 +15.3 points (error 0.9). Against the same plan without sharing: +5.2 +3.0 +3.1 +4.0 (error 0.7)
+1 km (168 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       31.4  43.3  51.6  57.1   at the command post  28.5  41.8  50.4  56.1
+  same slices and routes, no sharing          28.1  41.7  49.1  53.2   at the command post  15.0  24.9  31.5  36.3
+  every pilot alone, nearest street first      9.7  14.8  17.8  19.8   at the command post   6.0   8.7  10.8  12.8
+  slices on paper, flown nearest first        24.4  35.2  41.5  45.3   at the command post  12.3  18.8  24.8  28.7
+  Lupad against paper slices: +7.0 +8.1 +10.1 +11.8 points (error 0.9). Against the same plan without sharing: +3.3 +1.5 +2.5 +3.9 (error 0.8)
 
-2 km (216 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       45.0  60.3  69.2  74.6   at the command post  40.2  58.5  68.1  73.8
-  same slices and routes, no sharing          37.6  55.9  64.9  69.0   at the command post  21.6  36.8  46.2  51.9
-  every pilot alone, nearest street first     13.3  23.8  28.3  31.1   at the command post   8.9  16.5  20.5  22.6
-  slices on paper, flown nearest first        27.3  43.4  50.9  55.8   at the command post  15.9  27.4  34.7  39.9
-  Lupad against paper slices: +17.7 +17.0 +18.2 +18.8 points (error 0.9). Against the same plan without sharing: +7.4 +4.4 +4.2 +5.6 (error 0.7)
+2 km (246 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       38.3  52.0  59.4  64.4   at the command post  32.4  50.1  58.5  63.6
+  same slices and routes, no sharing          33.0  49.4  56.6  60.7   at the command post  14.1  24.6  31.7  37.8
+  every pilot alone, nearest street first     11.2  19.5  23.1  25.5   at the command post   5.6  11.0  14.0  15.8
+  slices on paper, flown nearest first        22.4  36.3  43.3  47.6   at the command post   9.8  18.7  24.1  28.3
+  Lupad against paper slices: +15.8 +15.8 +16.1 +16.8 points (error 0.8). Against the same plan without sharing: +5.2 +2.6 +2.9 +3.6 (error 0.6)
 
-4 km (135 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       47.0  64.1  71.8  77.3   at the command post  41.5  61.9  70.6  76.4
-  same slices and routes, no sharing          39.2  59.8  67.8  72.8   at the command post  20.1  38.2  46.8  53.1
-  every pilot alone, nearest street first     12.9  23.5  27.4  30.8   at the command post   5.7  12.8  15.8  18.4
-  slices on paper, flown nearest first        25.9  43.2  50.5  55.7   at the command post  13.6  26.1  33.5  38.8
-  Lupad against paper slices: +21.1 +20.9 +21.3 +21.6 points (error 1.2). Against the same plan without sharing: +7.9 +4.3 +3.9 +4.5 (error 0.8)
+4 km (126 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       36.7  51.9  60.1  65.5   at the command post  31.4  50.2  59.1  64.9
+  same slices and routes, no sharing          29.9  48.8  56.7  61.1   at the command post  15.2  28.9  37.8  44.8
+  every pilot alone, nearest street first     10.7  19.1  23.0  26.0   at the command post   6.8  13.3  17.5  20.7
+  slices on paper, flown nearest first        20.1  34.2  40.7  45.0   at the command post  10.0  20.0  26.3  31.6
+  Lupad against paper slices: +16.6 +17.7 +19.4 +20.5 points (error 1.1). Against the same plan without sharing: +6.8 +3.1 +3.4 +4.4 (error 0.8)
 
-1 to 2 drones (156 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                        8.7  13.6  17.0  20.8   at the command post   7.7  12.8  16.4  20.2
-  same slices and routes, no sharing           8.7  14.0  17.4  20.4   at the command post   4.2   7.9  10.1  12.1
-  every pilot alone, nearest street first      4.5   7.0   8.8  10.1   at the command post   2.2   4.3   5.4   6.2
-  slices on paper, flown nearest first         5.5   8.6  10.8  12.4   at the command post   2.3   4.6   6.2   7.2
-  Lupad against paper slices: +3.2 +5.0 +6.3 +8.4 points (error 1.0). Against the same plan without sharing: +0.0 -0.4 -0.3 +0.3 (error 0.6)
+1 to 2 drones (168 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                        9.3  14.6  18.4  21.3   at the command post   8.0  13.8  17.9  20.8
+  same slices and routes, no sharing           8.2  14.3  18.0  21.0   at the command post   4.4   7.6  10.7  13.4
+  every pilot alone, nearest street first      4.5   7.4   9.6  11.1   at the command post   3.0   4.5   5.8   7.1
+  slices on paper, flown nearest first         5.3   9.0  11.4  12.9   at the command post   3.3   5.1   6.9   8.3
+  Lupad against paper slices: +4.0 +5.6 +7.0 +8.4 points (error 0.8). Against the same plan without sharing: +1.1 +0.3 +0.4 +0.2 (error 0.6)
 
-3 to 5 drones (210 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       23.6  37.0  45.3  50.6   at the command post  21.0  35.2  44.2  49.8
-  same slices and routes, no sharing          19.7  32.7  40.4  45.9   at the command post  12.0  21.6  27.4  31.8
-  every pilot alone, nearest street first      7.7  13.4  16.2  18.1   at the command post   5.6   9.5  11.8  13.4
-  slices on paper, flown nearest first        15.6  24.2  29.6  33.2   at the command post   9.4  15.5  20.0  22.7
-  Lupad against paper slices: +8.0 +12.8 +15.7 +17.4 points (error 0.9). Against the same plan without sharing: +3.9 +4.3 +4.8 +4.7 (error 0.6)
+3 to 5 drones (216 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       20.6  30.5  37.0  42.1   at the command post  19.0  29.3  36.4  41.6
+  same slices and routes, no sharing          17.1  27.5  33.9  38.0   at the command post  12.2  20.9  26.9  31.1
+  every pilot alone, nearest street first      7.4  12.2  14.6  16.6   at the command post   6.0  10.6  12.4  14.3
+  slices on paper, flown nearest first        12.5  20.3  24.4  27.7   at the command post   8.7  15.5  19.6  22.7
+  Lupad against paper slices: +8.1 +10.3 +12.6 +14.4 points (error 0.8). Against the same plan without sharing: +3.5 +3.1 +3.1 +4.1 (error 0.6)
 
 6 to 8 drones (216 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       37.6  52.3  60.4  65.8   at the command post  33.6  50.5  59.4  65.1
-  same slices and routes, no sharing          30.6  47.0  54.9  59.3   at the command post  18.7  31.7  38.7  43.9
-  every pilot alone, nearest street first     10.9  16.7  19.6  22.1   at the command post   7.0  11.6  14.2  16.2
-  slices on paper, flown nearest first        24.2  36.5  42.0  47.0   at the command post  14.4  23.2  28.7  33.5
-  Lupad against paper slices: +13.3 +15.9 +18.4 +18.8 points (error 0.8). Against the same plan without sharing: +6.9 +5.3 +5.6 +6.6 (error 0.6)
+  Lupad                                       33.5  47.4  54.8  60.2   at the command post  28.5  45.5  53.6  59.2
+  same slices and routes, no sharing          28.8  45.1  52.0  55.9   at the command post  11.9  21.9  27.2  32.7
+  every pilot alone, nearest street first     11.5  17.8  20.4  22.3   at the command post   5.4   8.9  11.4  13.3
+  slices on paper, flown nearest first        23.2  35.6  42.2  46.4   at the command post   9.9  17.0  21.6  26.2
+  Lupad against paper slices: +10.3 +11.8 +12.6 +13.7 points (error 0.9). Against the same plan without sharing: +4.7 +2.3 +2.8 +4.2 (error 0.6)
 
-9 to 12 drones (318 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       49.9  65.9  74.3  79.3   at the command post  44.9  64.0  73.5  78.5
-  same slices and routes, no sharing          42.4  61.4  69.2  72.5   at the command post  22.8  40.3  49.9  55.2
-  every pilot alone, nearest street first     15.5  23.9  27.5  30.2   at the command post   9.3  16.0  19.0  21.2
-  slices on paper, flown nearest first        34.6  50.9  58.8  63.2   at the command post  19.4  32.8  40.8  45.9
-  Lupad against paper slices: +15.3 +14.9 +15.5 +16.1 points (error 0.7). Against the same plan without sharing: +7.4 +4.5 +5.1 +6.7 (error 0.5)
+9 to 12 drones (300 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       41.8  55.4  63.1  67.5   at the command post  36.8  53.8  62.3  66.9
+  same slices and routes, no sharing          37.1  52.4  58.6  61.6   at the command post  19.8  31.9  39.4  44.9
+  every pilot alone, nearest street first     11.4  17.6  20.7  22.6   at the command post   7.2  11.6  14.4  16.0
+  slices on paper, flown nearest first        29.7  43.0  49.6  53.5   at the command post  15.6  25.8  32.6  36.9
+  Lupad against paper slices: +12.1 +12.4 +13.5 +14.1 points (error 0.8). Against the same plan without sharing: +4.7 +3.0 +4.5 +5.9 (error 0.6)
 
-No drone lost (432 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       31.9  44.6  52.1  57.2   at the command post  28.7  42.9  51.2  56.5
-  same slices and routes, no sharing          27.5  41.7  49.0  53.4   at the command post  15.2  26.4  33.5  38.2
-  every pilot alone, nearest street first      9.7  15.4  18.5  20.8   at the command post   5.7  10.1  12.7  14.6
-  slices on paper, flown nearest first        22.1  33.0  39.2  43.3   at the command post  12.1  20.2  25.8  29.7
-  Lupad against paper slices: +9.7 +11.6 +13.0 +13.9 points (error 0.6). Against the same plan without sharing: +4.3 +2.9 +3.1 +3.8 (error 0.4)
+No drone lost (438 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       28.9  40.5  47.5  52.4   at the command post  25.6  39.2  46.9  51.7
+  same slices and routes, no sharing          25.1  38.1  44.7  48.4   at the command post  13.9  23.8  30.0  34.9
+  every pilot alone, nearest street first      9.2  14.2  16.8  18.7   at the command post   5.7   9.4  11.6  13.6
+  slices on paper, flown nearest first        20.3  30.4  35.8  39.5   at the command post  11.4  19.1  24.0  28.0
+  Lupad against paper slices: +8.6 +10.1 +11.8 +12.9 points (error 0.6). Against the same plan without sharing: +3.8 +2.4 +2.9 +3.9 (error 0.4)
 
-Two or more drones lost (169 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       45.1  58.9  66.1  70.9   at the command post  40.1  56.8  65.2  70.2
-  same slices and routes, no sharing          38.3  54.6  60.7  63.9   at the command post  21.5  37.2  44.3  48.8
-  every pilot alone, nearest street first     15.5  23.2  26.4  28.6   at the command post   9.8  16.0  18.8  20.3
-  slices on paper, flown nearest first        30.8  45.6  50.8  54.3   at the command post  17.6  29.5  35.5  39.6
-  Lupad against paper slices: +14.2 +13.3 +15.3 +16.7 points (error 1.1). Against the same plan without sharing: +6.8 +4.3 +5.4 +7.0 (error 0.9)
+Two or more drones lost (136 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       38.4  50.5  56.4  60.5   at the command post  33.3  48.7  55.2  59.6
+  same slices and routes, no sharing          34.6  48.6  53.3  56.0   at the command post  17.3  26.1  31.8  37.0
+  every pilot alone, nearest street first     10.6  16.3  18.8  20.9   at the command post   7.1  10.5  12.6  13.9
+  slices on paper, flown nearest first        26.6  38.9  44.0  46.9   at the command post  13.3  21.1  26.2  29.5
+  Lupad against paper slices: +11.8 +11.6 +12.4 +13.6 points (error 1.2). Against the same plan without sharing: +3.8 +1.9 +3.1 +4.5 (error 0.9)
 
-Crews seldom reach each other (297 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       32.8  46.6  54.0  59.5   at the command post  26.3  43.5  52.4  58.0
-  same slices and routes, no sharing          30.3  45.3  52.5  56.8   at the command post   4.5  11.1  15.7  20.1
-  every pilot alone, nearest street first     12.0  18.3  21.2  23.6   at the command post   2.3   4.6   5.5   6.8
-  slices on paper, flown nearest first        23.8  35.8  41.8  45.9   at the command post   3.3   8.0  11.1  14.0
-  Lupad against paper slices: +9.1 +10.8 +12.3 +13.6 points (error 0.7). Against the same plan without sharing: +2.6 +1.3 +1.5 +2.6 (error 0.5)
+Crews seldom reach each other (342 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       31.1  43.4  50.5  55.4   at the command post  24.6  40.9  49.2  54.2
+  same slices and routes, no sharing          28.7  43.2  49.4  52.8   at the command post   4.9  10.8  16.0  21.0
+  every pilot alone, nearest street first      9.1  14.7  17.4  19.2   at the command post   2.0   3.8   5.5   6.6
+  slices on paper, flown nearest first        22.9  34.5  40.1  43.8   at the command post   3.9   8.4  12.4  15.9
+  Lupad against paper slices: +8.3 +8.9 +10.4 +11.6 points (error 0.7). Against the same plan without sharing: +2.5 +0.1 +1.1 +2.5 (error 0.5)
 
-Crews nearly always reach each other (240 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       40.2  54.0  61.2  65.6   at the command post  39.3  53.6  61.0  65.5
-  same slices and routes, no sharing          31.1  47.0  53.7  57.6   at the command post  29.7  45.8  52.8  56.9
-  every pilot alone, nearest street first     11.3  18.0  21.1  23.2   at the command post  11.0  17.6  20.9  23.0
-  slices on paper, flown nearest first        25.4  37.5  43.5  47.1   at the command post  24.4  36.6  43.1  46.7
-  Lupad against paper slices: +14.8 +16.5 +17.6 +18.5 points (error 0.8). Against the same plan without sharing: +9.1 +7.0 +7.5 +8.0 (error 0.6)
+Crews nearly always reach each other (198 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       28.5  40.4  47.6  52.0   at the command post  28.1  40.1  47.4  51.8
+  same slices and routes, no sharing          23.2  35.2  41.9  45.7   at the command post  22.7  34.6  41.4  45.3
+  every pilot alone, nearest street first      9.7  15.2  18.0  20.4   at the command post   9.6  15.0  17.9  20.1
+  slices on paper, flown nearest first        17.4  27.3  32.7  36.3   at the command post  16.9  26.8  32.4  35.9
+  Lupad against paper slices: +11.1 +13.1 +14.9 +15.7 points (error 0.8). Against the same plan without sharing: +5.3 +5.1 +5.8 +6.3 (error 0.6)
 
-Two or more lost, crews mostly in contact (102 operations). Share known after 1, 2, 3, 4 hours
-  Lupad                                       44.9  58.3  64.9  69.4   at the command post  42.7  57.5  64.5  69.2
-  same slices and routes, no sharing          35.8  51.7  57.6  60.7   at the command post  30.6  47.8  54.9  58.5
-  every pilot alone, nearest street first     14.0  21.5  24.8  26.8   at the command post  13.4  20.9  24.3  26.2
-  slices on paper, flown nearest first        29.4  43.4  48.5  51.8   at the command post  25.4  39.4  45.8  50.2
-  Lupad against paper slices: +15.5 +14.9 +16.4 +17.7 points (error 1.5). Against the same plan without sharing: +9.1 +6.6 +7.3 +8.7 (error 1.2)
+Two or more lost, crews mostly in contact (52 operations). Share known after 1, 2, 3, 4 hours
+  Lupad                                       34.2  45.9  51.4  55.1   at the command post  33.5  45.7  51.1  54.8
+  same slices and routes, no sharing          29.3  40.6  45.1  48.1   at the command post  28.3  39.5  44.4  47.3
+  every pilot alone, nearest street first     12.7  18.9  21.5  23.4   at the command post  12.3  18.1  21.1  22.9
+  slices on paper, flown nearest first        20.8  31.0  35.5  38.4   at the command post  20.2  30.0  34.9  37.6
+  Lupad against paper slices: +13.4 +14.9 +15.9 +16.7 points (error 1.8). Against the same plan without sharing: +5.0 +5.3 +6.3 +7.0 (error 1.3)
 
 Safety, all flights
-  Lupad                                      flights    29,020  turned back early  3.5%  least battery left 16%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 1.09 per 100 flights (without height layers 2.62)  photographed twice 7%
-  same slices and routes, no sharing         flights    29,102  turned back early  3.3%  least battery left 17%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 0.01 per 100 flights (without height layers 0.01)  photographed twice 0%
-  every pilot alone, nearest street first    flights    32,122  turned back early  3.0%  least battery left 17%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 16.23 per 100 flights (without height layers 24.62)  photographed twice 44%
-  slices on paper, flown nearest first       flights    30,795  turned back early  2.6%  least battery left 16%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 0.08 per 100 flights (without height layers 0.15)  photographed twice 0%
-  Lupad path samples every 40 m: 4,874,360 too low 0 too high 0 flights with an unsafe way home 0 flights that left in the dark or in more wind than allowed 0 flights planned behind a hill 0 flights that came home because a hill cut the signal on the finer map 39 (0.13%)
+  Lupad                                      flights    28,241  turned back early  3.2%  least battery left 17%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 1.08 per 100 flights (without height layers 2.54)  photographed twice 6%
+  same slices and routes, no sharing         flights    27,716  turned back early  3.1%  least battery left 17%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 0.00 per 100 flights (without height layers 0.00)  photographed twice 0%
+  every pilot alone, nearest street first    flights    31,661  turned back early  3.0%  least battery left 18%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 17.54 per 100 flights (without height layers 27.21)  photographed twice 42%
+  slices on paper, flown nearest first       flights    29,388  turned back early  2.6%  least battery left 16%  empty in the air 0  inside airport circle 0  through a tall building 0  close to another drone 0.07 per 100 flights (without height layers 0.17)  photographed twice 0%
+  Lupad path samples every 40 m: 4,496,132 too low 0 too high 0 flights with an unsafe way home 0 flights that left in the dark or in more wind than allowed 0 flights planned behind a hill 0 flights that came home because a hill cut the signal on the finer map 23 (0.08%)

@@ -13,7 +13,7 @@ NAME = [
     "slices on paper, flown nearest first",
 ]
 X = {}
-for a in ("north", "south", "city"):
+for a in ("north", "south", "city", "mactan", "danao", "carcar"):
     f = sorted(D.glob(f"{a}_*.csv"), key=lambda p: int(p.stem.split("_")[1]))
     rows = np.array(
         [[float(v) for v in l.split(",")] for p in f for l in p.read_text().splitlines() if l.count(",") == 41]

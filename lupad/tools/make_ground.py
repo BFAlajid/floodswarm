@@ -24,7 +24,7 @@ def height(lon, lat):
 
 
 (ROOT / "data/ground").mkdir(exist_ok=True)
-for area in ("north", "south", "city"):
+for area in ("north", "south", "city", "mactan", "danao", "carcar"):
     b = gzip.decompress((ROOT / f"data/areas/{area}.bin").read_bytes())
     h = json.loads(b[4 : 4 + struct.unpack("<I", b[:4])[0]])
     x, y = np.meshgrid(h["box"][0] + (np.arange(400) + 0.5) * 30, h["box"][1] + (np.arange(467) + 0.5) * 30)
