@@ -63,4 +63,4 @@ Do the [field test](lupad/docs/FIELD-TEST.md) first, over an open field. The pil
 
 ## Licence
 
-The code has no open-source licence yet, so all rights stay with the author. The maps are under the Open Database License. Credits and details: [LICENSES.md](LICENSES.md).
+The code is under the [MIT licence](LICENSE). The maps are not: they are made from OpenStreetMap and other open data, and stay under the Open Database License. Credits and details: [LICENSES.md](LICENSES.md).

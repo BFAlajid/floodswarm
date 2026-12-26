@@ -2,7 +2,7 @@
 
 ## Code
 
-No open-source licence has been chosen yet. Until then the code stays the property of its author, BFAlajid. GitHub's terms let you read it here and fork it. For anything else, open an issue and ask.
+MIT, © 2026 Basil Francis Alajid. The text is in [LICENSE](LICENSE). It covers everything in this repository that is not listed below. Use it, change it, sell it, and keep the notice.
 
 ## Data in this repository
 
