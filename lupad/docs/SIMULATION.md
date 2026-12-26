@@ -51,7 +51,7 @@ A second way to count gives the same answer. For 108 moments of two flights the 
 
 [What that costs is in the replays](TYPHOONS.md#if-the-first-spot-stands-in-the-water). In most towns it is minutes. In Talisay on the next morning half of the flooded streets are known 44 minutes later, when a crew finds out on the spot.
 
-One question to the barangay, "is it dry there?", costs nothing and saves all of it. Since 0.4.2 the app asks it before the first drive. One tap on "No, there is water" marks the street, rules the spot out for every crew and plans another one.
+One question to the barangay, "is it dry there?", costs nothing and saves nearly all of it. Since 0.4.2 the app asks it before the first drive. One tap on "No, there is water" marks the street, rules the spot out for every crew and plans another one.
 
 ## What is real in the 3D town, and what is made up
 
@@ -78,7 +78,7 @@ In parts of the town the map has no houses yet. There the picture shows empty la
 
 **In Webots.** Open `world/worlds/talisay.wbt` (made with `to_webots.py`, below). Keys 1 to 4 follow a drone.
 
-**In Blender**, for the finest pictures. `to_blender.py` writes the town and all four flights as one file, 27 MB, with a camera behind every drone, one under it and one far above. Open it, press F12 for a picture, or render the animation on your graphics card.
+**In Blender**, for the finest pictures. `to_blender.py` writes the town and all four flights as one file, 25 MB, with a camera behind every drone, one under it and one far above. Open it, press F12 for a picture, or render the animation on your graphics card.
 
 ## Run it
 
