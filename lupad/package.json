@@ -1,6 +1,6 @@
 {
   "name": "lupad",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "license": "MIT",
   "description": "Plans, logs and merges disaster flights for the drones an office already owns. Works with no signal.",

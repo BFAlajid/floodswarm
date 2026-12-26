@@ -158,8 +158,9 @@ export const subscribe = (f: () => void): (() => void) => {
 export function set(p: Partial<State>): void {
   s = { ...s, ...p, v: s.v + 1 };
   subs.forEach((f) => f());
-  clearTimeout(timer);
-  timer = setTimeout(keep, 500) as unknown as number;
+  /* So long after the first change and no longer, however many more follow: taps, the clock and the forecast could put it off again and again.
+     Where the page may store nothing, nearly at once. What goes into a tab's name while the page is closing never reaches the next one. */
+  if (!timer) timer = setTimeout(keep, s.loose ? 50 : 500) as unknown as number;
 }
 export const say = (note: string, ms = 6000): void => {
   set({ note });

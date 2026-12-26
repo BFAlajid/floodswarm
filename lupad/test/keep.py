@@ -89,6 +89,16 @@ with sync_playwright() as pw:
     p.close()  # at once: the last tap must not get lost
     p = new(c)
     ok("closed right after a tap, opened again", state(p) == (a[0], 6), state(p))
+    kept = "Object.values(localStorage).join()"
+    p.wait_for_timeout(700)
+    was = p.evaluate(kept)
+    tab(p, "Mark")
+    p.wait_for_timeout(300)
+    t0, n = p.evaluate("performance.now()"), 0
+    while p.evaluate("performance.now()") - t0 < 1500:  # a crew that taps all the time, never half a second of quiet
+        p.locator(".levels button").nth(n % 2).click()
+        n += 1
+    ok("the work is stored while a crew goes on tapping", p.evaluate(kept) != was, f"{n} taps in 1.5 s")
 
     # a browser that keeps nothing, and one that is full
     for name, how in (("refused", dict(locked=True)), ("full", dict(script=FULL))):
@@ -106,6 +116,13 @@ with sync_playwright() as pw:
         p.reload()
         ready(p)
         ok(f"storage {name}: loaded again in the same tab, all there", state(p) == a, state(p))
+        for i in range(3):
+            mark(p, 1)
+            p.wait_for_timeout(100)
+            p.reload()  # hardly a moment after the tap
+            ready(p)
+        ok(f"storage {name}: loaded again right after a tap, three times", state(p) == (a[0], a[1] + 3), state(p))
+        a = state(p)
         p.wait_for_timeout(700)
         with p.expect_download() as d:
             p.click(".loose button")

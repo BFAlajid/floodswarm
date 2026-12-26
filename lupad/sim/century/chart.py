@@ -66,6 +66,7 @@ for i, (name, t) in enumerate(rows):
         -0.02, i, name, color=INK, fontsize=19 * k, ha="right", va="center", transform=ax.get_yaxis_transform(), **R
     )
     ax.plot([v / 60 for v in t], [i] * 3, color="#cfd6dd", lw=3, zorder=2, solid_capstyle="round")
+    said = []
     for v, g, c in zip(t, GOAL, HUE):
         good = round(v) <= g
         ax.plot(
@@ -78,18 +79,26 @@ for i, (name, t) in enumerate(rows):
             mew=2 if good else 4.5,
             zorder=4,
         )
-        ax.text(
-            v / 60,
-            i - 0.27,
-            hm(v),
-            color=INK,
-            fontsize=16 * k,
-            ha="center",
-            va="bottom",
-            zorder=5,
-            bbox=dict(facecolor=PAPER, edgecolor="none", pad=1.2),
-            **(R if good else B),
+        said.append(
+            ax.text(
+                v / 60,
+                i - 0.27,
+                hm(v),
+                color=INK,
+                fontsize=16 * k,
+                ha="center",
+                va="bottom",
+                zorder=5,
+                bbox=dict(facecolor=PAPER, edgecolor="none", pad=1.2),
+                **(R if good else B),
+            )
         )
+    for a, b in zip(said, said[1:]):  # two times close together step aside
+        one, two = (z.get_window_extent(fig.canvas.get_renderer()) for z in (a, b))
+        push = (one.x1 + 0.09 * fig.dpi - two.x0) / 2 / ax.bbox.width * (LAST + 0.15)
+        if push > 0:
+            a.set_x(a.get_position()[0] - push)
+            b.set_x(b.get_position()[0] + push)
 ax.set_yticks([])
 ax.set_xticks(range(0, LAST + 1))
 ax.set_xticklabels(["take-off"] + [f"{h} h" for h in range(1, LAST + 1)], color=SOFT, fontsize=16 * k, **R)
