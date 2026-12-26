@@ -1,4 +1,5 @@
 /** Rehearses the whole operation with different made-up floods, and reports how soon the command post knows the streets. A first answer comes quickly and gets steadier. */
+import "./old.ts";
 import { type Area } from "./area.ts";
 import { Planner, type Setup, type Unit, reach } from "./plan.ts";
 let planner: Planner | null = null,

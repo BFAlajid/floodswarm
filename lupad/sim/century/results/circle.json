@@ -1,0 +1,34 @@
+{
+ "talisay": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "minglanilla": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "naga": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "compostela": {
+  "streets": 0.0,
+  "flooded": 0.0
+ },
+ "consolacion": {
+  "streets": 0.7452762923351158,
+  "flooded": 0.9914529914529915
+ },
+ "liloan": {
+  "streets": 0.5353192744432974,
+  "flooded": 0.27078384798099764
+ },
+ "mandaue": {
+  "streets": 0.9951441102756893,
+  "flooded": 0.9836552748885586
+ },
+ "cebu": {
+  "streets": 0.47197075208913647,
+  "flooded": 0.6297786720321932
+ }
+}

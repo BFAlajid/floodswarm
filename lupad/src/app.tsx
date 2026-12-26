@@ -1,7 +1,16 @@
-import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Component,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import jsQR from "jsqr";
 import qrcode from "qrcode-generator";
-import { inBox, lonLat, type Spot, spotName } from "./area.ts";
+import { inBox, lonLat, onMap, type Spot, spotName } from "./area.ts";
 import { type App as Kind, MODELS, aloft, calm, model } from "./drones.ts";
 import { type Dummy, gpx, kml, kmz, litchi, qgcPlan, readDummy, waypoints } from "./files.ts";
 import { type Reel, correct, moment, part, readSrt, squareAt } from "./film.ts";
@@ -12,7 +21,7 @@ import { MapView, WHOLE } from "./map.ts";
 import { readPhoto } from "./photo.ts";
 import { MAX_UNITS, grounded } from "./plan.ts";
 import { geojson, km, kmlMap, ndrrmc, streetsCsv, summary } from "./report.ts";
-import { hosted, save, zip } from "./save.ts";
+import { forgets, hosted, save, zip } from "./save.ts";
 import { compass, sheet } from "./sheet.ts";
 import * as S from "./store.ts";
 
@@ -24,16 +33,54 @@ const tone = (x: Level, more: object = {}): { className: string; style: object }
 });
 const ago = (sec: number): string =>
   sec < 90 ? "just now" : sec < 5400 ? `${Math.round(sec / 60)} min ago` : `${(sec / 3600).toFixed(1)} h ago`;
-const at = (t: number): string =>
-  S.get().practice
-    ? `${Math.floor(t / 3600)} h ${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}`
-    : new Date(S.get().log.op.t0 + t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const at = (t: number): string => {
+  if (S.get().practice) return `${Math.floor(t / 3600)} h ${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}`;
+  const d = new Date(S.get().log.op.t0 + t * 1000),
+    hour = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date(Date.now()).toDateString()
+    ? hour
+    : `${d.toLocaleDateString("en", { weekday: "short" })} ${hour}`;
+};
+const metres = (d: number): string => (d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`);
 const span = (m: number): string =>
   m < 60
     ? `${Math.round(m)} min`
     : `${Math.floor(Math.round(m) / 60)} h ${String(Math.round(m) % 60).padStart(2, "0")}`;
 const file = (s: string): string => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
 const store = async (name: string, data: string | Uint8Array): Promise<void> => S.say(await save(name, data));
+/** Everything this phone knows, as one file. */
+const storeLog = async (): Promise<void> => {
+  const said = await save(`Lupad_${S.get().log.op.id}_${at(S.tnow()).replace(/\W+/g, "")}.txt`, S.wholeLog());
+  S.say(said);
+  if (said.startsWith("Saved")) S.wasFiled();
+};
+
+/** When one part of the screen breaks, the rest goes on and the work can still be taken out. Without this a single fault would blank the page. */
+export class Safe extends Component<{ what: string; children: ReactNode }, { broke: string }> {
+  state = { broke: "" };
+  static getDerivedStateFromError(e: unknown): { broke: string } {
+    return { broke: String((e as Error)?.message ?? e).slice(0, 200) || "unknown" };
+  }
+  render(): ReactNode {
+    if (!this.state.broke) return this.props.children;
+    return (
+      <div className="broke" role="alert">
+        <b>{this.props.what} broke.</b>
+        <p>Everything marked so far is still here.</p>
+        <button className="btn" onClick={() => this.setState({ broke: "" })}>
+          Try again
+        </button>{" "}
+        <button className="btn" onClick={() => void store(`Lupad_${S.get().log.op.id}.txt`, S.wholeLog())}>
+          Save the work as a file
+        </button>{" "}
+        <button className="btn" onClick={() => location.reload()}>
+          Reload
+        </button>
+        <p className="small">For whoever repairs it: {this.state.broke}</p>
+      </div>
+    );
+  }
+}
 
 function Seg<T extends string | number>({
   value,
@@ -184,7 +231,9 @@ function Barangays(): ReactElement {
   );
 }
 function Forecast(): ReactElement | null {
-  const { forecast: f, log } = use(),
+  const { forecast: f, log, planner } = use(),
+    /* squares beside power lines and towers or on steep ground: no drone goes there, and the rehearsals leave them out */
+    off = planner?.count ? planner.why.reduce((n, w) => n + (w > 1 ? 1 : 0), 0) / planner.count : 0,
     light = S.lightLeft(),
     n = log.op.units.filter((u) => !u.out && !grounded(u, log.op.setup.wind)).length,
     flood = log.op.setup.job === "flood";
@@ -250,16 +299,19 @@ function Forecast(): ReactElement | null {
         {flood
           ? "How long after the first take-off the command post knows a flooded street. From rehearsals with made-up floods that also close roads, and ordinary bad luck."
           : `Share of the streets that the command post knows, with ordinary bad luck.${log.op.setup.job === "road" ? " Main roads count most." : ""}`}
+        {off >= 0.005 &&
+          ` Not counted: ${Math.round(100 * off)} of every 100 squares, beside power lines and towers or on ground too steep to fly. Somebody has to look there from the road.`}
       </p>
     </>
   );
 }
 function PlanTab(): ReactElement {
-  const { planner, log, draw } = use(),
+  const { planner, log, draw, practice } = use(),
     o = log.op,
     u = o.units,
     st = o.setup,
     locked = S.begun(),
+    fixed = S.settled(),
     a = planner?.area,
     blocked = planner ? planner.why.reduce((n, w) => n + (w === 1 ? 1 : 0), 0) : 0,
     [warnUp, setWarnUp] = useState(false);
@@ -269,10 +321,17 @@ function PlanTab(): ReactElement {
     ready = !ground || !!st.box;
   return (
     <>
+      {forgets() && (
+        <p className="warn">
+          Put this page on the home screen: tap Share, then Add to Home Screen, and open it from there. Safari throws a
+          page away that nobody opened for a week, and then it does not start without a signal.
+        </p>
+      )}
       <h2>Where</h2>
       {locked ? (
         <p>
-          {a?.towns}. The area and the job stay fixed while flights are running.{" "}
+          {a?.towns}. The area and the job stay fixed while flights are running, and every street is flown once. For a
+          second look, tomorrow for example, start a new operation. The drones and the settings stay.{" "}
           <button className="link" onClick={() => S.set({ tab: "report" })}>
             Finish this operation
           </button>
@@ -324,9 +383,9 @@ function PlanTab(): ReactElement {
           </select>
           <button
             className="x"
-            aria-label={`Remove drone ${i + 1}`}
-            disabled={u.length < 2 || locked}
-            onClick={() => S.dropUnit(i)}
+            aria-label={fixed ? `Drone ${i + 1} is out of action` : `Remove drone ${i + 1}`}
+            disabled={!!practice || x.out || S.current(i)?.state === 5 || (!fixed && u.length < 2)}
+            onClick={() => S.retire(i)}
           >
             ×
           </button>
@@ -382,6 +441,12 @@ function PlanTab(): ReactElement {
           Add a drone
         </button>
       )}
+      {u.some((x) => model(x.model).app === "fly") && (
+        <p className="small">
+          A drone on DJI Fly gets its flights over a USB-C cable. Try that before the storm. The steps are on the Fly
+          tab.
+        </p>
+      )}
       <p className="small">
         Minutes start at 60% of what the battery gives at this speed. The rest is for old batteries, wind and the way
         home. A charger fills one battery after the other.
@@ -401,7 +466,7 @@ function PlanTab(): ReactElement {
       <p className="small">
         {st.range <= 500
           ? "The pilot keeps the drone in sight. Over homes CAAP still wants a special flight permit."
-          : "CAAP wants a special flight permit past what the pilot can see, and over homes at any distance."}
+          : "CAAP wants a special flight permit past what the pilot can see, and over homes at any distance. Lupad plans no route behind a hill, where the remote loses the drone."}
       </p>
       <div className="row">
         <Num label="Wind at the ground, m/s" min={0} max={15} value={st.wind} on={(v) => S.change({ wind: v })} />
@@ -417,7 +482,8 @@ function PlanTab(): ReactElement {
         </label>
       </div>
       <p className="small">
-        Up where the drones fly that makes about {aloft(st.wind)} m/s.{" "}
+        {st.wind} m/s is {Math.round(st.wind * 3.6)} km/h. Up where the drones fly that makes about {aloft(st.wind)}{" "}
+        m/s. Gusts? Enter two thirds of the strongest if that is more.{" "}
         {wet.length === u.length
           ? "All of these may fly in light rain."
           : wet.length
@@ -463,7 +529,7 @@ function PlanTab(): ReactElement {
       {warnUp && !st.clear && (
         <p className="warn">
           Rescue helicopters use this airspace after a disaster. Tick only with a clearance from CAAP and the tower for
-          today.{" "}
+          today. A DJI drone with software from before November 2025 may still refuse to start near an airport.{" "}
           <button
             className="link"
             onClick={() => {
@@ -479,6 +545,14 @@ function PlanTab(): ReactElement {
         <p className="small">
           {blocked.toLocaleString("en")} of {planner!.count.toLocaleString("en")} squares sit inside the airport circle
           and stay off the plan.
+        </p>
+      )}
+      {st.bad && (
+        <p className="small">
+          {st.bad.length} take-off spot{st.bad.length > 1 ? "s" : ""} marked as of no use.{" "}
+          <button className="link" onClick={() => S.change({ bad: undefined })}>
+            Use {st.bad.length > 1 ? "them" : "it"} again
+          </button>
         </p>
       )}
       <label className="chk">
@@ -510,19 +584,19 @@ function PlanTab(): ReactElement {
 /* ================= Fly ================= */
 const HOW: Record<Kind, (f: Flight) => ReactNode[]> = {
   pilot2: (f) => [
-    "Copy the file to a microSD card and put it in the controller.",
+    "Copy the file to a microSD card, with a card reader on this phone or a laptop, and put the card in the controller.",
     "In DJI Pilot 2 open Flight Route, tap Import Route (KMZ/KML), pick the file from the card and open it.",
     `Set the return height to ${Math.ceil(Math.max(20, f.home))} m in the app, and the height limit to ${limit(f)} m or more. Do not trust the file for that.`,
     f.film
-      ? "Set the camera to video, 1080p, no zoom, straight down. The route starts the recording. Check that the red light is on."
+      ? "Set the camera to video, 1080p, H.264, no zoom, straight down. The route starts the recording. Check that the red light is on."
       : "Set the camera to photo, 4:3, no zoom.",
     `Compare the route on the controller with the map here: first height, ${f.film ? "shape" : "photo count"}, length. Then start.`,
   ],
   fly: (f) => [
-    "In DJI Fly make a practice waypoint mission with two points and save it.",
-    "On the controller open Android/data/dji.go.v5/files/waypoint and copy the newest .kmz to this phone. On an iPhone it is under DJI Fly/wayline_mission.",
-    "Give that file to Lupad below. The new file gets the same name. Put it back in the same folder.",
-    `Set the return height to ${Math.ceil(Math.max(20, f.home))} m, the height limit to ${limit(f)} m or more, and the camera to ${f.film ? "video, 1080p" : "photo, 4:3, 12 MP"}, 1x zoom.`,
+    "DJI Fly cannot import a file. So make a practice waypoint mission with two points there and save it. Lupad's file takes its place.",
+    "Get the .kmz of that mission. If the controller has its own screen, join it to this phone or a laptop with a USB-C cable and open its storage: Android, data, dji.go.v5, files, waypoint, the newest folder. If an iPhone is the screen, look in its Files app under DJI Fly, wayline_mission. If an Android phone is the screen, join it to a laptop, because newer ones hide that folder.",
+    "Give that .kmz to Lupad below and save the flight file. It gets the same name. Put it in the same folder in place of the old one. If the phone does not overwrite it, delete the old one first.",
+    `Set the return height to ${Math.ceil(Math.max(20, f.home))} m, the height limit to ${limit(f)} m or more, and the camera to ${f.film ? "video, 1080p, H.264" : "photo, 4:3, 12 MP"}, 1x zoom.`,
     `Open the mission in DJI Fly again and check it. Do not save it there, because DJI Fly bends the straight legs. ${f.film ? "Press record, then start." : "Then start."} Leave the zoom and tilt wheels alone in the air.`,
   ],
   litchi: (f) => [
@@ -632,12 +706,19 @@ function Landed({ g, n, done }: { g: Leg; n: number; done: () => void }): ReactE
   const film = S.get().log.op.setup.camera !== "photo",
     { log } = use(),
     [got, setGot] = useState(n),
+    [mute, setMute] = useState(false),
     open = g.cells.slice(0, got).filter((c) => (log.squares.get(c)?.t ?? -1) < g.start).length,
     wet = g.cells.slice(0, got).length - open,
     end = (dry: boolean): void => {
-      S.landed(g, got, dry);
+      S.landed(g, got, dry, mute && got < n);
       done();
-    };
+    },
+    why = got < n && (
+      <label className="chk">
+        <input type="checkbox" checked={mute} onChange={(e) => setMute(e.target.checked)} />
+        It came home because the signal was gone. Lupad will not send it there from this spot again.
+      </label>
+    );
   if (!film)
     return (
       <div>
@@ -653,6 +734,7 @@ function Landed({ g, n, done }: { g: Leg; n: number; done: () => void }): ReactE
         <p>
           <b>{got}</b> of {n}. The rest goes back on the list.
         </p>
+        {why}
         <div className="row">
           <button className="go" onClick={() => end(false)}>
             Save
@@ -677,6 +759,7 @@ function Landed({ g, n, done }: { g: Leg; n: number; done: () => void }): ReactE
       <p>
         <b>{got}</b> of {n} squares{got < n ? ". The rest goes back on the list" : ""}. You marked {wet} on the way.
       </p>
+      {why}
       <div className="row">
         <button className="go" onClick={() => end(true)}>
           {open ? `The other ${open} looked dry` : "Save"}
@@ -694,11 +777,40 @@ function Landed({ g, n, done }: { g: Leg; n: number; done: () => void }): ReactE
   );
 }
 /** For the second person of the crew: one tap when there is water under the drone. */
+/** Keeps the screen on while somebody watches a drone. False when the phone does not allow it. */
+function useAwake(): boolean {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined,
+      over = false;
+    const ask = async (): Promise<void> => {
+      if (document.visibilityState !== "visible") return; // the phone lets go by itself when the page is hidden
+      try {
+        lock = await navigator.wakeLock.request("screen");
+        if (over) void lock.release();
+      } catch {
+        if (!over) setOn(false);
+      }
+    };
+    void ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      over = true;
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release();
+    };
+  }, []);
+  return on;
+}
 function Live({ g }: { g: Leg }): ReactElement | null {
   const { log } = use(),
-    job = S.job();
+    job = S.job(),
+    awake = useAwake();
   useTick(500);
-  const u = S.under(g);
+  const u = S.under(g),
+    dark = !awake && (
+      <p className="small">Lupad cannot keep this screen on. Set the phone itself to stay on for the whole flight.</p>
+    );
   if (!u) return null;
   const n = S.nameOf(u.cell),
     v = log.squares.get(u.cell),
@@ -711,6 +823,7 @@ function Live({ g }: { g: Leg }): ReactElement | null {
     return (
       <div className="live">
         <p className="small">On its way. The first street comes up in {Math.ceil(u.wait)} s.</p>
+        {dark}
       </div>
     );
   return (
@@ -743,6 +856,7 @@ function Live({ g }: { g: Leg }): ReactElement | null {
           Farther on
         </button>
       </div>
+      {dark}
     </div>
   );
 }
@@ -917,9 +1031,11 @@ function Card({ k }: { k: number }): ReactElement {
                 {f.spot.name}
               </a>
               . Stay within 30 m of that pin, because every height counts from it. Climb to {Math.round(f.points[0].up)}
-              {"\u00a0"}m before leaving. Turn back at {backAt(f)}% battery, wherever it is.
+              {"\u00a0"}m before leaving. Stay down while gusts pass {f.model.wind} m/s. Turn back at {backAt(f)}%
+              battery, wherever it is.
             </p>
           )}
+          {mine && !practice && g.state === 1 && <Pin g={g} f={f} />}
           {mine && !practice && g.state === 1 && way > 0 && (
             <div className="row" style={{ alignItems: "center" }}>
               <p style={{ flex: "1 1 200px", margin: 0 }}>
@@ -981,8 +1097,7 @@ function Card({ k }: { k: number }): ReactElement {
                       style={{ display: "block", textAlign: "left" }}
                       onClick={() => S.again(g, e.s)}
                     >
-                      {spotName(planner!.spots[e.s])} (
-                      {e.d < 950 ? `${Math.round(e.d / 10) * 10} m` : `${(e.d / 1000).toFixed(1)} km`}{" "}
+                      {spotName(planner!.spots[e.s])} ({metres(e.d)}{" "}
                       {compass(
                         ((Math.atan2(planner!.spots[e.s][0] - f.spot.x, planner!.spots[e.s][1] - f.spot.y) * 180) /
                           Math.PI +
@@ -994,6 +1109,9 @@ function Card({ k }: { k: number }): ReactElement {
                   ))}
                 <button className="btn quiet wide" onClick={() => S.set({ pick: k })}>
                   Tap my own spot on the map
+                </button>
+                <button className="link" style={{ display: "block", textAlign: "left" }} onClick={() => S.badSpot(g)}>
+                  Nobody can take off here. Tell every crew
                 </button>
               </details>
             </>
@@ -1013,7 +1131,45 @@ function Card({ k }: { k: number }): ReactElement {
         </>
       )}
       {!planner && <p>Loading the map</p>}
+      {!practice && u.out && (
+        <button className="link" onClick={() => S.editUnit(k, { out: false })}>
+          It is back, use it again
+        </button>
+      )}
+      {!practice && mine && !u.out && !asking && g?.state !== 5 && (
+        <button className="link" onClick={() => S.retire(k)}>
+          This drone is out for today
+        </button>
+      )}
     </section>
+  );
+}
+/** How far the crew stands from the place that every height of its flight counts from. */
+function Pin({ g, f }: { g: Leg; f: Flight }): ReactElement {
+  const { seek } = use(),
+    h = S.hereAt();
+  if (!h)
+    return (
+      <button className="link" disabled={seek} onClick={() => S.locate(true)}>
+        {seek ? "Looking for this phone. That takes up to half a minute" : "How far am I from the pin?"}
+      </button>
+    );
+  const d = Math.hypot(h.x - f.spot.x, h.y - f.spot.y),
+    far = d - h.off > 30;
+  if (!far)
+    return (
+      <p>
+        This phone is {d < 10 ? "on" : `${metres(d)} from`} the pin, give or take {Math.ceil(h.off)} m.
+      </p>
+    );
+  return (
+    <p className={d < 500 ? "warn" : undefined}>
+      This phone is {metres(d)} from the pin. A drone that leaves from other ground flies too high or too low on the
+      whole route.{" "}
+      <button className="link" onClick={() => S.ownSpot(h.x, h.y, g.unit)}>
+        Plan it from where I stand
+      </button>
+    </p>
   );
 }
 function FlyTab(): ReactElement {
@@ -1091,17 +1247,26 @@ async function openFilm(key: number, list: File[]): Promise<void> {
     const url = URL.createObjectURL(x),
       secs = await new Promise<number>((done) => {
         const v = document.createElement("video"),
-          end = (): void => {
+          end = (s: number): void => {
             clearTimeout(late);
-            done(Number.isFinite(v.duration) ? v.duration : 0);
+            done(s);
           },
-          late = setTimeout(end, 8000);
+          late = setTimeout(end, 8000, 0);
         v.preload = "metadata";
         v.muted = true;
-        v.onloadedmetadata = end;
-        v.onerror = end;
+        /* a film that this browser cannot show has no picture size, or no metadata at all */
+        v.onloadedmetadata = () => end(!v.videoWidth ? -1 : Number.isFinite(v.duration) ? v.duration : 0);
+        v.onerror = () => end(-1);
         v.src = url;
       });
+    if (secs < 0) {
+      [url, ...files.map((f) => f.url)].forEach((u) => URL.revokeObjectURL(u));
+      S.say(
+        `This phone cannot play ${x.name}. DJI cameras can record H.265, which not every phone and laptop knows. Watch it on the controller or another device, and set the camera to H.264 for the next flight.`,
+        20000,
+      );
+      return;
+    }
     const t = subs.find((q) => base(q.name) === base(x.name));
     if (t) track.push(...readSrt(await t.text(), from));
     files.push({ name: x.name, url, secs });
@@ -1130,7 +1295,9 @@ function OpenFilm({ k }: { k: number }): ReactElement {
         />
       </label>
       <p className="small">
-        Long films come in several files. Pick them all, with the .SRT files of the same name if the drone made them.
+        It is on the drone's memory card. Put that card into a card reader on this phone, and a second one into the
+        drone. Long films come in several files. Pick them all, with the .SRT files of the same name if the drone made
+        them.
       </p>
     </>
   );
@@ -1575,7 +1742,8 @@ function QR({ parts }: { parts: string[] }): ReactElement {
     </>
   );
 }
-async function readQR(f: File): Promise<void> {
+/** live: photographed this moment, from the other phone's screen. */
+async function readQR(f: File, live = false): Promise<void> {
   try {
     const b = await createImageBitmap(f);
     for (const size of [1400, 900, 2200]) {
@@ -1587,7 +1755,7 @@ async function readQR(f: File): Promise<void> {
       g.drawImage(b, 0, 0, c.width, c.height);
       const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
       if (r?.data) {
-        await S.take(r.data);
+        await S.take(r.data, live);
         return;
       }
     }
@@ -1725,10 +1893,7 @@ function ShareTab(): ReactElement {
           </button>
         )}
         {has}
-        <button
-          className="btn quiet"
-          onClick={() => void store(`Lupad_${log.op.id}_${at(t).replace(/\W+/g, "")}.txt`, S.wholeLog())}
-        >
+        <button className="btn quiet" onClick={() => void storeLog()}>
           Save as a file
         </button>
       </div>
@@ -1742,7 +1907,7 @@ function ShareTab(): ReactElement {
             capture="environment"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void readQR(f);
+              if (f) void readQR(f, true);
               e.target.value = "";
             }}
           />
@@ -1834,7 +1999,11 @@ function ReportTab(): ReactElement {
           </div>
           <p className="small">
             {pct}% of {km(s.all)} km of street judged. {lv.map((x, k) => `${x.name} ${km(s.by[k])} km`).join(", ")}.
-            {s.shut > 500 ? ` ${km(s.shut)} km cannot be flown today, nearly all of it inside the airport circle.` : ""}
+            {s.circle > 50 ? ` ${km(s.circle)} km lie inside the airport circle, where Lupad plans nothing.` : ""}
+            {s.shut > 50
+              ? ` ${km(s.shut)} km lie beside power lines and towers or on ground too steep to fly. Somebody has to look there from the road.`
+              : ""}
+            {s.seen > 0 && pct < 100 ? " The .csv below names every street that nobody has seen yet." : ""}
           </p>
         </>
       ) : (
@@ -1968,7 +2137,7 @@ function ReportTab(): ReactElement {
         <p className="warn">This clears the flights and marks on this phone. Save them as a file under Share first.</p>
       )}
       <p className="small" style={{ marginTop: 18 }}>
-        Lupad 0.3. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water. Street
+        Lupad 0.4. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water. Street
         and building data can be old. The pilot decides.
       </p>
     </>
@@ -2013,6 +2182,7 @@ function MapBox(): ReactElement {
       draw: s.draw,
       pick: s.pick !== null || s.block !== null,
       around: s.around,
+      here: S.hereAt(),
     });
   };
   useEffect(() => {
@@ -2138,6 +2308,17 @@ function MapBox(): ReactElement {
     shown.current = town;
     if (st.tab === "plan") whole(true);
   }, [town]);
+  /* the first word of where this phone is: show that place */
+  const me = S.hereAt(),
+    found = useRef(false);
+  useEffect(() => {
+    if (!me) found.current = false;
+    else if (!found.current) {
+      found.current = true;
+      if (onMap(me.x, me.y)) m.current?.fit([me.x - 350, me.y - 350, me.x + 350, me.y + 350], 16, true);
+      else S.say("This phone is outside the map of this area.");
+    }
+  }, [!me]);
   const wide = typeof matchMedia !== "undefined" && matchMedia("(min-width:900px)").matches,
     has = useMemo(() => new Set([...st.log.squares.values(), ...st.log.streets.values()].map((x) => x.v)), [st.v]);
   useEffect(() => {
@@ -2191,6 +2372,16 @@ function MapBox(): ReactElement {
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5" />
+            </svg>
+          </button>
+          <button
+            aria-label={st.here || st.seek ? "Hide where I am" : "Where am I"}
+            aria-pressed={!!st.here || st.seek}
+            onClick={() => S.locate(!st.here && !st.seek)}
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <circle cx="10" cy="10" r="5.6" />
+              <path d="M10 1v4M10 15v4M1 10h4M15 10h4" />
             </svg>
           </button>
           <button className="grow" aria-label={big ? "Smaller map" : "Bigger map"} onClick={() => setBig(!big)}>
@@ -2260,6 +2451,23 @@ function Practice(): ReactElement {
     </div>
   );
 }
+/** The work is gone when this page closes. Not there while everything is in a file. */
+function Loose(): ReactElement | null {
+  const { loose, practice } = use();
+  if (!loose || practice) return null;
+  return (
+    <p className="loose" role="alert">
+      {loose === "tab"
+        ? "Another tab of this phone has another operation open. This one is lost when its page closes."
+        : "This browser forgets your work when the page closes."}{" "}
+      {S.begun() ? (
+        <button onClick={() => void storeLog()}>Save it as a file</button>
+      ) : (
+        "Save a file after every flight. The Share tab opens it again."
+      )}
+    </p>
+  );
+}
 export function App(): ReactElement {
   const st = use(),
     n = st.planner ? S.queue().length : 0,
@@ -2276,27 +2484,39 @@ export function App(): ReactElement {
   }, [st.tab]);
   return (
     <div className="app">
-      <header className="top">
-        <b>Lupad</b>
-        <span>
-          {st.practice
-            ? "Practice run. The water is made up."
-            : `${S.job().name}, ${st.planner?.area.name ?? ""}${S.begun() ? `. Operation ${st.log.op.id.toUpperCase()}` : ""}`}
-        </span>
-      </header>
-      <MapBox />
-      <main className="panel" ref={panel}>
-        {st.tab === "plan" ? (
-          <PlanTab />
-        ) : st.tab === "fly" ? (
-          <FlyTab />
-        ) : st.tab === "mark" ? (
-          <MarkTab />
-        ) : st.tab === "share" ? (
-          <ShareTab />
-        ) : (
-          <ReportTab />
+      <header>
+        <div className="top">
+          <b>Lupad</b>
+          <span>
+            {st.practice
+              ? "Practice run. The water is made up."
+              : `${S.job().name}, ${st.planner?.area.name ?? ""}${S.begun() ? `. Operation ${st.log.op.id.toUpperCase()}` : ""}`}
+          </span>
+        </div>
+        <Loose />
+        {st.clock && (
+          <p className="loose" role="alert">
+            {st.clock} <button onClick={() => S.set({ clock: "" })}>Both are right now</button>
+          </p>
         )}
+      </header>
+      <Safe what="The map">
+        <MapBox />
+      </Safe>
+      <main className="panel" ref={panel}>
+        <Safe key={st.tab} what="This tab">
+          {st.tab === "plan" ? (
+            <PlanTab />
+          ) : st.tab === "fly" ? (
+            <FlyTab />
+          ) : st.tab === "mark" ? (
+            <MarkTab />
+          ) : st.tab === "share" ? (
+            <ShareTab />
+          ) : (
+            <ReportTab />
+          )}
+        </Safe>
       </main>
       <nav className="tabs" role="tablist">
         {tabs.map(([id, t, c]) => (

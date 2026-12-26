@@ -54,8 +54,8 @@ def arr(name, t, shape):
 
 G_ = "SIZE CLEAR MAXAGL WX WY AIRPORT AX AY AR TURN BLOCK DRIVE PACK REVIEW MOVES STEEP FRESH QUIET LATEST".split()
 D_ = "SPEED UP DOWN USE RANGE AGL STOP BATT SWAP CHARGE SPOT START CAP FULL AIR FILM HUBS WIND RAIN".split()
-M_ = "SEED HOURS MODE SYNC LOSE WINDERR TIRED SLOW BLUR LATE LIVE FILM CALL OUT LEARN FIND DRAIN FROM SKY".split()
-O_ = "FLIGHTS SQUARES TWICE CUT MINLEFT LOW FLAT LOST DONE AIR KM BADAIR BADLOW BADHIGH BADTOWER MOVED NEAR FLATNEAR BADHOME BADSKY".split()
+M_ = "SEED HOURS MODE SYNC LOSE WINDERR TIRED SLOW BLUR LATE LIVE FILM CALL OUT LEARN FIND DRAIN FROM SKY EARLY".split()
+O_ = "FLIGHTS SQUARES TWICE CUT MINLEFT LOW FLAT LOST DONE AIR KM BADAIR BADLOW BADHIGH BADTOWER MOVED NEAR FLATNEAR BADHOME BADSKY BADLINK NOLINK".split()
 G, D, M, OUT = (
     arr("G", C.c_double, (len(G_),)),
     arr("D", C.c_double, (MAXD, len(D_))),
@@ -112,6 +112,7 @@ RC, RK, RO, PQ, RQ, SR, WR, WP, SHUT = (
     arr("SHUT", C.c_ubyte, (MAXP,)),
 )
 SKY, IDLE = arr("SKY", C.c_float, (SKYH, 4)), arr("IDLE", C.c_double, (3,))
+FINE = arr("FINE", C.c_ushort, (350, 300))
 num = lambda n, t=C.c_int: t.in_dll(L, n)
 FLOOD = [
     [0.3, 0.3, 0.3, 0.3, 0.045],
@@ -138,7 +139,8 @@ def load(name, keep=None):
 
     ax, ay, bx, by, nm = (take("<u2", n) for _ in range(5))
     mid, hi, lo = (take("<u2", GW * GH).reshape(GH, GW) for _ in range(3))
-    fine = np.cumsum(take("<i2", 300 * 350).reshape(350, 300), 1, dtype="i4") / 2
+    FINE[:] = np.cumsum(take("<i2", 300 * 350).reshape(350, 300), 1, dtype="i4")
+    fine = FINE / 2
     f, bg = take("u1", n), take("u1", n)
     h.update(name_of=nm, bg=bg, fine=fine)
     RC[:n] = np.c_[ax, ay, bx, by] / 4
@@ -157,6 +159,7 @@ def load(name, keep=None):
     LO[:] = lo
     h["mine"] = np.flatnonzero(k)
     h["level"] = f & 3
+    num("LINK").value = 1
     ob, sp, wr = (
         h["obstacles"],
         h["spots"],
@@ -268,7 +271,7 @@ def drone(
 def mission(**kw):
     M[:] = [
         kw.get(k.lower(), d)
-        for k, d in zip(M_, (1, 3, 0, 0.7, 0.02, 1.5, 0.06, 0.05, 0.02, 0, 0, 0, 0, 30, 0, 0, 0.012, 0, 0))
+        for k, d in zip(M_, (1, 3, 0, 0.7, 0.02, 1.5, 0.06, 0.05, 0.02, 0, 0, 0, 0, 30, 0, 0, 0.012, 0, 0, 0))
     ]
     L.simulate()
     return KNOWN.copy(), dict(zip(O_, OUT.tolist()))

@@ -14,6 +14,12 @@ declare global {
 
 let host: Downloads | null | undefined;
 export const hosted = (): boolean => typeof window !== "undefined" && !!window.claude?.use;
+/** Safari on an iPhone, on an ordinary website, not on the home screen. It throws away what a page stored once seven days of use have passed without a visit. */
+export const forgets = (): boolean =>
+  typeof navigator !== "undefined" &&
+  (navigator as { standalone?: boolean }).standalone === false &&
+  location.protocol.startsWith("http") &&
+  !hosted();
 if (hosted())
   void window.claude!.use!("downloads").then(
     (d) => {

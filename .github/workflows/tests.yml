@@ -32,6 +32,43 @@ jobs:
       - run: python3 lupad/test/core_test.py 200
       - run: python3 replay.py talisay tino 10 mix=0
         working-directory: lupad/sim/century
+  browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lupad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lupad/package-lock.json
+      - run: npm ci && npm run build
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 test/more.py /tmp/more
+      - run: python3 test/roads.py /tmp/roads
+      - run: python3 test/crews.py /tmp/crews
+      - run: python3 test/keep.py /tmp/keep
+      - run: python3 test/install.py
+      - run: python3 test/field.py /tmp/field
+  old-phones:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lupad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lupad/package-lock.json
+      - run: npm ci && npm run build
+      - run: sudo apt-get update && sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11
+      - run: node test/old_chrome.mjs 80 106
+      - run: python3 test/webkit.py
   first-simulation:
     runs-on: ubuntu-latest
     defaults:

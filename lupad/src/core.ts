@@ -3,6 +3,7 @@ export const GW = 120,
   GH = 140,
   MAXW = 2600,
   MAXS = 480,
+  MAXNOT = 1000,
   BINS = 97,
   SKYH = 72;
 export const G = {
@@ -67,6 +68,7 @@ export const M = {
   drain: 16,
   from: 17,
   sky: 18,
+  early: 19,
 } as const;
 const DROW = 19;
 const NAMES = [
@@ -140,6 +142,11 @@ const NAMES = [
   "SKY",
   "IDLE",
   "WAY",
+  "FINE",
+  "LINK",
+  "NOTS",
+  "NOTQ",
+  "nnot",
 ] as const;
 type Name = (typeof NAMES)[number];
 
@@ -170,8 +177,10 @@ interface Exports {
 export class Core {
   readonly x: Exports;
   private p = {} as Record<Name, number>;
-  constructor(module: WebAssembly.Module) {
-    this.x = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
+  /** On the screen's own thread it takes an instance: Chrome up to 114 refuses to make one there in one go. */
+  constructor(wasm: WebAssembly.Module | WebAssembly.Instance) {
+    const made = wasm instanceof WebAssembly.Instance ? wasm : new WebAssembly.Instance(wasm, {});
+    this.x = made.exports as unknown as Exports;
     NAMES.forEach((n, i) => {
       this.p[n] = this.x.at(i);
     });

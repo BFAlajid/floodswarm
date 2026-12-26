@@ -1,6 +1,6 @@
 /** From an operation (area, job, drones, what is known so far) to the next flight of one drone. */
 import { type Area, type Spot, groundAt, loadCore, lonLat, spotName } from "./area.ts";
-import { BINS, Core, MAXS, MAXW } from "./core.ts";
+import { BINS, Core, MAXNOT, MAXS, MAXW } from "./core.ts";
 import { type Camera, FIELD, PLAN, aloft, calm, footprint, halts, model } from "./drones.ts";
 import { type Flight, type Place, clockOfPath, highest, toPoints } from "./flight.ts";
 import { jobOf } from "./jobs.ts";
@@ -26,6 +26,8 @@ export interface Setup {
   first: number[];
   /** take-off spots that crews added themselves, metres on the map. Every phone has its own six places in the list, see OWN in log.ts */
   own?: ([number, number] | null)[];
+  /** take-off spots that somebody found to be of no use, by number. No plan sends a crew there */
+  bad?: number[];
   /** drawn area for ground jobs: west, south, east, north in metres */
   box?: [number, number, number, number];
 }
@@ -93,9 +95,12 @@ export class Planner {
   private list = new Int32Array(0);
   /** the square of every street piece, -1 for none */ of = new Int32Array(0);
   private bins = new Map<number, number[]>();
+  private bad = new Set<number>();
+  /** where crews lost the signal: from this take-off spot, over this square. No flight goes there from that spot again */
+  mute: [spot: number, square: number][] = [];
 
-  constructor(module: WebAssembly.Module, area: Area) {
-    this.core = new Core(module);
+  constructor(wasm: WebAssembly.Module | WebAssembly.Instance, area: Area) {
+    this.core = new Core(wasm);
     this.area = area;
     loadCore(this.core, area);
   }
@@ -139,9 +144,8 @@ export class Planner {
     c.f32("SP", this.spots.length * 2).set(this.spots.flatMap((s) => [s[0], s[1]]));
     c.f32("SG", this.spots.length).set(this.spots.map((s) => s[6]));
     c.setInt("ns", this.spots.length);
-    c.u8("STOP", this.spots.length).set(
-      this.spots.map((s, i) => (s[2] && (setup.range > 600 || i >= a.spots.length || s[7]) ? 1 : 0)),
-    ); /* in sight only: send crews to the fewest stops that see every street */
+    this.bad = new Set(setup.bad);
+    c.u8("STOP", this.spots.length).set(this.spots.map((s, i) => (s[2] && !this.bad.has(i) ? 1 : 0)));
     c.f32("WT", 20).set(job.weights.flat());
     const only = new Set(setup.only),
       first = new Set(setup.first),
@@ -308,7 +312,7 @@ export class Planner {
     return this.core.f32("QY", this.count)[q];
   }
   spotOk(s: number): boolean {
-    return !!this.spots[s]?.[2] && this.core.u8("spotOk", this.spots.length)[s] === 1;
+    return !!this.spots[s]?.[2] && !this.bad.has(s) && this.core.u8("spotOk", this.spots.length)[s] === 1;
   }
   private nearBarangay(x: number, y: number): [string, string] {
     const a = this.area;
@@ -387,12 +391,17 @@ export class Planner {
       c.u8("SEEN", this.count).set(seen);
       c.x.learn();
     } /* water lies next to water */
+    const mute = this.mute.slice(-MAXNOT);
+    c.i32("NOTS", mute.length).set(mute.map((x) => x[0]));
+    c.i32("NOTQ", mute.length).set(mute.map((x) => x[1]));
+    c.setInt("nnot", mute.length);
     const secs = c.x.plan_next(
       k,
       on && !stay ? -1 : from,
       c.x.away_for(quiet, this.units.filter((v) => !v.out && !grounded(v, this.setup.wind)).length),
       0,
     );
+    c.setInt("nnot", 0);
     if (learn) {
       c.u8("SEEN", this.count).fill(0);
       this.value.set(c.f32("QB", this.count));

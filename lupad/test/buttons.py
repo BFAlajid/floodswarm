@@ -148,11 +148,18 @@ with sync_playwright() as pw:
     card(0).get_by_text("It took off").click()
     ahead(400)
     sq = lambda: int(re.search(r"square (\d+) of", p.inner_text(".live"))[1])
-    i0 = sq()
+    sec = lambda: op("l.legs.find((x) => x.leg.unit === 0).clock")
+    p.wait_for_timeout(1100)  # the map looks at the clock every second
+    i0, s0 = sq(), sec()
     [p.click("text=Not there yet") for _ in range(6)]
-    p.wait_for_timeout(700)
-    i1 = sq()
-    ok("not there yet: the phone goes back", 1 <= i0 - i1 <= 5, f"{i0} then {i1}")
+    p.wait_for_timeout(1100)
+    i1, s1 = sq(), sec()
+    # a straight stretch without streets can last longer than that, so the seconds count and not the squares
+    ok(
+        "not there yet: the phone goes back half a minute",
+        22 <= s0 - s1 <= 31 and i1 <= i0,
+        f"{s0 - s1:.0f} s, square {i0} then {i1}",
+    )
     card(1).get_by_text("It took off").click()
     p.wait_for_timeout(200)
     card(1).get_by_text("Drone lost").click()

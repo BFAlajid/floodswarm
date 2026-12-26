@@ -14,6 +14,7 @@ The maps mix several sources, and the strictest licence wins: whoever passes the
 | | Flood hazard levels: Project NOAH, University of the Philippines | ODbL 1.0 |
 | | Heights: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved | [Copernicus DEM licence](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
 | | Barangay outlines: PSA and NAMRIA, by way of OCHA's Humanitarian Data Exchange | CC BY-IGO |
+| `lupad/data/ground/` | Heights only: Copernicus GLO-30, credit as above | Copernicus DEM licence |
 | `lupad/sim/century/floods/` | One yes or no for every OpenStreetMap street piece, from the flood map of typhoon Tino by the Earth Observatory of Singapore Remote Sensing Lab (EOS-RS), or from calculated floods | ODbL 1.0 as a whole. The EOS-RS map is CC BY |
 | | Wind, rain and daylight: ERA5, Copernicus Climate Change Service, by way of [Open-Meteo](https://open-meteo.com) | CC BY 4.0 |
 | `lupad/sim/century/storms.csv`, `rain/` | Tracks: NOAA IBTrACS. Station rain: NOAA GHCN-Daily. Record rain at Mactan: PAGASA. Hourly rain: ERA5 | Public domain, facts with credit, CC BY 4.0 |

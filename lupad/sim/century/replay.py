@@ -1,9 +1,9 @@
 """Replay one flood over one town: how soon does the command post know the flooded streets?
 python3 replay.py <town> <flood> [runs] [name=value ...]        python3 replay.py talisay tino 40 mix=0 drones=4 range=2000
-Towns: talisay minglanilla naga compostela consolacion liloan mandaue cebu. Floods: tino (the satellite map), or a name in floods/.
+Towns: talisay minglanilla naga compostela consolacion liloan mandaue cebu. Floods: tino (the satellite map), morning (the same, but nobody flies before 7 a.m. of the next day), wrong (twenty versions with a third of its patches somewhere else), or a name in floods/.
 Settings: see core/century.c. mix=0 four Matrice 30T, 1 four Mini 4 Pro, 2 half and half. wind=6: that wind all day, and no night."""
 
-import gzip, hashlib, subprocess, sys, os
+import gzip, hashlib, struct, subprocess, sys, os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -25,11 +25,59 @@ TOWNS = {
 }
 
 
+def morning(b):
+    """The flood of Tino with the first take-off at 7 a.m. of the next day: the hours before it are cut off the weather. Its light ends at 5 p.m."""
+    n, m, hours = struct.unpack("<iii", b[:12])
+    i, _, to, _ = struct.unpack("<ifff", b[12:28])
+    sky = np.frombuffer(b, "<f4", 4 * hours, 28).reshape(hours, 4)
+    cut = 14 + int(np.argmin(sky[:, 2] > 0))  # three hours of light before the first night: it began at 2 p.m.
+    sky = sky[cut:]
+    wind = float(np.hypot(sky[:4, 0], sky[:4, 1]).mean() / 1.4)
+    assert n == 1 and sky[0, 2] > 0
+    return (
+        struct.pack("<iii", 1, m, len(sky))
+        + struct.pack("<ifff", i, wind, to, 10.3)
+        + sky.tobytes()
+        + b[28 + 16 * hours :]
+    )
+
+
+def wrong(b, town, versions=20, share=1 / 3, block=300):
+    """The flood of Tino twenty times over, each time with a third of the town's flooded blocks of 300 m dry, and as much water in blocks that the map shows dry."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from core import RC, load
+
+    _, m, hours = struct.unpack("<iii", b[:12])
+    cut = 28 + 16 * hours
+    wet = np.frombuffer(b, "u1", -m, cut)
+    h = load(TOWNS[town][0])
+    k = h["pieces"]
+    mid = np.c_[(RC[:k, 0] + RC[:k, 2]) / 2, (RC[:k, 1] + RC[:k, 3]) / 2]
+    mine = np.array([x[1] == TOWNS[town][1] for x in h["barangays"]])[h["bg"]]
+    at = (mid // block).astype(int) @ [1000, 1]
+    of = {c: np.flatnonzero((at == c) & mine) for c in np.unique(at[mine])}
+    full = [c for c, p in of.items() if wet[p].any()]
+    dry = [c for c, p in of.items() if not wet[p].any()]
+    dice = np.random.default_rng(1)
+    out = []
+    for v in range(versions):
+        w = wet.copy()
+        gone = dice.choice(full, round(share * len(full)), replace=False)
+        for a, c in zip(gone, dice.choice(dry, len(gone), replace=False)):
+            w[of[a]] = 0
+            p = of[c]
+            far = ((mid[p] - mid[dice.choice(p)]) ** 2).sum(1)
+            w[p[np.argsort(far)[: wet[of[a]].sum()]]] = 1
+        out.append(struct.pack("<i", v + 1) + b[16:cut] + w.tobytes())
+    return struct.pack("<iii", versions, m, hours) + b"".join(out)
+
+
 def ready(town, flood):
     """The town from its area pack, and the flood from floods/, as plain files for the program."""
     WORK.mkdir(parents=True, exist_ok=True)
     a, f = WORK / f"{town}.raw", WORK / f"{town}_{flood}.bin"
-    pack, src = ROOT / f"data/areas/{TOWNS[town][0]}.bin", HERE / f"floods/{town}_{flood}.bin.gz"
+    made = {"morning": morning, "wrong": lambda b: wrong(b, town)}.get(flood)
+    pack, src = ROOT / f"data/areas/{TOWNS[town][0]}.bin", HERE / f"floods/{town}_{'tino' if made else flood}.bin.gz"
     if not a.exists() or a.stat().st_mtime < pack.stat().st_mtime:
         subprocess.check_call(
             [
@@ -39,7 +87,8 @@ def ready(town, flood):
             ]
         )
     if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
-        f.write_bytes(gzip.decompress(src.read_bytes()))
+        b = gzip.decompress(src.read_bytes())
+        f.write_bytes(made(b) if made else b)
     return a, f
 
 
@@ -62,7 +111,7 @@ def run(town, flood, runs=40, first=1, exe=EXE, **opts):
     out = {}
     for l in key.read_text().splitlines():
         v = l.split(",")
-        n = 7 + 3 * (H + 1)
+        n = 8 + 3 * (H + 1)
         out[int(v[0])] = dict(
             n=int(v[1]),
             near=float(v[2]),
@@ -70,7 +119,8 @@ def run(town, flood, runs=40, first=1, exe=EXE, **opts):
             twice=float(v[4]),
             bad=float(v[5]),
             wind=float(v[6]),
-            h=np.array(v[7:n], float).reshape(3, H + 1),
+            quiet=float(v[7]),
+            h=np.array(v[8:n], float).reshape(3, H + 1),
             dusk=float(v[n]),
             whole=np.array(v[n + 1 :], float),
         )
@@ -133,5 +183,5 @@ if __name__ == "__main__":
         f"by the first evening {100 * evening(r):.0f}%"
         if min(v["dusk"] for v in r.values()) >= 0
         else "no night in this replay",
-        f"| ever {100 * ever(r):.1f}% | {np.mean([v['flights'] for v in r.values()]):.0f} flights, {100 * np.mean([v['twice'] for v in r.values()]):.0f}% of the squares twice, {sum(v['bad'] for v in r.values()):.0f} broken safety rules",
+        f"| ever {100 * ever(r):.1f}% | {np.mean([v['flights'] for v in r.values()]):.0f} flights, {np.mean([v['quiet'] for v in r.values()]):.1f} of them home early without a signal, {100 * np.mean([v['twice'] for v in r.values()]):.0f}% of the squares twice, {sum(v['bad'] for v in r.values()):.0f} broken safety rules",
     )

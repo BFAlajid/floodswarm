@@ -24,6 +24,7 @@ export interface Look {
   draw: boolean;
   /** a take-off spot is being tapped */ pick: boolean;
   around: Pack | null;
+  /** where this phone is, and how many metres that can be off */ here: { x: number; y: number; off: number } | null;
 }
 interface Paint {
   out: string;
@@ -646,7 +647,7 @@ export class MapView {
     const taken: number[][] = [[0, this.h - 36, 14 + Math.max(170, 160 + 5000 * k), this.h]],
       small = this.w < 700;
     if (small)
-      taken.push(this.h > 290 ? [this.w - 60, 0, this.w, 204] : [this.w - 110, 0, this.w, 106], [
+      taken.push(this.h > 310 ? [this.w - 60, 0, this.w, 254] : [this.w - 110, 0, this.w, 156], [
         this.w - 100,
         this.h - 52,
         this.w,
@@ -771,6 +772,23 @@ export class MapView {
         }
       }
     });
+    if (l.here) {
+      const x = X(l.here.x),
+        y = Y(l.here.y);
+      g.fillStyle = p.ink;
+      g.globalAlpha = 0.14;
+      g.beginPath();
+      g.arc(x, y, Math.max(10, l.here.off * k), 0, 7);
+      g.fill();
+      g.globalAlpha = 1;
+      g.beginPath();
+      g.arc(x, y, 7, 0, 7);
+      g.fill();
+      g.strokeStyle = p.land;
+      g.lineWidth = 3;
+      g.stroke();
+      text("You", x, y - 14, 13, 800);
+    }
     if (l.sel !== null) {
       const [cx, cy] = cellBox(l.sel);
       g.strokeStyle = p.route;

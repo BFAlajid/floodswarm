@@ -12,7 +12,7 @@ export type Spot = [
   barangay: string,
   town: string,
   ground: number,
-  /** 1 for one of the fewest stops that see every street from 500 m */ stop?: number,
+  /** 1 for one of the fewest stops that see every street from 500 m. Not used since 0.4 */ stop?: number,
 ];
 export type Obstacle = [x: number, y: number, r: number, h: number, kind: number, name: string];
 const FW = 300,
@@ -133,6 +133,8 @@ export function loadCore(c: Core, a: Area): void {
   const wires = a.lines.flatMap((l) => l.slice(1).map((q, i) => [l[i][0], l[i][1], q[0], q[1], l[i][2], q[2]]));
   c.f32("WR", wires.length * 6).set(wires.flat());
   c.setInt("nw", wires.length);
+  c.u16("FINE", FW * FH).set(a.fine);
+  c.setInt("LINK", 1);
   c.set({
     ax: a.airport.x,
     ay: a.airport.y,

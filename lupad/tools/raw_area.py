@@ -5,7 +5,7 @@ from core import *
 
 
 def write(path, area, town=None):
-    """First the job (street pieces, heights, obstacles, take-off spots), then what the cars and the wires need: every street of the area, which of them belong to the job, and the power lines."""
+    """First the job (street pieces, heights, obstacles, take-off spots), then what the cars and the wires need: every street of the area, which of them belong to the job, and the power lines. Last the ground every 40 m for the planner, and every 30 m for the replay."""
     h = load(area, None if town is None else lambda h: np.array([b[1] == town for b in h["barangays"]])[h["bg"]])
     m, n, no, ns, nw = (num(k).value for k in ("np", "nr", "no", "ns", "nw"))
     ap = h["airport"]
@@ -27,6 +27,8 @@ def write(path, area, town=None):
         f.write(RO[:n].tobytes())
         f.write(np.array([nw], "<i4").tobytes())
         f.write(WR[:nw].tobytes())
+        f.write(FINE.tobytes())
+        f.write(gzip.decompress((ROOT / f"data/ground/{area}.bin.gz").read_bytes()))
     return h
 
 

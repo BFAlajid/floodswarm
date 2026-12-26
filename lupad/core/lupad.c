@@ -120,9 +120,17 @@ API int no;
 /* power lines: the two ends of every span, and how high above the sea the wire hangs there */
 API float WR[MAXWR][6];
 API int nw;
-/* STOP: 1 where the planner may send a crew on its own. For short ranges only the fewest stops that see every street,
- * so that no leftovers cost a drive each. Take-off spots, and the exact ground height there: every height in a flight
- * file counts from it */
+/* ground every 40 m, in half metres. LINK: 1 when it is filled in, and then no drone goes where a hill stands between
+ * it and its remote */
+#define FW 300
+#define FH 350
+API u16 FINE[FH][FW];
+API int LINK;
+/* where a crew has lost the signal: from this spot, over this square */
+#define MAXNOT 1000
+API int NOTS[MAXNOT], NOTQ[MAXNOT], nnot;
+/* Take-off spots, and the exact ground height there: every height in a flight file counts from it. STOP: 1 where the
+ * planner may send a crew on its own, 0 for an empty place in the list */
 API float SP[MAXS][2], SG[MAXS];
 API int ns;
 API u8 spot_ok[MAXS], STOP[MAXS];
@@ -597,6 +605,73 @@ static void layer(double agl) {
     }
 }
 
+/* ---------- where the signal reaches ---------- */
+/* Behind a hill a drone loses its remote and comes home. VZ: for each take-off spot the lowest height above the sea at
+ * which a drone over the middle of each 100 m square round about is in sight of a remote in a person's hands, 2 m up.
+ * The line of sight keeps 5 m above the ground of the 40 m map, which includes roofs and woods. It leaves out the first
+ * 60 m, where the pilot can step aside, and the last 60 m. Worked out when a spot is first looked at */
+#define VR 42
+static u16 VZ[MAXS][2 * VR][2 * VR];
+static float vx_[MAXS], vy_[MAXS], vg_[MAXS];
+static u8 vr_[MAXS];
+static double fine(double x, double y) {
+    double u = x / 40 - .5, v = y / 40 - .5;
+    int i = clampi((int)u, 0, FW - 2), j = clampi((int)v, 0, FH - 2);
+    double a = u - i, b = v - j;
+    a = a < 0 ? 0 : a > 1 ? 1 : a;
+    b = b < 0 ? 0 : b > 1 ? 1 : b;
+    return ((FINE[j][i] * (1 - a) + FINE[j][i + 1] * a) * (1 - b) +
+            (FINE[j + 1][i] * (1 - a) + FINE[j + 1][i + 1] * a) * b) /
+           2;
+}
+static void horizon(int s, double range) {
+    int r = clampi((int)(range / 100) + 2, 3, VR - 1);
+    if (!LINK || (vr_[s] >= r && vx_[s] == SP[s][0] && vy_[s] == SP[s][1] && vg_[s] == SG[s])) return;
+    double sx = vx_[s] = SP[s][0], sy = vy_[s] = SP[s][1], eye = (vg_[s] = SG[s]) + 2;
+    int ci = (int)(sx / 100), cj = (int)(sy / 100);
+    vr_[s] = (u8)r;
+    for (int j = -r; j <= r; j++)
+        for (int i = -r; i <= r; i++) {
+            double dx = (ci + i + .5) * 100 - sx, dy = (cj + j + .5) * 100 - sy, l = hyp(dx, dy), up = 0;
+            int n = l > (r + 1) * 100 ? 0 : (int)(l / 40);
+            for (int k = 1; k <= n; k++) {
+                double d = l * k / (n + 1);
+                if (d < 60) continue;
+                if (l - d < 60) break;
+                up = maxd(up, (fine(sx + dx * d / l, sy + dy * d / l) + 5 - eye) / d);
+            }
+            VZ[s][j + VR][i + VR] = (u16)mind(65535, maxd(0, eye + up * l + 1));
+        }
+}
+/* the lowest height in sight of spot s over a place. Beyond 4 km nothing is */
+static double sight(int s, double x, double y) {
+    double u = x / 100 - .5 - (int)(SP[s][0] / 100) + VR, v = y / 100 - .5 - (int)(SP[s][1] / 100) + VR;
+    if (u < 0 || v < 0 || u >= 2 * VR - 1 || v >= 2 * VR - 1) return BIG;
+    int i = (int)u, j = (int)v;
+    double a = u - i, b = v - j;
+    const u16 *z = VZ[s][j], *w = VZ[s][j + 1];
+    return (z[i] * (1 - a) + z[i + 1] * a) * (1 - b) + (w[i] * (1 - a) + w[i + 1] * a) * b;
+}
+static int hidden(int q, int s) { return LINK && QZ[q] < sight(s, QX[q], QY[q]); }
+/* metres of a straight leg that are out of sight in one stretch */
+static double dark(int s, double ax, double ay, double az, double bx_, double by_, double bz) {
+    if (!LINK) return 0;
+    double dx = bx_ - ax, dy = by_ - ay, l = hyp(dx, dy), run = 0, most = 0;
+    int n = (int)(l / 30) + 1;
+    for (int k = 0; k <= n; k++) {
+        double t = (double)k / n;
+        run = az + (bz - az) * t < sight(s, ax + dx * t, ay + dy * t) ? run + l / n : 0;
+        most = maxd(most, run);
+    }
+    return most;
+}
+/* the signal may be gone for so many metres, two seconds */
+#define GAP 25
+/* a leg between two squares side by side hardly ever leaves the light. The finished path is looked at anyway */
+static int shaded(int s, double ax, double ay, double az, double bx_, double by_, double bz) {
+    return LINK && sq(bx_ - ax) + sq(by_ - ay) > 180 * 180 && dark(s, ax, ay, az, bx_, by_, bz) > GAP;
+}
+
 /* ---------- how long things take ---------- */
 /* seconds to fly a straight leg. The drone holds its speed over the ground, unless the wind asks for more speed through
  * the air than it has. */
@@ -739,9 +814,10 @@ static void round_towers(double ax, double ay, double az, double bx_, double by_
  * height of the take-off spot for the ground */
 static double LEAST = 5;
 /* the first square whose leg clips the airport circle (a detour can push it there), from where the straight way home
- * would use more than 90 of the 400 m to spare round that circle, or whose leg sinks below the take-off height on its
- * way over a valley. nR for the way home, -1 if all is well */
+ * would use more than 90 of the 400 m to spare round that circle, whose leg sinks below the take-off height on its way
+ * over a valley, or whose leg leaves the signal. nR for the way home, -1 if all is well */
 static int clips(int s) {
+    double gone = 0;
     for (int i = 1, k = 0; i < nW; i++) {
         if (W3[i][2] < SG[s] + LEAST) return k;
         double dx = W3[i][0] - W3[i - 1][0], dy = W3[i][1] - W3[i - 1][1];
@@ -750,6 +826,16 @@ static int clips(int s) {
             if (in_airport(W3[i - 1][0] + dx * j / n, W3[i - 1][1] + dy * j / n)) return k;
         if (cuts_by(W3[i][0], W3[i][1], SP[s][0], SP[s][1], 90)) return k;
         if (walled(W3[i - 1][0], W3[i - 1][1], W3[i][0], W3[i][1])) return k;
+        if (LINK && k < nR) { /* on its way home a drone needs no signal */
+            double l = hyp(dx, dy), dz = W3[i][2] - W3[i - 1][2];
+            int m = (int)(l / 25) + 1;
+            for (int j = 1; j <= m; j++) {
+                double f = (double)j / m;
+                gone =
+                    W3[i - 1][2] + dz * f < sight(s, W3[i - 1][0] + dx * f, W3[i - 1][1] + dy * f) ? gone + l / m : 0;
+                if (gone > GAP) return k;
+            }
+        }
         if (W3[i][3] == 1) k++;
     }
     return -1;
@@ -1175,7 +1261,7 @@ static double qd(int a, int b, int s) {
 }
 /* Shorten the round trip: turn stretches of it round, and move one, two or three squares to a better place. The price
  * of every bend counts, and so does the wind. */
-static double TX[MAXR + 4], TY[MAXR + 4];
+static double TX[MAXR + 4], TY[MAXR + 4], TZ[MAXR + 4];
 static float TA[MAXR + 4], TW[MAXR + 4];
 static double tleg(int a, int b) {
     double dx = TX[b] - TX[a], dy = TY[b] - TY[a], l = hyp(dx, dy),
@@ -1186,18 +1272,21 @@ static double tleg(int a, int b) {
 static double tturn(const double *d, int a, int b, int c) {
     return a < 0 || c < 0 ? 0 : turn(d, TX[b] - TX[a], TY[b] - TY[a], TX[c] - TX[b], TY[c] - TY[b]) * d[D_SPEED];
 }
+static int tdark(int s, int a, int b) { return shaded(s, TX[a], TY[a], TZ[a], TX[b], TY[b], TZ[b]); }
 static void tidy(const double *d, int s) {
     /* 1..n: the squares, 0 and n + 1: the take-off spot */
     int n = nR, T[MAXR + 4];
     if (n < 3) return;
     TX[0] = TX[n + 1] = SP[s][0];
     TY[0] = TY[n + 1] = SP[s][1];
+    TZ[0] = TZ[n + 1] = above(d, s);
     TA[0] = TA[n + 1] = sa[s];
     TW[0] = TW[n + 1] = sw_[s];
     for (int i = 1; i <= n; i++) {
         int q = R[i - 1];
         TX[i] = QX[q];
         TY[i] = QY[q];
+        TZ[i] = QZ[q];
         TA[i] = qa[q];
         TW[i] = qw_[q];
     }
@@ -1214,7 +1303,7 @@ static void tidy(const double *d, int s) {
                 gain += tturn(d, AT(i - 2), a, b) + tturn(d, a, b, T[i + 1]) + tturn(d, T[j - 1], e, f) +
                         tturn(d, e, f, AT(j + 2)) - tturn(d, AT(i - 2), a, e) - tturn(d, a, e, T[j - 1]) -
                         tturn(d, T[i + 1], b, f) - tturn(d, b, f, AT(j + 2));
-                if (gain < 2) continue;
+                if (gain < 2 || tdark(s, a, e) || (j < n && tdark(s, b, f))) continue;
                 for (int l = i, r = j; l < r; l++, r--) {
                     int t = T[l];
                     T[l] = T[r];
@@ -1231,6 +1320,7 @@ static void tidy(const double *d, int s) {
                 if (out < 5) continue;
                 double bg = 2;
                 int bj = -1, br = 0;
+                if (i + k <= n && tdark(s, a, f)) continue;
                 double o1 = out + tturn(d, AT(i - 2), a, b) + tturn(d, a, b, k > 1 ? T[i + 1] : f) +
                             (k > 1 ? tturn(d, T[i + k - 2], e, f) : 0) + tturn(d, e, f, AT(i + k + 1)) -
                             tturn(d, AT(i - 2), a, f) - tturn(d, a, f, AT(i + k + 1));
@@ -1249,7 +1339,7 @@ static void tidy(const double *d, int s) {
                         if (j + 2 >= i && j + 2 <= i + k - 1) ny = f;
                         double t = in + tturn(d, px, x, g) + tturn(d, x, g, g2) + (k > 1 ? tturn(d, h2, h, y) : 0) +
                                    tturn(d, h, y, ny) - tturn(d, px, x, y) - tturn(d, x, y, ny);
-                        if (o1 - t > bg) {
+                        if (o1 - t > bg && !tdark(s, x, g) && (j == n || !tdark(s, h, y))) {
                             bg = o1 - t;
                             bj = j;
                             br = r;
@@ -1275,10 +1365,9 @@ static void tidy(const double *d, int s) {
 }
 static int full(const double *d) { return nR >= MAXR || (d[D_CAP] > 0 && d[D_FILM] <= 0 && nR >= d[D_CAP]); }
 static int low(int q, int s) { return QZ[q] < SG[s] + LEAST; }
-static int usable(int q, int s, double range) {
-    return !SKIP[q] && !WHY[q] && tag[q] != tick && !low(q, s) &&
-           sq(QX[q] - SP[s][0]) + sq(QY[q] - SP[s][1]) <= range * range;
-}
+/* the squares that the flight in hand may take: those with the number of this round */
+static u32 can[MAXQ];
+static int usable(int q) { return can[q] == tick && tag[q] != tick; }
 
 /* Fill one battery from spot s. away: how much a square outside this crew's own slice counts, 0 to 1. simple: nearest
  * street first, no planning. */
@@ -1297,8 +1386,15 @@ static double choose(int dr, int s, double away, int simple) {
     /* the squares this flight may take, once, so that the loops below stay short */
     static int pick[MAXQ];
     int np_ = 0;
+    horizon(s, range);
     for (int q = 0; q < nq; q++)
-        if (usable(q, s, range) && (away > 0 || SLICE[q] == dr)) pick[np_++] = q;
+        if (!SKIP[q] && !WHY[q] && !low(q, s) && sq(QX[q] - sx) + sq(QY[q] - sy) <= range * range &&
+            (away > 0 || SLICE[q] == dr) && !hidden(q, s))
+            can[q] = tick;
+    for (int i = 0; i < nnot; i++)
+        if (NOTS[i] == s) can[NOTQ[i]] = 0;
+    for (int q = 0; q < nq; q++)
+        if (can[q] == tick) pick[np_++] = q;
     for (int i = 0; i < np_ && !simple; i++) {
         int q = pick[i];
         double w = QW[q] * (SLICE[q] == dr || away >= 1 ? 1 : away);
@@ -1318,7 +1414,8 @@ static double choose(int dr, int s, double away, int simple) {
                 int q = pick[i];
                 if (tag[q] == tick) continue;
                 double l = sq(QX[q] - x) + sq(QY[q] - y);
-                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
+                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy) &&
+                    !shaded(s, x, y, z, QX[q], QY[q], QZ[q])) {
                     best = l;
                     c = q;
                 }
@@ -1342,10 +1439,11 @@ static double choose(int dr, int s, double away, int simple) {
             double best = BIG, tc = 0;
             for (int i = bstart[b]; i < bstart[b + 1]; i++) {
                 int q = blist[i];
-                if (!usable(q, s, range) || (away <= 0 && SLICE[q] != dr)) continue;
+                if (!usable(q)) continue;
                 double tl = leg(d, x, y, z, QX[q], QY[q], QZ[q]), tt = turn(d, ux, uy, QX[q] - x, QY[q] - y),
                        l = maxd(far(QX[q] - x, QY[q] - y) / v, absd(QZ[q] - z) / d[D_UP]) + tt;
-                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy)) {
+                if (l < best && !barred(x, y, QX[q], QY[q]) && !cuts(QX[q], QY[q], sx, sy) &&
+                    !shaded(s, x, y, z, QX[q], QY[q], QZ[q])) {
                     best = l;
                     c = q;
                     tc = tl + tt;
@@ -1410,7 +1508,7 @@ static double choose(int dr, int s, double away, int simple) {
                     for (int k = ci - 2; k <= ci + 2; k++) {
                         if (j < 0 || k < 0 || j >= tw || k >= tw) continue;
                         int q = qg[j * tw + k];
-                        if (q < 0 || seen[q] == look || !usable(q, s, range) || (away <= 0 && SLICE[q] != dr)) continue;
+                        if (q < 0 || seen[q] == look || !usable(q)) continue;
                         /* cheapest place in the tour, before or after a square close by */
                         seen[q] = look;
                         double m = BIG;
@@ -1503,9 +1601,10 @@ static double rest_and_drive(int dr, int a, int b) { return maxd(D[dr][D_SWAP], 
 static double promise(int dr, int s, double away, double cap) {
     int r = (int)(mind(D[dr][D_RANGE], REACH) / 10), n = 0;
     double w = 0;
+    horizon(s, r * 10);
     for (int i = near0[s]; i < near0[s + 1]; i++) {
         int q = nearq[i];
-        if (neard[i] > r || SKIP[q] || WHY[q] || low(q, s)) continue;
+        if (neard[i] > r || SKIP[q] || WHY[q] || low(q, s) || hidden(q, s)) continue;
         w += worth(q, dr, away) * 150 / (150 + neard[i]);
         n++;
     }
@@ -1530,7 +1629,7 @@ API double plan_next(int dr, int from, double away, int simple) {
                          ? 0
                          : (float)(promise(dr, s, away, cap) / (rest + go));
         }
-        for (int k = 0; k < 5; k++) {
+        for (int k = 0; k < 8; k++) {
             int b = -1;
             for (int s = 0; s < ns; s++)
                 if (pot[s] > 0 && (b < 0 || pot[s] > pot[b])) b = s;
@@ -1759,6 +1858,7 @@ enum {
     M_DRAIN,
     M_FROM,
     M_SKY,
+    M_EARLY,
     M_LAST
 };
 API double
@@ -1768,7 +1868,8 @@ API double
                   is over it, 0 when all marks wait for the landing. film: the marks left over come from the film, not
                   from photos. call: seconds until a mark of water is with the command post, 0 when crews only report
                   after landing. learn: plan the next flight with what was found. find: minutes without contact after
-                  which a crew with water to report drives to where the phone last had a signal */
+                  which a crew with water to report drives to where the phone last had a signal. early: share of the
+                  flights that lose the remote somewhere on the way, for no reason that a map knows, and come home */
 #define SKYH 72
 /* the weather of a rehearsal, hour by hour from its start, when M_SKY says how many hours there are: wind at flying
  * height to the east and to the north in m/s, 1 for daylight, rain in mm an hour */
@@ -1783,7 +1884,8 @@ API float POST[BINS]; /* the same for the command post */
 /* when a crew first had a square marked, when the command post had it, and when a drone was first over it */
 API float SEENAT[MAXQ], HEARD[MAXQ], PASSED[MAXQ];
 /* O_NEAR: flights that came within 50 m and 8 m of height of another drone in the air. O_FLATNEAR: the same without
- * looking at height. O_BADSKY: flights that left at night or in more wind or rain than the drone may have */
+ * looking at height. O_BADSKY: flights that left at night or in more wind or rain than the drone may have. O_BADLINK:
+ * flights planned out of sight of their remote. O_NOLINK: flights that came home because the signal was gone */
 enum {
     O_FLIGHTS,
     O_SQUARES,
@@ -1805,6 +1907,8 @@ enum {
     O_FLATNEAR,
     O_BADHOME,
     O_BADSKY,
+    O_BADLINK,
+    O_NOLINK,
     O_LAST
 };
 API double OUT[O_LAST];
@@ -1907,6 +2011,22 @@ API void check(int s) {
         }
         OUT[O_BADTOWER] += hits_wire(W3[i - 1][0], W3[i - 1][1], W3[i - 1][2], W3[i][0], W3[i][1], W3[i][2]);
     }
+    /* out of sight of the remote, up to the last square */
+    if (LINK) {
+        double gone = 0;
+        int bad = 0, end = nW - 1;
+        while (end > 0 && W3[end][3] != 1) end--;
+        for (int i = 1; i <= end && !bad; i++) {
+            double dx = W3[i][0] - W3[i - 1][0], dy = W3[i][1] - W3[i - 1][1], dz = W3[i][2] - W3[i - 1][2];
+            int n = (int)(hyp(dx, dy) / 8) + 1;
+            for (int k = 1; k <= n; k++) {
+                double x = W3[i - 1][0] + dx * k / n, y = W3[i - 1][1] + dy * k / n;
+                gone = W3[i - 1][2] + dz * k / n < sight(s, x, y) ? gone + hyp(dx, dy) / n : 0;
+                bad |= gone > GAP + 40;
+            }
+        }
+        OUT[O_BADLINK] += bad;
+    }
     /* straight home from every 60 m of the path at the return height, as after a lost signal or a low battery. G_AR
      * holds 400 m to spare: the way home may use 100 m of them */
     int up[MAXO], nu = 0;
@@ -1987,6 +2107,7 @@ static void near_misses(int k) {
 }
 
 API u8 WP[MAXP]; /* truth for the car: 1 where a piece is under water */
+API u8 BADSPOT[MAXS]; /* truth for the crew: 1 where nobody can take off after all. They see it when they get there */
 /* when the command post heard that a street is closed, what each crew has stood before, spots it gave up, and the piece
  * where its car is */
 static float closed_at[MAXP];
@@ -2056,6 +2177,38 @@ static double ride(int k, double t, int to, int *ok) {
     return t;
 }
 /* May drone k fly in the hour of time t? The wind up there, the rain and the light decide. */
+/* The ground of the replay: every 30 m, in quarter metres, closer to the truth than the map of the planner. RAWS: 1
+ * when it is filled in. Then a hill in the way costs signal, as an edge does at 2.4 GHz, for a remote that reaches 8 km
+ * in the open, and a drone that hears nothing for three seconds comes home */
+#define RW 400
+#define RH 467
+API u16 RAW[RH][RW];
+API int RAWS;
+static double raw_at(double x, double y) {
+    double u = x / 30 - .5, v = y / 30 - .5;
+    int i = clampi((int)u, 0, RW - 2), j = clampi((int)v, 0, RH - 2);
+    double a = u - i, b = v - j;
+    a = a < 0 ? 0 : a > 1 ? 1 : a;
+    b = b < 0 ? 0 : b > 1 ? 1 : b;
+    return ((RAW[j][i] * (1 - a) + RAW[j][i + 1] * a) * (1 - b) +
+            (RAW[j + 1][i] * (1 - a) + RAW[j + 1][i + 1] * a) * b) /
+           4;
+}
+static int silent(double ax, double ay, double eye, double x, double y, double z) {
+    double dx = x - ax, dy = y - ay, l = hyp(dx, dy), v = -9;
+    int n = (int)(l / 30);
+    for (int k = 1; k <= n; k++) {
+        double d = l * k / (n + 1), e = l - d;
+        if (d < 60) continue;
+        if (e < 30) break;
+        v = maxd(v, (raw_at(ax + dx * d / l, ay + dy * d / l) - eye - (z - eye) * d / l) * root(16 * l / (d * e)));
+    }
+    return v > -.78 && 2.213 * (root(sq(v - .1) + 1) + v - .1) > 8000 / l;
+}
+/* squares where a crew has lost the signal: from which spot, and when */
+#define DEAF 300
+static int deaf_s[MAXD][DEAF], deaf_q[MAXD][DEAF], deaf_n[MAXD];
+static float deaf_t[MAXD][DEAF];
 static double calm_use[MAXD];
 static int sky_(double t) { return clampi((int)(t / 3600), 0, (int)M[M_SKY] - 1); }
 static int may_fly(int k, double t) {
@@ -2106,7 +2259,7 @@ API double simulate(void) {
         nbatt[k] = clampi((int)D[k][D_BATT], 1, 8);
         for (int b = 0; b < 8; b++) pack[k][b] = 0;
     }
-    for (int k = 0; k < MAXD; k++) tn_[k] = 0;
+    for (int k = 0; k < MAXD; k++) tn_[k] = deaf_n[k] = 0;
     int roads_ = nr > 0;
     for (int k = 0; k < MAXD; k++) pos_[k] = roads_ && M[M_FROM] > 0 ? (int)M[M_FROM] - 1 : -1;
     for (int i = 0; i < 3; i++) IDLE[i] = 0;
@@ -2182,6 +2335,13 @@ API double simulate(void) {
         }
         double away = mode & 1 ? 0 : mode == 2 ? 1 : away_for((now - news) / 60, nd - __builtin_popcount((u32)gone));
         layer(D[k][D_AGL]);
+        nnot = 0;
+        for (int j = 0; j < nd; j++)
+            for (int i = 0; i < deaf_n[j] && nnot < MAXNOT; i++)
+                if (j == k || deaf_t[j][i] <= news) {
+                    NOTS[nnot] = deaf_s[j][i];
+                    NOTQ[nnot++] = deaf_q[j][i];
+                }
         double change = D[k][D_SWAP];
         if (until_ > 0) D[k][D_SWAP] += until_ - now; /* what can be driven in the meantime costs nothing */
         double t = plan_next(k, spot[k], away, mode >= 2);
@@ -2223,6 +2383,10 @@ API double simulate(void) {
             t1 = ride(k, now - lead + packed, SR[ks], &ok);
             car_at = pos_[k];
             IDLE[0] += t1 - (now - lead + packed);
+            if (ok && BADSPOT[ks]) {
+                ok = 0;
+                t1 += 180;
+            }
             if (!ok) {
                 IDLE[2]++;
                 nogo[k][ks] = 1;
@@ -2269,6 +2433,8 @@ API double simulate(void) {
         }
         int lost = rnd() < M[M_LOSE], cut = 0, done = 0, lastw = nW - 1;
         double lostAt = rnd() * t, sx = SP[plan_spot][0], sy = SP[plan_spot][1];
+        double eye = RAWS ? raw_at(sx, sy) + 1.8 : 0, gone_ = 0,
+               early = M[M_EARLY] > 0 && rnd() < M[M_EARLY] ? rnd() * t : BIG;
         t2 = lift(D[k], plan_spot, W3[0][2]);
         static int got[MAXR];
         static float at[MAXR];
@@ -2287,6 +2453,29 @@ API double simulate(void) {
                 cut = 1;
                 lastw = i - 1;
                 break;
+            }
+            /* the remote is gone: behind a hill, or for no reason that a map knows */
+            if ((RAWS || early < BIG) && r < nR) {
+                int m = RAWS ? (int)(hyp(vx, vy) / 24) + 1 : 0;
+                for (int j = 1; j <= m && gone_ <= 3; j++) {
+                    double f = (double)j / m;
+                    gone_ = silent(sx, sy, eye, W3[i - 1][0] + vx * f, W3[i - 1][1] + vy * f,
+                                   W3[i - 1][2] + (W3[i][2] - W3[i - 1][2]) * f)
+                                ? gone_ + step / m
+                                : 0;
+                }
+                if (gone_ > 3 || t2 > early) {
+                    cut = 2;
+                    lastw = i - 1;
+                    for (int j = r; j < nR; j++) /* the crew will not try that from here again */
+                        if (deaf_n[k] < DEAF && sq(QX[R[j]] - QX[R[r]]) + sq(QY[R[j]] - QY[R[r]]) < 250 * 250) {
+                            int a = deaf_n[k]++;
+                            deaf_s[k][a] = plan_spot;
+                            deaf_q[k][a] = R[j];
+                            deaf_t[k][a] = (float)(start + t2);
+                        }
+                    break;
+                }
             }
             t2 += step;
             if (hyp(vx, vy) >= 1) {
@@ -2369,7 +2558,8 @@ API double simulate(void) {
             continue;
         }
         OUT[O_AIR] += t2;
-        OUT[O_CUT] += cut;
+        OUT[O_CUT] += cut == 1;
+        OUT[O_NOLINK] += cut == 2;
         if (left < OUT[O_MINLEFT]) OUT[O_MINLEFT] = left;
         if (left < .15) OUT[O_LOW]++;
         if (left <= 0) OUT[O_FLAT]++;
@@ -2403,6 +2593,7 @@ API double simulate(void) {
     G[G_LATEST] = 0;
     memcpy(QW, QB, sizeof(float) * (u32)nq);
     car_at = -1;
+    nnot = 0;
     memset(SHUT, 0, (u32)nr);
     memset(NOGO, 0, (u32)ns);
     double all = 0, reach_ = 0;
@@ -2487,6 +2678,7 @@ API void *at(int k) {
                  &nW,     &plan_time, &plan_value, &plan_home, &plan_far, &plan_dist, &plan_spot, POST,  LO,     SG,
                  SEEN,    QB,         P0,          QL,         WET,       WV,         SEENAT,     HEARD, PASSED, LK,
                  PW,      STOP,       KEEP,        QN,         PQ,        RC,         RK,         RO,    &nr,    RQ,
-                 SR,      SHUT,       NOGO,        &car_at,    WR,        &nw,        WP,         SKY,   IDLE,   WAY};
+                 SR,      SHUT,       NOGO,        &car_at,    WR,        &nw,        WP,         SKY,   IDLE,   WAY,
+                 FINE,    &LINK,      NOTS,        NOTQ,       &nnot};
     return k >= 0 && k < (int)(sizeof p / sizeof *p) ? p[k] : 0;
 }

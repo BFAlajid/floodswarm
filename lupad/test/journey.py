@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     ok("two flights planned", cards.count() == 2 and "ready to go" in cards.nth(0).inner_text())
     f = get(A, ".card:nth-of-type(1) >> text=Save the flight file") if False else None
     with A.expect_download() as d:
-        cards.nth(0).get_by_text("Save the flight file").click()
+        cards.nth(0).locator("button:has-text('Save the flight file')").click()
     k = out / d.value.suggested_filename
     d.value.save_as(k)
     z = zipfile.ZipFile(k)

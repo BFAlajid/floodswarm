@@ -1,4 +1,4 @@
-"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars
+"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small
 Writes results/<name>.json and prints the table. About two hours for all of them on two processor cores."""
 
 import json, os, subprocess, sys
@@ -34,6 +34,7 @@ def row(r):
         whole=whole(r),
         storms=len(r),
         flights=float(np.mean([v["flights"] for v in r.values()])),
+        quiet=float(np.mean([v["quiet"] for v in r.values()])),
         bad=float(sum(v["bad"] for v in r.values())),
         near=float(np.mean([v["near"] for v in r.values()])),
     )
@@ -116,8 +117,12 @@ CASES = [
     ("contact 40% of the time, not 70%", dict(sync=0.4)),
     ("contact 10%, no signal to drive to", dict(sync=0.1, find=0)),
     ("roads twice as slow", dict(drive=2.5)),
+    ("one street piece in twenty closed by trees and poles too", dict(debris=0.05)),
+    ("one take-off spot in five is of no use", dict(badspot=0.2)),
     ("setting up takes 12 minutes, not 7", dict(pack=720)),
     ("5% of the flights lose the drone, not 2%", dict(lose=0.05)),
+    ("one flight in ten loses its remote and comes home early", dict(early=0.1)),
+    ("one flight in four does", dict(early=0.25)),
     ("two battery pairs a drone, not three", dict(b0=2)),
     ("live marks catch 70% of the water, not 90%", dict(live=0.7)),
     ("nobody marks live, all from the film", dict(live=0)),
@@ -139,12 +144,13 @@ def worse(n):
 
 
 STEPS = [
-    ("0.2's way: straight roads, the hazard map trusted", dict(blind=1, w0=0.1, w1=0.6, near=500, stay=1)),
-    ("+ knows the roads and the water on them", dict(w0=0.1, w1=0.6, near=500, stay=1)),
-    ("+ trusts the hazard map less", dict(near=500, stay=1)),
-    ("+ looks 250 m around known water, not 500", dict(stay=1)),
-    ("+ crews drive while a battery charges (0.3)", {}),
-    ("0.3 without learning from found water", dict(learn=0)),
+    ("0.2's way: straight roads, the hazard map trusted", dict(hills=0, blind=1, w0=0.1, w1=0.6, near=500, stay=1)),
+    ("+ knows the roads and the water on them", dict(hills=0, w0=0.1, w1=0.6, near=500, stay=1)),
+    ("+ trusts the hazard map less", dict(hills=0, near=500, stay=1)),
+    ("+ looks 250 m around known water, not 500", dict(hills=0, stay=1)),
+    ("+ crews drive while a battery charges (0.3)", dict(hills=0)),
+    ("+ knows where a hill cuts the signal (0.4)", {}),
+    ("0.4 without learning from found water", dict(learn=0)),
 ]
 
 
@@ -246,7 +252,12 @@ def pitch(n):
     return table(
         "pitch",
         {
-            f"{t} | {d} Matrice 30T | {r} m": (t, "tino", n, dict(FOUR, first=5001, drones=d, range=r))
+            f"{t} | {d} Matrice 30T | {r} m": (
+                t,
+                "tino",
+                n,
+                dict(FOUR, first=5001, drones=d, **({} if r == 2000 else dict(range=r))),
+            )
             for t in KNOWN
             for r in (500, 2000)
             for d in (2, 4)
@@ -263,6 +274,86 @@ def after(n):
             for d in (4, 5, 6, 8)
         },
     )
+
+
+def dawn(n):
+    """Nobody dares to fly in the gusts of that afternoon. The first drone takes off at 7 a.m. of the next day, with that day's weather."""
+    return table(
+        "dawn",
+        {
+            f"{t} | {f}": (t, "morning", n, dict(o, first=5001))
+            for t in KNOWN
+            for f, o in (("four Matrice 30T", FOUR), ("two and two", MIX), ("four Mini 4 Pro", dict(mix=1)))
+        }
+        | {
+            f"{t} | four Matrice 30T": (
+                t,
+                "morning",
+                n,
+                dict(FOUR, first=5001, drones=12 if t == "cebu" else 4, **FAR),
+            )
+            for t in EXAM
+        },
+    )
+
+
+def small(n):
+    """What an office has that owns one or two drones: started that afternoon, and at 7 a.m. of the next day."""
+    return table(
+        "small",
+        {
+            f"{t} | {f} | {w}": (t, w, n, dict(o, first=5001, **(FAR if t in EXAM else {})))
+            for t in ("talisay", "compostela", "liloan")
+            for f, o in (
+                ("one Mini 4 Pro", dict(mix=1, drones=1)),
+                ("two Mini 4 Pro", dict(mix=1, drones=2)),
+                ("one Matrice 30T", dict(mix=0, drones=1)),
+                ("two Matrice 30T", dict(mix=0, drones=2)),
+            )
+            for w in ("tino", "morning")
+        },
+    )
+
+
+def wrongmap(n):
+    """The satellite map is a radar picture, and its makers call it less reliable over towns. What if a third of it is wrong?"""
+    return table(
+        "wrongmap",
+        {
+            f"{t} | {k}": (t, f, r, dict(FOUR, first=5001))
+            for t in KNOWN
+            for k, f, r in (("the map", "tino", n), ("a third of it wrong", "wrong", n // 10))
+        },
+    )
+
+
+def luck(n):
+    """The same runs as in the tables tino and exam_final, one by one. How bad is a bad day?"""
+    out = {}
+    for t in TOWNS:
+        o = dict(FAR, drones=12 if t == "cebu" else 4) if t in EXAM else {}
+        r = both([(t, "tino", 1, dict(FOUR, first=5001 + i, **o)) for i in range(n)])
+        T = np.array([times(x) for x in r])
+        E = np.array([evening(x) for x in r])
+        good = [int(sum(np.round(T[:, k]) <= g)) for k, g in enumerate((60, 120, 240))]
+        out[t] = dict(
+            middle=[float(x) for x in np.quantile(T, 0.5, 0, method="higher")],
+            bad=[float(x) for x in np.quantile(T, 0.9, 0, method="higher")],
+            evening=float(np.median(E)),
+            evening_bad=float(np.quantile(E, 0.1, method="lower")),
+            good=good,
+            all=int(((np.round(T) <= [60, 120, 240]).all(1)).sum()),
+            runs=n,
+        )
+        print(
+            t,
+            " ".join(map(hm, out[t]["middle"])),
+            "| nine in ten",
+            " ".join(map(hm, out[t]["bad"])),
+            out[t],
+            flush=True,
+        )
+    (HERE / "results/luck.json").write_text(json.dumps(out, indent=1))
 
 
 def barangays(n):
@@ -332,6 +423,39 @@ def cars(_):
     (HERE / "results/cars.json").write_text(json.dumps(out, indent=1))
 
 
+def hills(n):
+    """The planner as it was in 0.3, which did not know that a hill between remote and drone cuts the signal, in the same replay as 0.4."""
+    return table(
+        "hills",
+        {
+            f"{t} | {w}": (t, "tino", n, dict(FOUR, first=5001, **o, **more))
+            for t in TOWNS
+            for more in [dict(FAR, drones=12 if t == "cebu" else 4) if t in EXAM else {}]
+            for w, o in (("0.3", dict(hills=0)), ("0.4", {}))
+        },
+    )
+
+
+def circle(_):
+    """How much of each town lies where nothing may fly without written leave: 10 km around the airport and 400 m to spare."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from core import RC, RK, load
+
+    out = {}
+    for t, (area, town) in TOWNS.items():
+        h = load(area, lambda h: np.array([b[1] == town for b in h["barangays"]])[h["bg"]])
+        n, a = h["pieces"], h["airport"]
+        b = gzip.decompress((HERE / f"floods/{t}_tino.bin.gz").read_bytes())
+        wet = np.frombuffer(b, "u1", n, len(b) - n) > 0
+        inside = np.hypot(*((RC[:n, :2] + RC[:n, 2:]) / 2 - [a["x"], a["y"]]).T) < a["r"] + 400
+        mine = np.zeros(n, bool)
+        mine[h["mine"]] = True
+        mine &= RK[:n] < 4
+        out[t] = dict(streets=float(inside[mine].mean()), flooded=float(inside[mine & wet].mean()))
+        print(t, {k: f"{100 * v:.0f}%" for k, v in out[t].items()})
+    (HERE / "results/circle.json").write_text(json.dumps(out, indent=1))
+
+
 RUNS = dict(
     tino=100,
     exam=100,
@@ -351,6 +475,12 @@ RUNS = dict(
     better=60,
     pitch=60,
     cars=1,
+    circle=1,
+    hills=100,
+    dawn=100,
+    luck=100,
+    wrongmap=100,
+    small=60,
 )
 if __name__ == "__main__":
     f = sys.argv[1]

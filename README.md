@@ -8,29 +8,44 @@ It is one HTML file with the maps of Metro Cebu inside. No internet, no account,
 
 **Everything here is tested in simulation. No real drone has flown it yet, and it shows no live flood information.**
 
-> **Known fault, found on 26 December 2026: the numbers below are too good.** The planner does not know that a hill between the remote and the drone cuts the signal. Held against the 30 m height map, about one square in seven of the Tino replays lies behind a hill, and 33 to 56 of every 100 flights would lose the signal for ten seconds or more and come home early. Mandaue, which is flat, is hardly touched. The fix is being built, and every replay will be run again.
-
 ![A practice run in Lupad: four drones over Talisay City, streets marked dry or flooded](lupad/docs/lupad-talisay.png)
 
 ## Does it work?
 
-Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the water. The replay hides that map from the planner. It gives it the real streets, that day's wind, rain and nightfall, cars that cannot drive through water, slow chargers, lost drones and lost contact. Then it measures how long the command post waits for the news.
+Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the water. That map [came out two days later](https://sentinel-asia.org/EO/2025/article20251104PH.html). The replay hides that map from the planner. It gives it the real streets, that day's wind, rain and nightfall, cars that cannot drive through water, slow chargers, hills that cut the signal, lost drones and lost contact. Then it measures how long the command post waits for the news.
 
-![Typhoon Tino in eight towns: 19 of 24 targets met](lupad/docs/tino.png)
+![Typhoon Tino in eight towns: 17 of 24 targets met](lupad/docs/tino.png)
 
-- **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 23 to 66 minutes, and 88 to 99 of every 100 before dark on the first day.**
-- **Mandaue fails all three targets.** Four drones are too few for it. The app's own forecast says so before the first take-off.
-- **A small drone cannot help on that afternoon.** At flying height the wind blew at 10.5 m/s, too hard for a Mini 4 Pro.
-- **It takes two permits from CAAP for granted:** to fly 2 km from the pilot, and to fly near the airport. Nearly all of Mandaue and most of the flooded streets of Consolacion and Cebu City lie inside the airport circle, where Lupad plans nothing without that leave.
-- The planner was tuned on four towns. The other four were kept for an exam whose rules were [written down first](lupad/sim/century/EXAM.md). It is one storm and one satellite, so a second real flood map would be worth more than anything else here.
+**What the replay says**
+
+- **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 21 to 62 minutes, and 82 to 99 of every 100 before dark on the first day.** That meets 17 of 24 targets, all set before the first run.
+- **Mandaue fails all three targets.** It needs eight drones, not four. The app says so before the first take-off. For the other seven towns its forecast is too dark.
+- **One Matrice 30T** knows half of the flooded streets of Talisay, Compostela or Liloan after 39 to 83 minutes, and 58 to 79 of every 100 before dark.
+- **One Mini 4 Pro** cannot fly that afternoon. At flying height the wind blew at 10.5 m/s. It starts the next morning and knows 78 to 89 of every 100 by that evening.
+
+**What it takes for granted**
+
+- Leave from CAAP to fly 2 km from the pilot. In and around Mandaue, Consolacion, Liloan and Cebu City also leave to fly near the airport, because Lupad plans nothing inside the 10 km circle without it.
+- A car with two people for every drone, at its first take-off spot when the clock starts.
+- An afternoon whose gusts a Matrice 30 may fly in. The airport names no gust after 7 in the morning. A weather model says 16 to 18 m/s, which is too much. If nobody flies before 7 the next day, the same drones meet [all 24 targets](lupad/docs/TYPHOONS.md#if-nobody-dares-to-fly-that-afternoon) from there, because the wind has dropped: 99 of every 100 flooded streets are known by 10:45.
+- That somebody looks from the road at the streets beside towers and power lines. No drone may fly there, and they are not in these numbers: 6 of every 100 flooded ones in Cebu City, 2 in Mandaue, fewer than 1 elsewhere. Lupad lists them.
+
+**How far to trust it**
+
+- The planner was tuned on four towns. The other four were kept for an exam whose rules were [written down first](lupad/sim/century/EXAM.md).
+- It is one storm and one satellite map. [If a third of that map is wrong](lupad/docs/TYPHOONS.md#if-the-flood-map-is-wrong), 6 of the 12 targets in the practice towns hold, not 10. A second real flood map would be worth more than anything else here.
+- **Version 0.3 said 19 of 24, and that was too good.** In every town but flat Mandaue two of every three of its flights would have come home early, because they went behind hills, where the remote loses the drone. Its replay did not know it either. With hills in the replay 0.3 meets 15. [What that did, and what 0.4 does about it](lupad/docs/TYPHOONS.md#hills-the-fault-in-03).
+- Trees and houses beside the pilot are still in nobody's calculation.
 
 [TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
 
 ## Try it
 
 1. Download [`lupad/dist/lupad.html`](lupad/dist/lupad.html) with the button "Download raw file".
-2. Open it in Chrome on a laptop or an Android phone.
+2. Open it in Chrome on a laptop or an Android phone. Any Chrome from 2020 on will do.
 3. Press "Watch a practice run".
+
+Phones in the field are better off with the website version, the folder [`lupad/dist/`](lupad/dist/) on any host: it starts with no signal, keeps the work, and shows the crew where it stands.
 
 ## What is in here
 

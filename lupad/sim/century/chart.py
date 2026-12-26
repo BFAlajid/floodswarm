@@ -19,13 +19,13 @@ HUE = ("#8cbcf0", "#257de0", "#0f3f7d")  # light to dark: 50, 85, 99 of 100
 GOAL, SAY = (60, 120, 240), ("half", "85 of 100", "99 of 100")
 tall = "tall" in sys.argv
 out = next((a for a in sys.argv[1:] if a.endswith(".png")), str(ROOT / "docs/tino.png"))
-tino, exam = (json.loads((HERE / f"results/{n}.json").read_text()) for n in ("tino", "exam"))
+tino, exam = (json.loads((HERE / f"results/{n}.json").read_text()) for n in ("tino", "exam_final"))
 rows = [("Tuned on these towns", None)]
 rows += [
     (n, tino[f"{t} | four Matrice 30T"]["times"])
     for n, t in (("Talisay", "talisay"), ("Minglanilla", "minglanilla"), ("Naga", "naga"), ("Compostela", "compostela"))
 ]
-rows += [("Exam towns, run once", None)]
+rows += [("Not tuned on these", None)]
 rows += [
     (n, exam[k]["times"])
     for n, k in (
@@ -139,7 +139,7 @@ for good, s in ((True, "inside the target (dashed line)"), (False, "missed")):
 fig.text(
     x,
     0.036 if tall else 0.033,
-    "Computer replay, 100 runs each, with that day's wind, rain and nightfall, and cars that cannot drive through water.\nThe flood comes from the EOS-RS satellite map, which the planner did not see. No real drone has flown this.",
+    "Computer replay, 100 runs each, with that day's wind, rain and nightfall, flooded roads, and hills that block radio.\nThe flood comes from the EOS-RS satellite map, which the planner did not see. No real drone has flown this.",
     color=SOFT,
     fontsize=14.2 if tall else 15,
     va="center",

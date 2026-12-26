@@ -46,7 +46,7 @@ const flat = (l: Log): string =>
     marks(l.streets),
     [...l.legs]
       .sort((a, b) => a[0] - b[0])
-      .map(([k, g]) => [k, g.unit, g.n, g.state, g.t, g.start, g.eta, g.spot, g.got, g.by, g.cells]),
+      .map(([k, g]) => [k, g.unit, g.n, g.state, g.t, g.start, g.eta, g.spot, g.got, !!g.mute, g.by, g.cells]),
   ]);
 const act = (l: Log, me: number): void => {
   const t = rnd(9000),
@@ -71,6 +71,7 @@ const act = (l: Log, me: number): void => {
       cells,
       got: rnd(cells.length + 1),
       by: rnd(3) ? rnd(4) : 255,
+      ...(rnd(4) ? {} : { mute: true }),
     };
     putLeg(l, g);
   } else if (rnd(6) === 0) {
@@ -78,9 +79,14 @@ const act = (l: Log, me: number): void => {
     const o = l.op,
       s = { ...o.setup },
       u = o.units.map((x) => ({ ...x })),
-      what = rnd(5);
+      what = rnd(6);
     if (what === 0) s.wind = rnd(12);
-    else if (what === 1) u[rnd(u.length)].out = !!rnd(2);
+    else if (what === 5) {
+      const b = new Set(s.bad),
+        i = rnd(20);
+      if (!b.delete(i)) b.add(i);
+      s.bad = b.size ? [...b].sort((x, y) => x - y) : undefined;
+    } else if (what === 1) u[rnd(u.length)].out = !!rnd(2);
     else if (what === 2 && u.length < 12)
       u.push({ name: `Drone ${u.length + 1}`, model: "mini4", mins: 15 + rnd(9), packs: 3, hubs: 1, base: -1 });
     else if (what === 3) {
@@ -293,6 +299,16 @@ if (bad === before)
   merge(E, unpack(pack(D)), 500);
   merge(F, unpack(pack(E, 300, false)));
   want("old news is passed on", F.squares.get(77)?.v === 2);
+  /* a long operation: more flights and changed plans than fit into one byte */
+  const G = newLog(op);
+  for (const n of [1, 255, 256, 257, 900]) putLeg(G, { ...leg, n, cells: [n, n + 1] });
+  const all = unpack(pack(G, 0, true, 4321));
+  want(
+    "many flights of one drone stay apart",
+    [...all.legs.values()].map((g) => `${g.n}:${g.cells[0]}`).join() === "1:1,255:255,256:256,257:257,900:900",
+  );
+  want("a pack says when it was made", all.made === 4321 && unpack(pack(G, 0, true, 0)).made === 0);
+  want("what a phone stores for itself does not", unpack(pack(G)).made === undefined);
 }
 /* how big is a real flight? */
 const l = newLog(op),

@@ -47,7 +47,8 @@ for (const p of phones)
     await ready(S);
   });
 const H = phones[0],
-  count = { flights: 0, swaps: 0, lost: 0, own: 0, marks: 0, meddled: 0, wind: 0, out: 0 };
+  count = { flights: 0, swaps: 0, lost: 0, own: 0, marks: 0, meddled: 0, wind: 0, out: 0, useless: 0, home: 0 },
+  KINDS = ["m30t", "mini4", "m3e"];
 /** x gives its news to y. Some parts get lost, and then x does not know that it arrived. */
 async function give(x: Phone, y: Phone, all = false, sure = false): Promise<void> {
   const parts = await on(x, (S) => S.codes(all ? null : y.k, 200)),
@@ -87,14 +88,16 @@ const file = (S: Store, g: Leg): string => {
 for (let o = 0; o < OPS; o++) {
   const N = 2 + below(3),
     crews = phones.slice(1, N + 1),
-    here_ = [H, ...crews];
+    here_ = [H, ...crews],
+    /* every crew has a drone of its own kind, and may never find another one on its phone */
+    fleet = crews.map(() => KINDS[below(3)]);
   for (const p of here_) await on(p, async (S) => (S.fresh(), await ready(S)));
   await on(H, async (S) => {
     S.change({ area: "south", range: 2000, wind: 3 }, [
       ...Array.from(
         { length: N },
         (_, i) =>
-          ({ name: `Drone ${i + 1}`, model: "m30t", mins: usable("m30t"), packs: 3, hubs: 1, base: -1 }) as Unit,
+          ({ name: `Drone ${i + 1}`, model: fleet[i], mins: usable(fleet[i]), packs: 3, hubs: 1, base: -1 }) as Unit,
       ),
     ]);
     await ready(S);
@@ -107,8 +110,16 @@ for (let o = 0; o < OPS; o++) {
   for (const c of early) await give(H, c, true, true);
   await on(H, async (S) => {
     S.change({ wind: 1 + below(5) });
+    /* one crew calls that its drone is broken, before anybody has flown */
+    if (early.length && rnd() < 0.4) {
+      S.retire(below(N));
+      count.home++;
+    }
+    await ready(S);
     S.planAll();
-    if (S.active().length !== N) fail("not every drone got a flight", S.active().length, N);
+    const can = S.get().log.op.units.filter((u, k) => !u.out && !S.tooWindy(k)).length;
+    if (S.get().log.op.units.length !== N) fail("a drone fell off a list that others have");
+    if (S.active().length !== can) fail("not every drone got a flight", S.active().length, can);
   });
   for (const c of crews)
     await on(c, async (S) => {
@@ -151,6 +162,13 @@ for (let o = 0; o < OPS; o++) {
           if (rnd() < 0.5) S.takeOver(k);
           if (g?.state === 1) rnd() < 0.5 ? S.again(g) : S.cancel(g);
           else if (!g) S.planNext(k);
+        } else if (what < 0.33) {
+          /* it hears that a drone is broken, or that it is back. That can be old news: the drone may be in the air */
+          const k = below(N);
+          if (!S.get().log.op.units[k].out) {
+            S.retire(k);
+            count.home++;
+          } else if (!dead.has(k)) S.editUnit(k, { out: false });
         } else if (what < 0.4) {
           const P = S.get().planner!;
           S.setSquare(P.cell[below(P.count)], 1 + below(3));
@@ -163,7 +181,11 @@ for (let o = 0; o < OPS; o++) {
           g = S.current(k),
           what = rnd(),
           f = air.get(k);
-        if (f) {
+        if (S.get().log.op.units[k]?.model !== fleet[k])
+          fail("a crew finds another drone on its phone", o, k, fleet[k]);
+        if (!f && S.get().log.op.units[k].out && !g) {
+          if (what < 0.2) S.editUnit(k, { out: false }); // mended
+        } else if (f) {
           if (!g || g.n !== f.n || g.state !== 5)
             fail("a flight in the air was changed from outside", o, k, g?.n, g?.state);
           else if (file(S, g) !== f.file) fail("the route of a flight in the air has changed", o, k, g.n);
@@ -174,7 +196,7 @@ for (let o = 0; o < OPS; o++) {
               S.lostDrone(g);
               dead.add(k);
               count.out++;
-            } else S.landed(g, rnd() < 0.2 ? below(g.cells.length) : g.cells.length, rnd() < 0.8);
+            } else S.landed(g, rnd() < 0.3 ? below(g.cells.length) : g.cells.length, rnd() < 0.8, rnd() < 0.5);
             await ready(S);
           } else if (what < 0.5) {
             S.spotWater(g, 1 + below(3));
@@ -196,7 +218,19 @@ for (let o = 0; o < OPS; o++) {
           await ready(S);
           if (P.spots[S.current(k)?.spot ?? 0]?.[2] === "Own spot") count.own++;
         } else if (what < 0.82) S.renew(g);
-        else if (what < 0.86) S.cancel(g);
+        else if (what < 0.84) {
+          S.retire(k);
+          count.home++;
+          if (S.current(k)) fail("a broken drone still has a flight planned", o, k);
+        } else if (what < 0.86) S.cancel(g);
+        else if (what < 0.92) {
+          const known = new Set(S.get().log.op.setup.bad).add(g.spot);
+          S.badSpot(g);
+          await ready(S);
+          const now = S.current(k);
+          if (now && known.has(now.spot)) fail("sent to a spot that somebody found to be of no use", o, k, now.spot);
+          count.useless++;
+        }
         /* water goes to the command post by text. What is marked after the text was copied stays on the list */
         if (rnd() < 0.3 && S.unheard().length) {
           const at = S.tnow(),
@@ -273,6 +307,6 @@ for (let o = 0; o < OPS; o++) {
   });
 }
 console.log(
-  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.out} drones lost, ${count.wind} changes of the wind, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
+  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.useless} spots of no use, ${count.out} drones lost, ${count.home} broken or sent home, ${count.wind} changes of the wind, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
 );
 process.exit(bad ? 1 : 0);

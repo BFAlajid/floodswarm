@@ -73,7 +73,7 @@ def exam_final():
         out.append(
             f"| {NICE[t]} | {f} | {three(x[k])}, {share(x[k]['evening'])} | {three(y[k])}, {share(y[k]['evening'])} |"
         )
-    return rows("| Town | Drones | the exam | the finished 0.3 |", out)
+    return rows("| Town | Drones | the exam | the finished 0.4 |", out)
 
 
 def better():
@@ -100,7 +100,7 @@ def forecast():
             was[k.split(" | ")[0]] = x
     return rows(
         "| Town | the app beforehand | the replay with the real flood |",
-        [f"| {NICE[t]} | {three(dict(times=said[t]))} | {three(was[t])} |" for t in NICE],
+        [f"| {NICE[t]} | {three(dict(times=said[t])).replace('never', 'over 8:00')} | {three(was[t])} |" for t in NICE],
     )
 
 
@@ -154,6 +154,98 @@ def cars():
     return rows(
         "| Town | flooded streets that cars from the town hall can ever see |",
         [f"| {NICE[t]} | {share(v['flooded_seen'])} |" for t, v in load("cars").items()],
+    )
+
+
+def hills():
+    x = load("hills")
+    early = lambda v: (
+        f"{v['quiet']:.0f} of {v['flights']:.0f}" if v["quiet"] >= 1 else f"{v['quiet']:.1f} of {v['flights']:.0f}"
+    )
+    return rows(
+        "| Town | 0.3: flights that lost the signal | p50, p85, p99, first evening | 0.4: flights that lost the signal | p50, p85, p99, first evening |",
+        [
+            f"| {n} | "
+            + " | ".join(
+                f"{early(x[f'{t} | {w}'])} | {three(x[f'{t} | {w}'])}, {share(x[f'{t} | {w}']['evening'])}"
+                for w in ("0.3", "0.4")
+            )
+            + " |"
+            for t, n in NICE.items()
+        ],
+    )
+
+
+def circle():
+    return rows(
+        "| Town | its streets inside the circle | of those that Tino flooded |",
+        [
+            f"| {NICE[t]} | {share(v['streets'])} | {share(v['flooded'])} |"
+            for t, v in load("circle").items()
+            if v["streets"]
+        ],
+    )
+
+
+def closed():
+    """Flooded streets that no drone may fly over, from the runs of the first two tables."""
+    out = []
+    for k, x in [*load("tino").items(), *load("exam_final").items()]:
+        t, f = k.split(" | ")
+        if f.endswith("Matrice 30T"):
+            out.append(
+                f"| {NICE[t]} | {100 * (1 - x['near']):.1f}% | {share(x['evening'])} | {share(x['evening'] * x['near'])} |"
+            )
+    return rows(
+        "| Town | flooded streets left out | known by the first evening | the same with those counted as unknown |", out
+    )
+
+
+def dawn():
+    x = load("dawn")
+    kinds = (A, B, "four Mini 4 Pro")
+    cell = lambda t, f: f"{three(x[f'{t} | {f}'])}, {share(x[f'{t} | {f}']['evening'])}" if f"{t} | {f}" in x else ""
+    return rows(
+        "| Town | " + " | ".join(kinds) + " |",
+        [
+            f"| {n}{', twelve' if t == 'cebu' else ''} | " + " | ".join(cell(t, f) for f in kinds) + " |"
+            for t, n in NICE.items()
+        ],
+    )
+
+
+def small():
+    x = load("small")
+    fleets = ("one Mini 4 Pro", "two Mini 4 Pro", "one Matrice 30T", "two Matrice 30T")
+    cell = lambda t, f, w: f"{three(x[f'{t} | {f} | {w}'])}, {share(x[f'{t} | {f} | {w}']['evening'])}"
+    return rows(
+        "| Town | Drones | first take-off that afternoon | first take-off at 7 the next morning |",
+        [
+            f"| {NICE[t]} | {f} | {cell(t, f, 'tino')} | {cell(t, f, 'morning')} |"
+            for t in ("talisay", "compostela", "liloan")
+            for f in fleets
+        ],
+    )
+
+
+def wrongmap():
+    x = load("wrongmap")
+    kinds = ("the map", "a third of it wrong")
+    cell = lambda t, f: f"{three(x[f'{t} | {f}'])}, {share(x[f'{t} | {f}']['evening'])}"
+    return rows(
+        "| Four Matrice 30T | the map as it is | a third of the patches somewhere else |",
+        [f"| {NICE[t]} | " + " | ".join(cell(t, f) for f in kinds) + " |" for t in list(NICE)[:4]],
+    )
+
+
+def luck():
+    pair = lambda v, k: f"{mark(v['middle'][k], GOAL[k])}, {mark(v['bad'][k], GOAL[k])}"
+    return rows(
+        "| Town | p50 | p85 | p99 | known by the first evening | runs of 100 that met all three targets |",
+        [
+            f"| {NICE[t]} | {pair(v, 0)} | {pair(v, 1)} | {pair(v, 2)} | {share(v['evening'])}, {share(v['evening_bad'])} | {v['all']} |"
+            for t, v in load("luck").items()
+        ],
     )
 
 
@@ -236,7 +328,7 @@ if __name__ == "__main__":
     text = p.read_text()
 
     def fill(m):  # a table that was not run yet stays as it is
-        if not (HERE / f"results/{m[1]}.json").exists():
+        if not (HERE / f"results/{dict(closed='exam_final').get(m[1], m[1])}.json").exists():
             return m[0]
         return f"<!-- table: {m[1]} -->\n{globals()[m[1]]()}\n<!-- end -->"
 

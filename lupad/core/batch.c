@@ -51,7 +51,7 @@ int main(int argc, char **argv) {
     rd(OB, 16, no, f);
     rd(SP, 8, ns, f);
     rd(SG, 4, ns, f);
-    static u8 few[MAXS];
+    static u8 few[MAXS]; /* not used any more */
     rd(few, 1, ns, f);
     rd(&nr, 4, 1, f);
     rd(RC, 16, nr, f);
@@ -59,7 +59,11 @@ int main(int argc, char **argv) {
     rd(RO, 4, nr, f);
     rd(&nw, 4, 1, f);
     rd(WR, 24, nw, f);
+    rd(FINE, 2, FW * FH, f);
+    rd(RAW, 2, RW * RH, f);
     fclose(f);
+    LINK = 1;
+    RAWS = 1;
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 5; j++) WT[i][j] = (float)flood[i][j];
     double size = 0, fresh = .3, block = 250, film = 1, v, fix = -1, frange = -1, fsync = -1, flose = -1, base = -1,
@@ -127,7 +131,7 @@ int main(int argc, char **argv) {
             c /= l;
             si /= l;
         }
-        for (int i = 0; i < ns; i++) STOP[i] = range > 600 || few[i];
+        for (int i = 0; i < ns; i++) STOP[i] = 1;
         for (int mode = 0; mode < (int)modes; mode++) {
             /* the same made-up flood for every way of working */
             storm((int)((first + m) % 1000000007));

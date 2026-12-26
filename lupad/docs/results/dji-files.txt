@@ -1,12 +1,13 @@
-2783 files, 1390 of them film flights, 207283 points, 19573 km read back from the files alone
-height over the 30 m map: lowest 23 m (1% of flights under 29), highest 167 m (99% of flights stay under 136). Over 120 m on 0.20% of the way, over 130 m on 0.04%
-over 125 m for 40 m of the way or more: 192 files, the app says nothing about 0 of them []. It warns on 344 files in all
+2794 files, 1398 of them film flights, 188098 points, 17541 km read back from the files alone
+height over the 30 m map: lowest 24 m (1% of flights under 30), highest 186 m (99% of flights stay under 135). Over 120 m on 0.15% of the way, over 130 m on 0.03%
+over 125 m for 40 m of the way or more: 144 files, the app says nothing about 0 of them []. It warns on 300 files in all
 closest to the middle of the runway without clearance: 10.40 km
 flights through a mapped building or tower of 20 m or more (850 of them, 604 with a guessed height): 0 []
-take-off spots: 47 m or more from every power line, 24 m or more from everything of 20 m and taller. Under 40 m from a line: 0, under 10 m from something tall: 0
-photo to nearest street: median 5 m, 95% 23 m, worst 59 m
-way straight home at the return height, from every 80 m of the route: lowest 31 m over the ground, 0 flights through a mapped building or tower
-power lines on the raw map: 1103 spans. Crossed 5,589 times on the route, 0 of them far below, always with 18 m or more to spare. 48,557 times on the way home, 0 of them far below, always with 17 m or more to spare
-2783 files, 5,169,988 values of 68 fields held against DJI's tables: 0 do not fit
-204,500 legs, 3.0 to 1893 m in space. The turns at both ends take 90% of a leg at most
+take-off spots: 45 m or more from every power line, 24 m or more from everything of 20 m and taller. Under 40 m from a line: 0, under 10 m from something tall: 0
+signal over the raw map: gone on 0.07% of the way. Flights that lose it for five seconds or more: 25 of 2794, 0.9% ['343.kmz', '345.kmz', '421.kmz']
+photo to nearest street: median 5 m, 95% 22 m, worst 59 m
+way straight home at the return height, from every 80 m of the route: lowest 29 m over the ground, 0 flights through a mapped building or tower
+power lines on the raw map: 1103 spans. Crossed 5,439 times on the route, 0 of them far below, always with 14 m or more to spare. 39,388 times on the way home, 0 of them far below, always with 17 m or more to spare
+2794 files, 4,735,019 values of 68 fields held against DJI's tables: 0 do not fit
+185,304 legs, 3.0 to 1885 m in space. The turns at both ends take 90% of a leg at most
    the table does not say what is allowed: fileSuffix ['L001', 'L002', 'L003', 'L004']

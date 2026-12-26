@@ -36,7 +36,7 @@ for a in ("north", "south", "city"):
         SKIP[:n] = rng.random(n) < rng.choice([0, 0.3, 0.8, 0.97])
         SLICE[:n] = rng.integers(0, 2, n) if rng.random() < 0.3 else 0
         reach, use, cap = (
-            float(rng.choice([300, 500, 1000, 2000, 5000])),
+            float(rng.choice([300, 500, 1000, 2000, 4000])),
             float(rng.uniform(400, 2200)),
             float(rng.choice([0, 0, 30, 99, 200])),
         )
@@ -111,6 +111,7 @@ for a in ("north", "south", "city"):
             ("BADTOWER", "through a tall building"),
             ("BADLOW", "under 20 m above ground or roofs"),
             ("BADHOME", "way home too low, or through the airport circle"),
+            ("BADLINK", "behind a hill, out of sight of the remote"),
         ):
             if o[k]:
                 fail(v, a, i)

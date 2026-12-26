@@ -1,4 +1,4 @@
-"""Presses anything at random on two phones that swap news, moves the clock, reloads, and watches for errors, empty screens and nonsense in the text.
+"""Presses anything at random on two phones that swap news, moves the clock (of both, or of one), carries them around, reloads, and watches for errors, empty screens and nonsense in the text.
 python3 test/monkey.py [seconds] [seed]"""
 
 import random, re, sys, time
@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             offline=True,
             accept_downloads=True,
             timezone_id="Asia/Manila",
+            permissions=["geolocation"],
+            geolocation=dict(latitude=10.43, longitude=124.0, accuracy=9),
         )
         c.add_init_script(CLOCK)
         c.set_default_timeout(3000)
@@ -80,8 +82,19 @@ with sync_playwright() as pw:
             elif what < 0.9:
                 s = rnd.choice([30, 120, 600, 1500, 7200])
                 trail.append(f"{n}:+{s} s")
-                for q in ps:
-                    q.evaluate(f"window.skip += {s}; sessionStorage.setItem('skip', window.skip)")
+                for q in ps if rnd.random() < 0.8 else [p]:  # at times only one clock jumps, and also back
+                    q.evaluate(
+                        f"window.skip += {s if q is not p or rnd.random() < 0.9 else -s}; sessionStorage.setItem('skip', window.skip)"
+                    )
+            elif what < 0.92:
+                trail.append(f"{n}:walk")
+                p.context.set_geolocation(
+                    dict(
+                        latitude=10.36 + 0.12 * rnd.random(),
+                        longitude=123.93 + 0.1 * rnd.random(),
+                        accuracy=rnd.choice([4, 12, 60, 900]),
+                    )
+                )
             elif what < 0.97:
                 a, z = ps[n], ps[1 - n]
                 trail.append(f"{n}:give")

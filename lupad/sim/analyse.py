@@ -16,7 +16,7 @@ X = {}
 for a in ("north", "south", "city"):
     f = sorted(D.glob(f"{a}_*.csv"), key=lambda p: int(p.stem.split("_")[1]))
     rows = np.array(
-        [[float(v) for v in l.split(",")] for p in f for l in p.read_text().splitlines() if l.count(",") == 39]
+        [[float(v) for v in l.split(",")] for p in f for l in p.read_text().splitlines() if l.count(",") == 41]
     )
     n = len(rows) // 4
     rows = rows[: n * 4].reshape(n, 4, -1)
@@ -78,6 +78,9 @@ print(
     int(o[:, 18].sum()),
     "flights that left in the dark or in more wind than allowed",
     int(o[:, 19].sum()),
+    "flights planned behind a hill",
+    int(o[:, 20].sum()),
+    f"flights that came home because a hill cut the signal on the finer map {int(o[:, 21].sum())} ({100 * o[:, 21].sum() / o[:, 0].sum():.2f}%)",
 )
 json.dump(
     {
@@ -89,6 +92,8 @@ json.dump(
         "empty": int(o[:, 6].sum()),
         "way_home": int(o[:, 18].sum()),
         "sky": int(o[:, 19].sum()),
+        "behind_a_hill": int(o[:, 20].sum()),
+        "signal_lost": int(o[:, 21].sum()),
         "missions": len(A) * 4,
         "flights": int(O[:, :, 0].sum()),
         "known": {NAME[w]: K[:, w][:, H].mean(0).round(4).tolist() for w in range(4)},

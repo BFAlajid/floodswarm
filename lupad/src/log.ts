@@ -24,6 +24,7 @@ export interface Leg {
   spot: number;
   cells: number[];
   /** photos taken, counted along the route */ got: number;
+  /** it came home early because the remote had lost it */ mute?: boolean;
   /** who set it last: crew number, 255 for the command post */ by: number;
   /** when this phone heard of it. Stays on this phone */ heard?: number;
 }
@@ -44,7 +45,7 @@ export interface Log {
   /** when this phone heard of the last change to the set-up */ opHeard?: number;
 }
 
-export const legKey = (unit: number, n: number): number => unit * 256 + n;
+export const legKey = (unit: number, n: number): number => unit * 65536 + n;
 export const newLog = (op: Op): Log => ({ op, squares: new Map(), streets: new Map(), legs: new Map(), heard: 0 });
 export const now = (l: Log): number => Math.max(0, Math.round((Date.now() - l.op.t0) / 1000));
 
@@ -60,6 +61,7 @@ const order = (a: Leg, b: Leg): number =>
   a.t - b.t ||
   a.state - b.state ||
   a.got - b.got ||
+  +!!a.mute - +!!b.mute ||
   a.cells.length - b.cells.length ||
   a.eta - b.eta ||
   a.start - b.start ||
@@ -91,7 +93,7 @@ const WHERE = ["area", "job", "size", "camera", "heat", "box", "only", "first"] 
   AIR = ["wind", "from"] as const,
   REACH = ["range", "clear"] as const;
 const some = (s: Setup, keys: readonly (keyof Setup)[]): unknown[] => keys.map((k) => s[k] ?? null);
-/** The set-up as separate facts, each with its own time: where and what, wind, reach, every drone, whether it is out, and every own spot.
+/** The set-up as separate facts, each with its own time: where and what, wind, reach, every drone, whether it is out, every own spot, and every spot of no use.
  *  So the wind from one phone, a lost drone from another and a new spot from a third all count. */
 export function facts(o: Op): Map<string, unknown> {
   const m = new Map<string, unknown>([
@@ -104,6 +106,7 @@ export function facts(o: Op): Map<string, unknown> {
     m.set(`o${k}`, !!u.out);
   });
   (o.setup.own ?? []).forEach((p, i) => p && m.set(`s${i}`, p));
+  (o.setup.bad ?? []).forEach((i) => m.set(`b${i}`, true));
   return m;
 }
 function build(o: Op, m: Map<string, unknown>, at: Record<string, number>, rev: number): Op {
@@ -129,6 +132,8 @@ function build(o: Op, m: Map<string, unknown>, at: Record<string, number>, rev: 
     }
   }
   if (own.length) s.own = own;
+  const bad = [...m].flatMap(([k, v]) => (v && /^b\d+$/.test(k) ? [+k.slice(1)] : [])).sort((a, b) => a - b);
+  if (bad.length) s.bad = bad;
   return { id: o.id, t0: o.t0, rev, setup: s as unknown as Setup, units, at };
 }
 /** The same set-up with a time on everything that is different from before. */
@@ -188,8 +193,8 @@ export function merge(
 }
 
 /* ---------- small enough for a text, a radio packet or a QR code ---------- */
-/** 3 since 0.3: routes follow other points and other heights, so old and new phones must not mix. */
-const VERSION = 3;
+/** 4 since 0.4: a landing can say that the signal was gone, a pack says when it was made, and a drone can have more than 255 flights. Old and new phones must not mix. */
+const VERSION = 4;
 class Out {
   a: number[] = [];
   u8(v: number): void {
@@ -341,8 +346,9 @@ export function newId(): string {
   return id === PRACTICE ? newId() : id;
 }
 
-/** Pack the log, or only what this phone learned since a moment. The set-up goes along when asked, so that a new phone can join, and whenever it changed. */
-export function pack(l: Log, since = 0, withOp = true): Uint8Array {
+/** Pack the log, or only what this phone learned since a moment. The set-up goes along when asked, so that a new phone can join, and whenever it changed.
+ *  made: the time on this phone's clock, so that the other one notices when their clocks differ. Left out of what a phone stores for itself. */
+export function pack(l: Log, since = 0, withOp = true, made = -1): Uint8Array {
   withOp ||= l.op.rev > 0 && Math.max(l.op.rev, l.opHeard ?? 0) >= since;
   const o = new Out(),
     across = acrossOf(l.op.setup);
@@ -350,14 +356,17 @@ export function pack(l: Log, since = 0, withOp = true): Uint8Array {
   o.u8(VERSION);
   o.num(idNum(l.op.id));
   o.num(across);
+  o.num(made < 0 ? 0 : made + 1);
   o.u8(withOp ? 1 : 0);
   if (withOp) o.bytes(deflateSync(strToU8(opText(l.op)), { level: 9 }));
-  const legs = [...l.legs.values()].filter((g) => Math.max(g.t, g.heard ?? 0) >= since);
+  const legs = [...l.legs.values()]
+    .filter((g) => Math.max(g.t, g.heard ?? 0) >= since)
+    .sort((a, b) => legKey(a.unit, a.n) - legKey(b.unit, b.n));
   o.num(legs.length);
   for (const g of legs) {
     o.u8(g.unit);
-    o.u8(g.n);
-    o.u8(g.state);
+    o.num(g.n);
+    o.u8(g.state + (g.mute ? 8 : 0));
     o.num(g.t);
     o.num(g.start);
     o.num(g.eta);
@@ -376,6 +385,7 @@ export function pack(l: Log, since = 0, withOp = true): Uint8Array {
 export interface News {
   id: string;
   /** squares across the map, as the sender counts them */ across: number;
+  /** when it was made, seconds since the operation began, by the sender's clock */ made?: number;
   op?: Op;
   squares: Map<number, Mark>;
   streets: Map<number, Mark>;
@@ -394,19 +404,33 @@ export function unpack(a: Uint8Array): News {
   const i = new In(a.subarray(2, a.length - 2)),
     id = idText(i.num()),
     across = i.num(),
+    made = i.num(),
     news: News = { id, across, squares: new Map(), streets: new Map(), legs: new Map() };
+  if (made) news.made = made - 1;
   if (i.u8()) news.op = readOp(id, strFromU8(inflateSync(i.bytes())));
   for (let n = i.num(); n > 0; n--) {
     const unit = i.u8(),
-      k = i.u8(),
-      state = i.u8() as State,
+      k = i.num(),
+      state = i.u8(),
       t = i.num(),
       start = i.num(),
       eta = i.num(),
       spot = i.num() - 1,
       got = i.num(),
       by = i.u8();
-    news.legs.set(legKey(unit, k), { unit, n: k, state, t, start, eta, spot, got, by, cells: getCells(i, across) });
+    news.legs.set(legKey(unit, k), {
+      unit,
+      n: k,
+      state: (state & 7) as State,
+      t,
+      start,
+      eta,
+      spot,
+      got,
+      by,
+      cells: getCells(i, across),
+      ...(state & 8 ? { mute: true } : {}),
+    });
   }
   news.squares = getMarks(i);
   news.streets = getMarks(i);
@@ -484,6 +508,22 @@ export function findings(l: Log, index: Map<number, number>, count: number, unsu
     if (q !== undefined && m.v !== unsure) s[q] = m.v ? 2 : 1;
   }
   return s;
+}
+/** Where crews lost the signal: from this spot, over this square and those of the same route within 250 m of it. size: metres of a square. */
+export function lostSignal(l: Log, index: Map<number, number>, size: number): [number, number][] {
+  const across = acrossOf(l.op.setup),
+    r: [number, number][] = [];
+  for (const g of l.legs.values()) {
+    if (g.state !== 2 || !g.mute || g.got >= g.cells.length) continue;
+    const at = g.cells[g.got];
+    for (const c of g.cells.slice(g.got)) {
+      const q = index.get(c),
+        dx = ((c % across) - (at % across)) * size,
+        dy = (Math.floor(c / across) - Math.floor(at / across)) * size;
+      if (q !== undefined && dx * dx + dy * dy < 250 * 250) r.push([g.spot, q]);
+    }
+  }
+  return r;
 }
 /** Which squares are done, and which are in someone's flight right now. 1 done, 2 taken. */
 export function skips(l: Log, index: Map<number, number>, count: number, t: number, unsure: number): Uint8Array {

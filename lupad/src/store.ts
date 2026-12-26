@@ -15,6 +15,7 @@ import {
   acrossOf,
   findings,
   legKey,
+  lostSignal,
   mark,
   merge,
   newId,
@@ -32,6 +33,7 @@ import { daylight, sun } from "./sun.ts";
 import type { Shot } from "./photo.ts";
 import { toMetres } from "./geo.ts";
 import type { Reel } from "./film.ts";
+import { hosted } from "./save.ts";
 
 export type Tab = "plan" | "fly" | "mark" | "share" | "report";
 export interface State {
@@ -70,6 +72,12 @@ export interface State {
   practice: { speed: number; offset: number; began: number } | null;
   parts: { have: number; of: number } | null;
   undo: (() => void)[];
+  /** why the work is lost when this page closes: the browser keeps nothing, or another tab of this phone holds another operation. Empty when it is kept */
+  loose: "" | "browser" | "tab";
+  /** what is wrong with the clocks of the last two phones that swapped news, in words. Empty when they agree */ clock: string;
+  /** where this phone is, once its owner has asked. It is not in the log and goes nowhere */
+  here: { lon: number; lat: number; /** metres it can be off */ off: number; at: number } | null;
+  /** the phone is looking for its place */ seek: boolean;
   v: number;
 }
 const START: Setup = {
@@ -124,6 +132,10 @@ let s: State = {
   practice: null,
   parts: null,
   undo: [],
+  loose: "",
+  clock: "",
+  here: null,
+  seek: false,
   v: 0,
 };
 const subs = new Set<() => void>(),
@@ -158,60 +170,182 @@ export const tnow = (): number =>
 export const begun = (): boolean => s.log.legs.size > 0 || s.log.squares.size > 0;
 
 /* ---------- keeping the work when the page closes ---------- */
-const KEY = "lupad-3";
-function keep(): void {
-  if (s.practice) return;
+const KEY = "lupad-4";
+interface Kept {
+  log: string;
+  me: number;
+  sent: [number, number][];
+  taken: number[];
+  heard: number;
+  watched: number[];
+  cars: [number, number][];
+  pace: [number, number][];
+  shift?: [number, number][];
+  shown: number;
+}
+/** What this page last read there or wrote. Any other text comes from Lupad in another tab of this phone. */
+let mine: string | null = null,
+  /** the log as it went into the last file: with nothing new since, nothing can get lost */ filed = "",
+  offered = "";
+const sorted = <T extends number | [number, number]>(a: Iterable<T>): T[] =>
+  [...a].sort((x, y) => +(typeof x === "number" ? x : x[0]) - +(typeof y === "number" ? y : y[0]));
+const packed = (): string => {
+  let t = "";
+  for (const x of pack(s.log, 0, true)) t += String.fromCharCode(x);
+  return btoa(t);
+};
+/** Everything worth keeping. Two tabs that know the same write the same text, so they do not answer each other for ever. */
+const asText = (): string =>
+  JSON.stringify({
+    log: packed(),
+    me: s.me,
+    sent: sorted(s.sent),
+    taken: sorted(s.taken),
+    heard: s.log.heard,
+    watched: sorted(s.watched),
+    cars: sorted(cars),
+    pace: sorted(pace),
+    shift: sorted(shift),
+    shown,
+  } satisfies Kept);
+function readKept(text: string | null | undefined): [Kept, News & { op: Op }] | null {
   try {
-    const b = pack(s.log, 0, true);
-    let t = "";
-    for (const x of b) t += String.fromCharCode(x);
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        log: btoa(t),
-        me: s.me,
-        sent: [...s.sent],
-        taken: [...s.taken],
-        heard: s.log.heard,
-        watched: [...s.watched],
-        cars: [...cars],
-        pace: [...pace],
-        shown,
-      }),
-    );
+    const j = JSON.parse(text ?? "") as Kept,
+      n = unpack(Uint8Array.from(atob(j.log), (c) => c.charCodeAt(0)));
+    return n.op ? [j, n as News & { op: Op }] : null;
   } catch {
-    /* storage is full or switched off: the Share tab still saves a file */
+    return null;
   }
 }
-function restore(): boolean {
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (!j) return false;
-    const n = unpack(Uint8Array.from(atob(j.log), (c) => c.charCodeAt(0)));
-    if (!n.op) return false;
-    s.log = { op: n.op, squares: n.squares, streets: n.streets, legs: n.legs, heard: j.heard ?? 0 };
-    s.me = j.me ?? -1;
-    s.sent = new Map(j.sent);
-    s.taken = new Set(j.taken);
-    s.watched = new Set(j.watched);
-    for (const [k, v] of j.cars ?? []) cars.set(k, v);
-    for (const [k, v] of j.pace ?? []) pace.set(k, v);
-    shown = j.shown ?? 0;
-    /* what came from others may be new to the next one: pass it on once more */
-    const t = Math.round(tnow());
-    s.log.opHeard = t;
-    for (const m of [...n.squares.values(), ...n.streets.values()]) if (m.by !== who()) m.got = t;
-    for (const g of n.legs.values()) if (g.by !== who()) g.heard = t;
-    return true;
-  } catch {
-    return false;
+/** The tab has a memory of its own, its name. It lives through a reload, also where a page may store nothing, but not through closing the tab. */
+const TAB = "lupad:",
+  tabText = (): string | null =>
+    typeof window !== "undefined" && window.name.startsWith(TAB) ? window.name.slice(TAB.length) : null;
+const works = (n: News): boolean => n.legs.size > 0 || n.squares.size > 0;
+/** Go on from what was kept. */
+function adopt([j, n]: [Kept, News & { op: Op }]): void {
+  s.log = { op: n.op, squares: n.squares, streets: n.streets, legs: n.legs, heard: j.heard ?? 0 };
+  s.me = j.me ?? -1;
+  s.sent = new Map(j.sent);
+  s.taken = new Set(j.taken);
+  s.watched = new Set(j.watched);
+  s.undo = [];
+  for (const [m, a] of [
+    [cars, j.cars],
+    [pace, j.pace],
+    [shift, j.shift],
+  ] as const) {
+    m.clear();
+    for (const [k, v] of a ?? []) m.set(k, v);
   }
+  shown = j.shown ?? 0;
+  /* what came from others may be new to the next one: pass it on once more */
+  const t = Math.round(tnow());
+  s.log.opHeard = t;
+  for (const m of [...n.squares.values(), ...n.streets.values()]) if (m.by !== who()) m.got = t;
+  for (const g of n.legs.values()) if (g.by !== who()) g.heard = t;
+}
+/** Another tab of this phone has stored something. False when that is another operation, and both have work in them. */
+function other(text: string): boolean {
+  const k = readKept(text);
+  if (!k) return true;
+  const [j, n] = k,
+    had = opText(s.log.op);
+  if (n.id !== s.log.op.id) {
+    if (!works(n)) return true; // nothing in there to lose
+    if (begun()) return false;
+    adopt(k);
+  } else if (asText() === mine)
+    adopt(k); // nothing new here since: go on where the other tab is
+  else {
+    merge(s.log, n, Math.round(tnow()));
+    s.log.heard = Math.max(s.log.heard, j.heard ?? 0);
+    s.me = j.me ?? s.me;
+    for (const [a, b] of j.sent ?? []) s.sent.set(a, Math.max(b, s.sent.get(a) ?? 0));
+    for (const x of j.taken ?? []) s.taken.add(x);
+    for (const x of j.watched ?? []) s.watched.add(x);
+    shown = Math.max(shown, j.shown ?? 0);
+  }
+  mine = text;
+  if (opText(s.log.op) !== had) void setArea();
+  set({ log: s.log });
+  return true;
+}
+function keep(): void {
+  timer = 0;
+  if (s.practice) return;
+  let loose: State["loose"] = "";
+  try {
+    const there = localStorage.getItem(KEY);
+    if (there && there !== mine && !other(there)) loose = "tab";
+    else {
+      const text = asText();
+      if (text !== there) localStorage.setItem(KEY, text);
+      mine = text;
+      if (tabText()) window.name = "";
+    }
+  } catch {
+    loose = "browser"; // storage is full or switched off
+  }
+  if (loose) {
+    if (typeof window !== "undefined" && window === window.top) window.name = TAB + asText();
+    if (filed === packed()) loose = "";
+  }
+  if (loose !== s.loose) set({ loose });
+}
+/** The whole log is in a file now. */
+export const wasFiled = (): void => {
+  filed = offered;
+  if (s.loose) set({});
+};
+function restore(): void {
+  let text: string | null = null;
+  try {
+    text = localStorage.getItem(KEY);
+    mine = text;
+  } catch {
+    /* this browser keeps nothing: keep() will say so */
+  }
+  /* only there when the last try to store failed, so it is the newer one */
+  const tab = tabText(),
+    k = readKept(tab) ?? readKept(text);
+  if (k) adopt(k);
+  if (begun()) s.tab = "fly"; // the phone closed the page in the middle of the work
+  if (tab) mine = null;
+}
+/** Two tabs of one phone stay one, and the last tap is stored before the phone puts the page to sleep. */
+function watchTabs(): void {
+  if (typeof document === "undefined") return;
+  const look = (): void => {
+    if (s.practice) return;
+    try {
+      const there = localStorage.getItem(KEY);
+      if (there && there !== mine && !other(there)) keep();
+    } catch {
+      /* no storage, no other tabs */
+    }
+  };
+  addEventListener("storage", (e) => {
+    if (e.key === KEY) look();
+  });
+  const flush = (): void => {
+    if (!timer) return;
+    clearTimeout(timer);
+    keep();
+  };
+  document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? flush() : look()));
+  addEventListener("pagehide", flush);
+  addEventListener("beforeunload", (e) => {
+    flush();
+    if (s.loose && begun() && !s.practice) e.preventDefault();
+  });
 }
 
 export async function begin(module: WebAssembly.Module, loader: (id: string) => Promise<Uint8Array>): Promise<void> {
   wasm = module;
   load = loader;
   restore();
+  watchTabs();
   await setArea();
   try {
     set({ around: readAround(await load("around")) });
@@ -228,8 +362,9 @@ async function setArea(): Promise<void> {
       a = readArea(await load(id));
       areas.set(id, a);
     }
+    const made = await WebAssembly.instantiate(wasm, {});
     if (s.log.op.setup.area !== id) return;
-    const p = new Planner(wasm, a);
+    const p = new Planner(made, a);
     set({ planner: p, busy: "" });
     configure();
   } catch (e) {
@@ -263,6 +398,7 @@ export function change(setup: Partial<Setup>, units?: Unit[]): void {
     n.first = [];
     n.box = undefined;
     n.own = undefined;
+    n.bad = undefined;
     if (!units) for (const x of u) x.base = -1;
   }
   /* once another phone can have this set-up, every change carries its time */
@@ -282,13 +418,26 @@ export function editUnit(i: number, p: Partial<Unit>): void {
     ),
   );
 }
-export const dropUnit = (i: number): void =>
-  change(
-    {},
-    s.log.op.units
-      .filter((_, k) => k !== i)
-      .map((u, k) => ({ ...u, name: /^Drone \d+$/.test(u.name) ? `Drone ${k + 1}` : u.name })),
-  );
+/** Another phone can have this set-up, so every drone keeps its number from now on. */
+export const settled = (): boolean => begun() || shown >= 0;
+/** Drone i flies no more today: it is broken, or its crew has gone home. The others take over its part. Its place in the list stays,
+ *  because every crew's phone knows its own drone by that place. Before anybody else can have the list, it is simply taken off. */
+export function retire(i: number): void {
+  if (!settled()) {
+    change(
+      {},
+      s.log.op.units
+        .filter((_, k) => k !== i)
+        .map((u, k) => ({ ...u, name: /^Drone \d+$/.test(u.name) ? `Drone ${k + 1}` : u.name })),
+    );
+    return;
+  }
+  const g = current(i);
+  if (g?.state === 5) return; // it has to land first, or be lost
+  if (g && runs(i)) step(g, { state: 3 });
+  editUnit(i, { out: true });
+  say(`${s.log.op.units[i].name} is out of action. The others take over its part. The Plan tab brings it back.`);
+}
 
 /* ---------- forecast, in a worker so that the screen never freezes ---------- */
 let worker: Worker | null = null,
@@ -408,7 +557,9 @@ export function batteryWait(k: number): number {
   for (const g of legsOf(k))
     if (g.state === 2 || g.state === 5) {
       const h = first(hub);
-      pack[first(pack)] = hub[h] = Math.max(g.eta, hub[h]) + model(u.model).charge * 60;
+      /* a phone whose clock was put back has landings in the future */
+      pack[first(pack)] = hub[h] =
+        Math.max(g.state === 2 ? Math.min(g.eta, tnow()) : g.eta, hub[h]) + model(u.model).charge * 60;
     }
   return Math.max(0, Math.min(...pack) - tnow());
 }
@@ -483,6 +634,7 @@ export const quietFor = (): number =>
 export function planNext(k: number, at?: number): boolean {
   const p = s.planner;
   if (!p || s.log.op.units[k].out || tooWindy(k)) return false;
+  p.mute = lostSignal(s.log, p.index, p.setup.size);
   const t = tnow(),
     n = (legsOf(k).at(-1)?.n ?? 0) + 1,
     quiet = quietFor(),
@@ -558,8 +710,8 @@ export const tookOff = (g: Leg): void => {
   step(g, { state: 5, start: t, eta: t + g.eta - g.start });
 };
 /** The flight is over. dry: the crew watched it, so every square without a mark was dry as far as they saw. */
-export function landed(g: Leg, got: number, dry = false): void {
-  step(g, { state: 2, got, eta: Math.round(tnow()) });
+export function landed(g: Leg, got: number, dry = false, mute = false): void {
+  step(g, { state: 2, got, eta: Math.round(tnow()), ...(mute ? { mute } : {}) });
   if (!dry) return;
   const t = Math.round(tnow()),
     by = who();
@@ -680,19 +832,88 @@ export function again(g: Leg, spot?: number): void {
     );
 }
 /** The same, for a crew that has had the time to drive to the spot of the old plan and waits there, for a battery or for the wind. */
+/** The crew stands there and cannot take off: people, trees, a fence. No plan sends anybody there again, on any phone. */
+export function badSpot(g: Leg): void {
+  const b = s.log.op.setup.bad ?? [];
+  if (g.state !== 1) return;
+  cars.set(g.unit, s.planner!.beside(g.spot));
+  if (!b.includes(g.spot)) change({ bad: [...b, g.spot].sort((x, y) => x - y) });
+  again(g);
+  say("Marked for every crew. No plan sends anybody to that spot again.");
+}
 export function renew(g: Leg): void {
   const m = driveTime(g);
   if (m && tnow() - g.t > m * 60) cars.set(g.unit, s.planner!.beside(g.spot));
   again(g);
 }
-/** The crew tapped its own take-off spot on the map. */
-export function ownSpot(x: number, y: number): void {
-  const k = s.pick,
-    p = s.planner;
+/** Where this phone is on the map of this area, in metres. Null when nobody asked, or when the last word is over a minute old. */
+export function hereAt(): { x: number; y: number; off: number } | null {
+  const a = s.planner?.area,
+    h = s.here;
+  if (!a || !h || Date.now() - h.at > 60000) return null;
+  const [e, n] = toMetres(h.lon, h.lat, a.zone);
+  return { x: e - a.box[0], y: n - a.box[1], off: h.off };
+}
+let watch: number | undefined, poll: ReturnType<typeof setInterval> | undefined;
+/** The phone's own satellite receiver, which needs no signal. It runs while somebody wants to see where the crew stands. */
+export function locate(on: boolean): void {
+  const g = typeof navigator === "undefined" ? undefined : navigator.geolocation;
+  if (watch !== undefined) g?.clearWatch(watch);
+  watch = undefined;
+  clearInterval(poll);
+  if (!on) {
+    set({ here: null, seek: false });
+    return;
+  }
+  const no = (why: string): void => {
+    locate(false);
+    say(why, 12000);
+  };
+  if (!g || !window.isSecureContext || hosted()) {
+    no(
+      hosted()
+        ? "This view may not ask the phone where it is. Lupad on a website of its own may."
+        : "A page opened from a file may not ask this phone where it is. Lupad on a website may.",
+    );
+    return;
+  }
+  set({ seek: true });
+  const how = { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 },
+    found = ({ coords: c }: GeolocationPosition): void => {
+      const h = s.here;
+      if (watch === undefined) return; // switched off in the meantime
+      /* a phone that lies still need not redraw the page every second */
+      if (h && Date.now() - h.at < 10000 && Math.abs(h.lon - c.longitude) + Math.abs(h.lat - c.latitude) < 0.00002)
+        return;
+      set({ here: { lon: c.longitude, lat: c.latitude, off: Math.max(1, c.accuracy), at: Date.now() }, seek: false });
+    },
+    lost = (e: GeolocationPositionError): void => {
+      if (e.code === 1)
+        no("This phone does not tell the page where it is. Allow the location for it in the browser's settings.");
+      else if (!s.here) say("No position yet. Hold the phone under the open sky.", 9000);
+    };
+  watch = g.watchPosition(found, lost, how);
+  /* some phones only speak up when they have moved, and an old place counts for a minute */
+  poll = setInterval(() => g.getCurrentPosition(found, lost, how), 20000);
+}
+/** The crew tapped its own take-off spot on the map, or stands on it. */
+export function ownSpot(x: number, y: number, k = s.pick): void {
+  const p = s.planner;
   if (k === null || !p) return;
   /* six places for every phone. One person for all drones may also use those of crews that do not exist */
   const o = s.log.op.setup.own ?? [],
-    first = (s.me + 1) * 6,
+    use = (i: number): void => {
+      const g = current(k);
+      if (g?.state === 1) again(g, i);
+      else if (!g) planNext(k, i);
+    },
+    near = o.findIndex((q, i) => !!q && Math.hypot(q[0] - x, q[1] - y) < 25 && p.spotOk(p.area.spots.length + i));
+  if (near >= 0) {
+    set({ pick: null });
+    use(p.area.spots.length + near); // somebody has stood here before
+    return;
+  }
+  const first = (s.me + 1) * 6,
     free = Array.from({ length: s.me < 0 ? OWN : 6 }, (_, i) => first + i).find(
       (i) => !o[i] && (s.me >= 0 || i < 6 || i >= (s.log.op.units.length + 1) * 6),
     );
@@ -718,9 +939,7 @@ export function ownSpot(x: number, y: number): void {
     say("Not from there. That place is inside the airport circle, under a power line, or right beside something tall.");
     return;
   }
-  const g = current(k);
-  if (g?.state === 1) again(g, i);
-  else if (!g) planNext(k, i);
+  use(i);
 }
 /** Things a crew must know about this flight before it leaves. */
 export function warnings(g: Leg): string[] {
@@ -736,6 +955,8 @@ export function warnings(g: Leg): string[] {
     const n = [...s.log.squares.values()].filter((m) => m.t > g.t && m.v > 0 && m.v !== UNSURE).length;
     if (n) out.push(`${n} more square${n > 1 ? "s" : ""} with news since this plan. Plan it again.`);
   }
+  if (g.state === 1 && s.log.op.setup.bad?.includes(g.spot))
+    out.push("Somebody could not take off from that spot. Plan it again before you drive there.");
   const l = lightLeft(),
     clock = (d: Date): string => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   if (g.state === 1 && l !== null && l < f.secs)
@@ -898,23 +1119,36 @@ let shown = -1;
 export function codes(to: number | null, size: number): string[] {
   const since = to === null ? 0 : (s.sent.get(to) ?? 0);
   shown = Math.round(tnow());
-  return toText(pack(s.log, since, !since), size);
+  return toText(pack(s.log, since, !since, shown), size);
 }
-export const wholeLog = (): string => codes(null, 1e7)[0];
+export const wholeLog = (): string => {
+  offered = packed();
+  return codes(null, 1e7)[0];
+};
 /** One of the others has this phone's news, as it was at that moment. */
 export const markSent = (to = -1, at = shown): void =>
   set({ sent: new Map(s.sent).set(to, Math.max(1, s.sent.get(to) ?? 0, Math.round(at))) });
-/** News from the future means that one of the two phones shows the wrong time. Gives the minutes, or 0 when all is well. */
-function clockOff(n: News): number {
-  let t = -Infinity;
+const lasts = (secs: number): string =>
+  secs < 90
+    ? "a minute"
+    : secs < 5400
+      ? `${Math.round(secs / 60)} minutes`
+      : `${(secs / 3600).toFixed(1).replace(".0", "")} hours`;
+/** One of the two phones shows the wrong time: news from the future says so, and so does a code that is old although it came straight from the other screen (live).
+ *  A phone that was empty and has had no signal since can be hours or days off. Then old news wins over new, and nobody sees which drone is still in the air. */
+function clockOff(n: News, live: boolean): string {
+  if (s.practice) return "";
+  const here = (Date.now() - s.log.op.t0) / 1000;
+  let t = Math.max(n.made ?? -Infinity, n.op ? n.op.rev : -Infinity);
   for (const m of [n.legs, n.squares, n.streets]) for (const x of m.values()) t = Math.max(t, x.t);
-  const d = t - (Date.now() - s.log.op.t0) / 1000;
-  return d > 150 && !s.practice ? Math.round(d / 60) : 0;
+  if (t - here > 150)
+    return `The other phone's clock is ${lasts(t - here)} ahead of this one. Set both to the right time, or old news can win over new.`;
+  if (live && n.made !== undefined && here - n.made > 1200)
+    return `By this phone's clock that code was made ${lasts(here - n.made)} ago. If the other phone has only now put it up, one of the two clocks is wrong. Set it right, or old news can win over new.`;
+  return "";
 }
-const CLOCK = (m: number): string =>
-  `The other phone's clock is ${m} minutes ahead of this one. Set both to the same time, or old news can win over new.`;
-/** News from another phone, as text: one part of a message, a whole one, or a chat with several. True when something was read. */
-export async function take(text: string): Promise<boolean> {
+/** News from another phone, as text: one part of a message, a whole one, or a chat with several. live: straight from the other phone's screen. True when something was read. */
+export async function take(text: string, live = false): Promise<boolean> {
   let r: { news: News[]; have: number; of: number };
   try {
     r = collect.add(text);
@@ -927,14 +1161,14 @@ export async function take(text: string): Promise<boolean> {
     facts = 0;
   for (const n of r.news.sort((a, b) => +!!b.op - +!!a.op)) {
     const had = known();
-    read = (await takeOne(n)) || read;
+    read = (await takeOne(n, live)) || read;
     facts += Math.max(0, known() - had);
   }
   if (read && r.news.length > 1) say(`${r.news.length} messages read, ${facts} new squares and streets in them.`);
   return read;
 }
 const known = (): number => s.log.squares.size + s.log.streets.size;
-async function takeOne(n: News): Promise<boolean> {
+async function takeOne(n: News, live: boolean): Promise<boolean> {
   if (n.id === PRACTICE) {
     say("That code comes from a practice run. Its water is made up, so it stays out.");
     return false;
@@ -956,11 +1190,12 @@ async function takeOne(n: News): Promise<boolean> {
     const c = merge(s.log, n, t);
     s.log.heard = s.log.opHeard = t;
     shown = t;
-    const off = clockOff(n);
-    set({ log: s.log, me, tab: "fly" });
+    set({ log: s.log, me, tab: "fly", clock: clockOff(n, live) });
     await setArea();
-    if (off) say(CLOCK(off), 20000);
-    else say(`Joined operation ${n.id.toUpperCase()} with ${c} facts.`);
+    say(
+      `Joined operation ${n.id.toUpperCase()}, which began ${lasts(t)} ago. ${c ? `${c} facts so far.` : "Nobody has flown yet."}`,
+      9000,
+    );
     return true;
   }
   if (n.across !== acrossOf(s.log.op.setup) && (begun() || !n.op)) {
@@ -971,11 +1206,9 @@ async function takeOne(n: News): Promise<boolean> {
     t = Math.round(tnow()),
     c = merge(s.log, n, t);
   s.log.heard = t;
-  set({ log: s.log });
-  const off = clockOff(n);
+  set({ log: s.log, clock: clockOff(n, live) });
   if (opText(s.log.op) !== had) await setArea();
-  if (off) say(CLOCK(off), 20000);
-  else say(c ? `${c} new facts taken in.` : "Nothing new in there.");
+  say(c ? `${c} new facts taken in.` : "Nothing new in there.");
   return true;
 }
 /** Everything on this phone that belongs to one operation and is not in its log. */
@@ -1000,6 +1233,7 @@ function clean(): void {
     me: -1,
     undo: [],
     parts: null,
+    clock: "",
   });
 }
 export function fresh(): void {
@@ -1007,7 +1241,7 @@ export function fresh(): void {
   clean();
   s.log = newLog(
     freshOp(
-      { ...o.setup, own: undefined },
+      { ...o.setup, own: undefined, bad: undefined },
       o.units.map((u) => ({ ...u, out: false, base: u.base < (s.planner?.area.spots.length ?? 0) ? u.base : -1 })),
     ),
   );

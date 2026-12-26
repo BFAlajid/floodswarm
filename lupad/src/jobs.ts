@@ -1,4 +1,5 @@
-/** What a crew is looking for. The planner, the marking buttons and the report all read this list, so a new job is one new entry. */
+/** What a crew is looking for. The planner, the marking buttons and the report all read this list, so a new job is one new entry.
+ *  The colours of one job stay apart for people who cannot tell red from green, or blue from violet, by day and by night. */
 export interface Level {
   v: number;
   name: string;
@@ -35,9 +36,9 @@ export const JOBS: Job[] = [
     over: "streets",
     levels: [
       { v: 0, name: "Dry", hint: "Road visible", color: "#2f9e62", dark: "#45c483", bad: 0 },
-      { v: 1, name: "Under 0.5\u00a0m", hint: "To the knee", color: "#6cc0ea", dark: "#9bdcff", bad: 1 },
-      { v: 2, name: "0.5 to 1.5\u00a0m", hint: "Car doors under", color: "#2368b8", dark: "#4f9df0", bad: 2 },
-      { v: 3, name: "Over 1.5\u00a0m", hint: "Car roofs under", color: "#4c1690", dark: "#b388ff", bad: 3 },
+      { v: 1, name: "Under 0.5\u00a0m", hint: "To the knee", color: "#6cc0ea", dark: "#d6f1ff", bad: 1 },
+      { v: 2, name: "0.5 to 1.5\u00a0m", hint: "Car doors under", color: "#2368b8", dark: "#2f78e0", bad: 2 },
+      { v: 3, name: "Over 1.5\u00a0m", hint: "Car roofs under", color: "#4c1690", dark: "#b9a2ff", bad: 3 },
       unsure,
     ],
     weights: [
@@ -54,9 +55,9 @@ export const JOBS: Job[] = [
     what: "Can a truck get through?",
     over: "streets",
     levels: [
-      { v: 0, name: "Open", hint: "Trucks pass", color: "#2f9e62", dark: "#45c483", bad: 0 },
-      { v: 1, name: "One lane", hint: "Pass with care", color: "#d69e2e", dark: "#f0b93f", bad: 1 },
-      { v: 2, name: "Closed", hint: "Nothing passes", color: "#c53030", dark: "#ff6b6b", bad: 3 },
+      { v: 0, name: "Open", hint: "Trucks pass", color: "#0d8f98", dark: "#3cc9d6", bad: 0 },
+      { v: 1, name: "One lane", hint: "Pass with care", color: "#dba51c", dark: "#fdc23a", bad: 1 },
+      { v: 2, name: "Closed", hint: "Nothing passes", color: "#a5161b", dark: "#f0475a", bad: 3 },
       unsure,
     ],
     weights: [
@@ -73,9 +74,9 @@ export const JOBS: Job[] = [
     what: "How badly are the houses hit?",
     over: "streets",
     levels: [
-      { v: 0, name: "No damage", hint: "Roofs in place", color: "#2f9e62", dark: "#45c483", bad: 0 },
-      { v: 1, name: "Partly", hint: "Roofs or walls gone", color: "#d69e2e", dark: "#f0b93f", bad: 1 },
-      { v: 2, name: "Totally", hint: "Collapsed", color: "#c53030", dark: "#ff6b6b", bad: 3 },
+      { v: 0, name: "No damage", hint: "Roofs in place", color: "#0d8f98", dark: "#3cc9d6", bad: 0 },
+      { v: 1, name: "Partly", hint: "Roofs or walls gone", color: "#dba51c", dark: "#fdc23a", bad: 1 },
+      { v: 2, name: "Totally", hint: "Collapsed", color: "#a5161b", dark: "#f0475a", bad: 3 },
       unsure,
     ],
     weights: [
@@ -92,9 +93,9 @@ export const JOBS: Job[] = [
     what: "People, boats, livestock, oil, fire, crops. Draw the area first.",
     over: "ground",
     levels: [
-      { v: 0, name: "Nothing", hint: "Checked and clear", color: "#2f9e62", dark: "#45c483", bad: 0 },
-      { v: 1, name: "Look closer", hint: "Send someone", color: "#d69e2e", dark: "#f0b93f", bad: 1 },
-      { v: 2, name: "Found", hint: "This is it", color: "#c53030", dark: "#ff6b6b", bad: 3 },
+      { v: 0, name: "Nothing", hint: "Checked and clear", color: "#0d8f98", dark: "#3cc9d6", bad: 0 },
+      { v: 1, name: "Look closer", hint: "Send someone", color: "#dba51c", dark: "#fdc23a", bad: 1 },
+      { v: 2, name: "Found", hint: "This is it", color: "#a5161b", dark: "#f0475a", bad: 3 },
       unsure,
     ],
     weights: [

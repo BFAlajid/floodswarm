@@ -46,9 +46,9 @@ with sync_playwright() as pw:
     p.click("text=Plan the first flights")
     p.wait_for_timeout(700)
     c = lambda i: p.locator(".card").nth(i)
-    f = got(p, c(0).get_by_text("Save the flight file"))
+    f = got(p, c(0).locator("button:has-text('Save the flight file')"))
     ok("Litchi csv", f.suffix == ".csv" and f.read_text().startswith("latitude,longitude"), f.name)
-    f = got(p, c(1).get_by_text("Save the flight file"))
+    f = got(p, c(1).locator("button:has-text('Save the flight file')"))
     n = zipfile.ZipFile(f).namelist()
     ok("ArduPilot files", sorted(x.split(".")[-1] for x in n) == ["plan", "plan", "waypoints"], n)
     f = got(p, c(2).get_by_text("Save the flight sheet"))
@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     c(3).locator("summary:has-text('How to load')").click()
     c(3).locator("input[type=file]").set_input_files(str(d))
     p.wait_for_timeout(300)
-    f = got(p, c(3).get_by_text("Save the flight file"))
+    f = got(p, c(3).locator("button:has-text('Save the flight file')"))
     x = zipfile.ZipFile(f).read("wpmz/waylines.wpml").decode()
     ok(
         "DJI Fly file takes over codes and name",
@@ -158,6 +158,45 @@ with sync_playwright() as pw:
     ok("damage report", "damaged houses" in r.inner_text(".lead"), r.inner_text(".lead"))
     f = got(r, r.locator('button:has-text("Incident table")'))
     ok("damage table", "Damaged Houses" in f.read_text("utf-8-sig"))
+    # the signal was gone behind a hill, and a spot where nobody can take off
+    s = new()
+    s.click('role=button[name="2 km permit"]')
+    s.wait_for_timeout(400)
+    s.click("text=Plan the first flights")
+    s.wait_for_timeout(700)
+    k = s.locator(".card").nth(0)
+    legs = lambda: s.evaluate(
+        "[...lupadMap.look.log.legs.values()].filter(g=>g.unit===0).map(g=>({n:g.n,state:g.state,spot:g.spot,got:g.got,mute:!!g.mute,cells:g.cells}))"
+    )
+    k.get_by_text("It took off").click()
+    k.get_by_text("It landed").click()
+    ok("nothing about the signal when it filmed everything", not k.get_by_text("the signal was gone").count())
+    k.locator("input[type=range]").fill("12")
+    k.locator("label:has-text('the signal was gone') input").check()
+    k.locator("button.go").click()
+    s.wait_for_timeout(300)
+    one = legs()[-1]
+    ok("the log says that the signal was gone", one["mute"] and one["got"] == 12, one["got"])
+    k.get_by_text("Plan its next flight").click()
+    s.wait_for_timeout(700)
+    two = legs()[-1]
+    lost = one["cells"][12]
+    ok("not sent there from that spot again", two["spot"] != one["spot"] or lost not in two["cells"], two["spot"])
+    k.locator("summary:has-text('Take off somewhere else')").click()
+    k.get_by_text("Nobody can take off here").click()
+    s.wait_for_timeout(700)
+    three = legs()[-1]
+    ok(
+        "another spot after one of no use",
+        three["n"] > two["n"] and three["spot"] != two["spot"],
+        (two["spot"], three["spot"]),
+    )
+    tab(s, "Plan")
+    s.wait_for_timeout(200)
+    ok("the Plan tab counts it", "1 take-off spot marked as of no use" in s.inner_text(".panel"))
+    s.click("text=Use it again")
+    s.wait_for_timeout(300)
+    ok("and gives it back", "of no use" not in s.inner_text(".panel"))
     ok("no errors", not errs, errs[:3])
     b.close()
 print(f"{len(bad)} FAILED {bad}" if bad else "all passed")

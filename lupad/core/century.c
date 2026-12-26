@@ -13,7 +13,8 @@
  * GROUPS=<file with one byte per street piece of the job> adds a line per storm: for each group the minutes, on
  * average, until the command post hears of the first flooded street in it, and the share of runs where it did.
  *
- * Prints for each storm: id, flooded pieces, share within reach, flights, share seen twice, broken safety rules, wind;
+ * Prints for each storm: id, flooded pieces, share within reach, flights, share seen twice, broken safety rules, wind,
+ * flights a run that came home because a hill cut the signal;
  * counts per 2 minutes of daylight for three clocks: over it, marked by a crew, known to the command post; the share
  * known by the first evening; and the same counts for every street of the town, wet or dry. The clock starts at the
  * first take-off and stands still at night.
@@ -69,7 +70,7 @@ int main(int argc, char **argv) {
     np = h[0];
     no = h[1];
     ns = h[2];
-    static u8 few[MAXS];
+    static u8 few[MAXS]; /* not used any more */
     rd(PC, 16, np, f);
     rd(PL, 1, np, f);
     rd(PK, 1, np, f);
@@ -86,7 +87,11 @@ int main(int argc, char **argv) {
     rd(RO, 4, nr, f);
     rd(&nw, 4, 1, f);
     rd(WR, 24, nw, f);
+    rd(FINE, 2, FW * FH, f);
+    rd(RAW, 2, RW * RH, f);
     fclose(f);
+    LINK = opt("hills", 1) > 0; /* hills=0: the planner does not know that a hill cuts the signal */
+    RAWS = opt("signal", 1) > 0; /* signal=0: and in this replay it does not */
     for (int j = 0; j < 5; j++)
         for (int i = 0; i < 4; i++)
             WT[i][j] = (float)((i > 1 ? 1 : i ? opt("w1", .7) : opt("w0", .3)) * (j < 4 ? 1 : .15));
@@ -111,7 +116,7 @@ int main(int argc, char **argv) {
                    opt("quiet", .01),
                    0};
     for (int i = 0; i < G_LAST; i++) G[i] = s0[i];
-    for (int i = 0; i < ns; i++) STOP[i] = range > 600 || few[i];
+    for (int i = 0; i < ns; i++) STOP[i] = 1;
     LK[0] = (float)opt("near", LK[0]);
     if (squares() < 0) return 4;
     ready(105);
@@ -198,9 +203,20 @@ int main(int argc, char **argv) {
         static double gs[256], gn[256];
         memset(gs, 0, sizeof gs);
         memset(gn, 0, sizeof gn);
-        double known = 0, idle[3] = {0}, air = 0, cut = 0, fly = 0, twice = 0, sqs = 0, bad = 0, dusk = 0;
+        double known = 0, idle[3] = {0}, air = 0, cut = 0, fly = 0, twice = 0, sqs = 0, bad = 0, dusk = 0, quiet = 0;
         while (hours_ && dusk < hours_ && SKY[(int)dusk][2] > 0) dusk++;
+        /* debris: the share of the streets that trees and poles close as well. badspot: the share of the take-off spots
+         * that turn out to be of no use. Drawn anew for every run */
+        static u8 water[MAXP];
+        double debris = opt("debris", 0), badspot = opt("badspot", 0);
+        memcpy(water, WP, (size_t)nr);
         for (long r = 0; r < runs; r++) {
+            if (debris > 0 || badspot > 0) {
+                u64 z = (u64)(first + r) * 0x9E3779B97F4A7C15ull + 12345;
+#define DRAW ((z = z * 6364136223846793005ull + 1442695040888963407ull), (double)(z >> 40) / 16777216.)
+                for (int p = 0; p < nr; p++) WP[p] = water[p] || (RK[p] < 4 && DRAW < debris);
+                for (int i = 0; i < ns; i++) BADSPOT[i] = DRAW < badspot;
+            }
             G[G_WX] = wind * si;
             G[G_WY] = wind * c;
             for (int k = 0; k < nd; k++) {
@@ -245,7 +261,8 @@ int main(int argc, char **argv) {
                                   opt("find", 15),
                                   .012,
                                   from,
-                                  hours_};
+                                  hours_,
+                                  opt("early", 0)};
             for (int i = 0; i < M_LAST; i++) M[i] = set[i];
             simulate();
             fly += OUT[O_FLIGHTS];
@@ -254,7 +271,8 @@ int main(int argc, char **argv) {
             cut += OUT[O_CUT];
             twice += OUT[O_TWICE];
             sqs += OUT[O_SQUARES];
-            bad += OUT[O_BADAIR] + OUT[O_BADLOW] + OUT[O_BADTOWER] + OUT[O_FLAT];
+            bad += OUT[O_BADAIR] + OUT[O_BADLOW] + OUT[O_BADTOWER] + OUT[O_FLAT] + OUT[O_BADLINK];
+            quiet += OUT[O_NOLINK];
             if (groups) {
                 double t[256];
                 for (int i = 0; i < 256; i++) t[i] = BIG;
@@ -276,8 +294,8 @@ int main(int argc, char **argv) {
                     hist[2][bin_(HEARD[q])] += WV[q];
                 }
         }
-        printf("%d,%d,%.4f,%.2f,%.4f,%.0f,%.0f", id, all, all ? (double)near / all : 0, fly / runs,
-               sqs > 0 ? twice / sqs : 0, bad, wind);
+        printf("%d,%d,%.4f,%.2f,%.4f,%.0f,%.0f,%.3f", id, all, all ? (double)near / all : 0, fly / runs,
+               sqs > 0 ? twice / sqs : 0, bad, wind, quiet / runs);
         for (int k = 0; k < 3; k++)
             for (int i = 0; i <= H; i++) printf(",%.0f", hist[k][i]);
         printf(",%.4f", hours_ && near ? known / runs / near : -1);

@@ -13,11 +13,13 @@ export interface Row {
   by: number[];
   worst: number;
   streets: { name: string; v: number; m: number }[];
+  /** when water, a closed road or damage was seen there: the first and the last time, seconds since the operation began */ from: number;
   last: number;
 }
 export interface Summary {
   rows: Row[];
-  /** metres of street in squares that may not be flown today */ shut: number;
+  /** metres of street that no drone may look at: inside the airport circle */ circle: number;
+  /** and beside a power line or a tower, or on ground too steep to keep the height */ shut: number;
   all: number;
   seen: number;
   by: number[];
@@ -54,6 +56,7 @@ export function summary(p: Planner, l: Log, job: Job, unsureNow: (c: number) => 
     names = new Map<string, { name: string; v: number; m: number; b: number }>();
   const s: Summary = {
     rows: [],
+    circle: 0,
     shut: 0,
     all: 0,
     seen: 0,
@@ -80,6 +83,7 @@ export function summary(p: Planner, l: Log, job: Job, unsureNow: (c: number) => 
           by: Array(n).fill(0),
           worst: 0,
           streets: [],
+          from: Infinity,
           last: 0,
         };
         rows.set(b, r);
@@ -87,15 +91,17 @@ export function summary(p: Planner, l: Log, job: Job, unsureNow: (c: number) => 
       r.all += m;
       s.all += m;
       if (v[i] < 0) {
-        if (why[q]) s.shut += m;
+        if (why[q] === 1) s.circle += m;
+        else if (why[q]) s.shut += m;
         continue;
       }
       r.seen += m;
       s.seen += m;
       r.by[v[i]] += m;
       s.by[v[i]] += m;
-      r.last = Math.max(r.last, t[i]);
       if (v[i] > 0) {
+        r.from = Math.min(r.from, t[i]);
+        r.last = Math.max(r.last, t[i]);
         r.worst = Math.max(r.worst, v[i]);
         const nm = a.names[a.street[i]];
         if (nm) {
@@ -126,9 +132,10 @@ export function summary(p: Planner, l: Log, job: Job, unsureNow: (c: number) => 
 }
 export const km = (m: number): string =>
   m >= 9950 ? Math.round(m / 1000).toString() : m >= 50 ? (m / 1000).toFixed(1) : m > 0 ? "under 0.1" : "0";
+/** A text that starts like a formula gets an apostrophe, so that a spreadsheet shows it and does not run it. */
 const cell = (s: string | number): string => {
-  const t = String(s);
-  return /[",\n]/.test(t) || /^[=+\-@]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  const t = typeof s === "string" && /^[=+\-@\t]/.test(s) ? `'${s}` : String(s);
+  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 };
 const csv = (rows: (string | number)[][]): string =>
   "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
@@ -202,21 +209,33 @@ export function ndrrmc(s: Summary, job: Job, l: Log): string {
         r.town,
         r.name,
         job.report.type,
-        day(r.last),
-        hour(r.last),
+        day(r.from),
+        hour(r.from),
         mark(l) + what(r),
         "",
-        `${mark(l)}Seen from a drone. ${Math.round((r.seen / r.all) * 100)}% of its streets checked so far.`,
+        `${mark(l)}Seen from a drone${r.last - r.from > 60 ? `, last at ${hour(r.last)}` : ""}. ${Math.round((r.seen / r.all) * 100)}% of its streets checked so far.`,
         status(r),
       ]),
   ]);
 }
+/** Why nobody has seen a street yet, by what the planner says about its square. */
+const UNSEEN = [
+  "Not seen yet",
+  "Not seen, inside the airport circle",
+  "Not seen, beside a power line or a tower. Look from the ground",
+  "Not seen, ground too steep to fly. Look from the ground",
+];
+/** Every street of the plan with what is known about it: water first, then what nobody has seen, then the dry ones. */
 export function streetsCsv(p: Planner, l: Log, job: Job): string {
   const a = p.area,
-    { v, t } = levels(p, l),
+    { v: seen, t } = levels(p, l),
+    why = p.why.slice(),
+    /* what nobody has seen counts from -1 down, by the reason */
+    v = seen.map((x, i) => (x >= 0 ? x : p.of[i] >= 0 && a.road[i] < 4 ? -1 - why[p.of[i]] : -9)),
+    order = (x: number): number => (x > 0 ? 10 + x : x < 0 ? 5 + x : 0),
     g = new Map<string, { b: number; name: string; v: number; m: number; t: number; x: number; y: number }>();
   for (let i = 0; i < a.pieces; i++)
-    if (v[i] >= 0) {
+    if (v[i] > -9) {
       const k = `${a.bgy[i]}|${a.street[i]}|${v[i]}`,
         e = g.get(k);
       if (e) {
@@ -236,16 +255,16 @@ export function streetsCsv(p: Planner, l: Log, job: Job): string {
   return csv([
     ["City or municipality", "Barangay", "Street", job.report.column, "Metres", "Last seen", "Latitude", "Longitude"],
     ...[...g.values()]
-      .sort((x, y) => y.v - x.v || x.b - y.b || y.m - x.m)
+      .sort((x, y) => order(y.v) - order(x.v) || x.b - y.b || y.m - x.m)
       .map((e) => {
         const [lon, lat] = lonLat(a, e.x, e.y);
         return [
           a.barangays[e.b][1],
           a.barangays[e.b][0],
           e.name,
-          mark(l) + job.levels[e.v].name,
+          mark(l) + (e.v < 0 ? (UNSEEN[-1 - e.v] ?? UNSEEN[0]) : job.levels[e.v].name),
           Math.round(e.m),
-          new Date(l.op.t0 + e.t * 1000).toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
+          e.v < 0 ? "" : new Date(l.op.t0 + e.t * 1000).toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
           lat.toFixed(6),
           lon.toFixed(6),
         ];

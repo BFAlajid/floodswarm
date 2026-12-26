@@ -101,9 +101,10 @@ while (flights < N) {
   const skip = new Uint8Array(p.count),
     seen = new Uint8Array(p.count),
     at = units.map(() => -1),
-    out = p.core.f64("OUT", 19),
+    out = p.core.f64("OUT", 22),
     A = p.area.airport,
     shut = new Uint8Array(p.area.pieces);
+  p.mute = [];
   if (ops % 2)
     for (let i = 0; i < 600; i++) shut[Math.floor(rnd() * p.area.pieces)] = 1 + (i % 2); /* water on some roads */
   for (let round = 0; round < 3; round++)
@@ -147,6 +148,10 @@ while (flights < N) {
       if (out[12]) fail("under 20 m above ground or roofs");
       if (out[14]) fail("through a tall building or a power line");
       if (out[18]) fail("way home too low, or through the airport circle");
+      if (out[20]) fail("behind a hill, out of sight of the remote");
+      if (r.squares.some((q) => p.mute.some(([s, c]) => s === r.spot && c === q)))
+        fail("sent where the crew had lost the signal");
+      if (rnd() < 0.2) for (const q of r.squares.slice(-5)) p.mute.push([r.spot, q]);
       /* the file must hold every bend and every climb of the planned path. A climb or a descent may lie up to 6 m away from its place: the planner looks 25 m to every side */
       const W = p.core.f32("W3", MAXW * 4),
         nW = p.core.int("nW"),

@@ -6,7 +6,7 @@ Put the files in one folder and name it in the variable `SOURCES`. Without that 
 
 | In the folder | What it is | From |
 | --- | --- | --- |
-| `dem/Copernicus_DSM_COG_10_N10_00_E123_00_DEM.tif` and `..._E124_...` | Heights every 30 m, Copernicus GLO-30 | AWS Open Data, bucket `copernicus-dem-30m` |
+| `dem/Copernicus_DSM_COG_10_N10_00_E123_00_DEM.tif` and `..._E124_...` | Heights every 30 m, Copernicus GLO-30. Also for `tools/make_ground.py` | AWS Open Data, bucket `copernicus-dem-30m` |
 | `raw/places.json` | Buildings, masts, power lines and open ground from OpenStreetMap | `tools/extract_places.py` on Geofabrik's `philippines-latest.osm.pbf` |
 | `raw/noah5`, `raw/noah25`, `raw/noah100` | Flood hazard maps of Cebu province | Project NOAH |
 | `raw/eos` | Flood map of typhoon Tino, 4 November 2025 | EOS-RS, [Big Ten Academic Alliance Geoportal](https://geo.btaa.org/resources/39b6270c-53f6-4279-aa37-bfb64f6a3dc9) |

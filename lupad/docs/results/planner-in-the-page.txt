@@ -1,13 +1,13 @@
-node test/log.test.ts 200000 ; node test/plan.test.ts 20000 41 ; node test/cross.test.ts 80 23 ; node test/crews.test.ts 200 3 ; python3 test/core_test.py 3000
-200021 merges, 0 disagreements, packs 60 bytes on average, 442 at most, 20 s
+node test/log.test.ts 200000 ; node test/plan.test.ts 20000 51 ; node test/cross.test.ts 80 24 ; node test/crews.test.ts 200 4 ; python3 test/core_test.py 3000
+200023 merges, 0 disagreements, packs 61 bytes on average, 468 at most, 35 s
 3000 text codes read back in any order. Of 3000 damaged codes 3000 were refused, 0 got through.
 3000 messages, a part of every third one lost at first and sent again: all read, none wrong
-one flight of 108 photos: 141 bytes to claim it, 258 bytes with every square marked, 370 with the whole set-up, 2 radio messages of 200 characters
-film flights by the realistic clock against the battery plan: -3.7% in the middle, -0.5% for 99 of 100, -0.3% at most
-20029 flights from 1792 operations ({"damage":5786,"road":5269,"search":2773,"flood":6201}), 1229906 squares, 128862 km, 13212 film flights with 73 points each, 5521 of 6457 moves with a way by road: 0 rule breaks, 983 s
-2874 pairs of routes, 103 close, 110 with a warning, 0 missed
-200 operations with 2 to 4 crews and a command post: 2755 flights, 5604 live marks, 631 own take-off spots, 122 drones lost, 1005 changes of the wind, 833 times the command post meddled with a crew's drone, 13017 swaps, 7216 parts lost: 0 faults, 645 s
-8725 flights checked in 121 s, 0 rule breaks
-  north 0 of 397593 path samples higher than the 120 m cap allows
-  south 0 of 376705 path samples higher than the 120 m cap allows
-  city 0 of 391512 path samples higher than the 120 m cap allows
+one flight of 108 photos: 142 bytes to claim it, 259 bytes with every square marked, 371 with the whole set-up, 2 radio messages of 200 characters
+film flights by the realistic clock against the battery plan: -3.1% in the middle, -0.5% for 99 of 100, -0.3% at most
+20000 flights from 1768 operations ({"flood":5568,"road":5954,"search":2817,"damage":5661}), 1194187 squares, 122646 km, 13450 film flights with 68 points each, 6759 of 7663 moves with a way by road: 0 rule breaks, 865 s
+2826 pairs of routes, 109 close, 114 with a warning, 0 missed
+200 operations with 2 to 4 crews and a command post: 2805 flights, 5130 live marks, 693 own take-off spots, 289 spots of no use, 109 drones lost, 351 broken or sent home, 958 changes of the wind, 745 times the command post meddled with a crew's drone, 13390 swaps, 7197 parts lost: 0 faults, 1604 s
+8718 flights checked in 98 s, 0 rule breaks
+  north 0 of 366017 path samples higher than the 120 m cap allows
+  south 0 of 361082 path samples higher than the 120 m cap allows
+  city 0 of 375558 path samples higher than the 120 m cap allows

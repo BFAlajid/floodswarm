@@ -1,5 +1,6 @@
 """Reads finished DJI files the way a stranger would: only the file, the raw height map and the raw street map. Nothing from the planner.
-python3 test/outside_check.py <folder from make_many.ts>       docs/SOURCES.md says where the raw maps come from"""
+python3 test/outside_check.py <folder from make_many.ts>       docs/SOURCES.md says where the raw maps come from
+REMOTE=3000 asks the same of a remote that reaches 3 km in the open, not 8"""
 
 import json, os, pickle, re, sys, zipfile
 from pathlib import Path
@@ -11,6 +12,7 @@ import xml.etree.ElementTree as ET
 D = Path(sys.argv[1])
 SRC = Path(os.environ.get("SOURCES", Path(__file__).resolve().parent.parent / "sources"))
 T = Transformer.from_crs(4326, 32651, always_xy=True)
+REMOTE = float(os.environ.get("REMOTE", 8000))
 W = "{http://www.dji.com/wpmz/1.0.2}"
 K = "{http://www.opengis.net/kml/2.2}"
 GEO = Geod(ellps="WGS84")
@@ -78,7 +80,18 @@ def over_wires(ax, ay, az, bx, by, bz):  # how far above every wire it crosses d
     return np.where(d < -40, -d - 20 - (ex**2 + ey**2) / 11000, d), d < -40
 
 
+def no_signal(lon0, lat0, eye, lon, lat, z):
+    """Where a hill cuts the signal between a remote at 1.8 m and the drone: the loss over an edge at 2.4 GHz, against what is left at that distance for a remote that reaches so far in the open."""
+    t = (np.arange(140) + 0.5) / 140
+    d = GEO.inv(np.full_like(lon, lon0), np.full_like(lat, lat0), lon, lat)[2]
+    d1, d2 = d[:, None] * t, d[:, None] * (1 - t)
+    h = height(lon0 + (lon - lon0)[:, None] * t, lat0 + (lat - lat0)[:, None] * t) - eye - (z - eye)[:, None] * t
+    v = np.where((d1 > 60) & (d2 > 30), h * np.sqrt(16 * d[:, None] / np.maximum(d1 * d2, 1)), -9).max(1)
+    return (v > -0.78) & (2.213 * (np.sqrt((v - 0.1) ** 2 + 1) + v - 0.1) > REMOTE / np.maximum(d, 1))
+
+
 span = shapely.linestrings(WI[:, [0, 1, 3, 4]].reshape(-1, 2, 2))
+hills, mute = [], []
 wire, wirehome, lo, hi, air, off, bad, homes = ([] for _ in range(8))
 n = km = over = much = wayhit = films = under = underhome = warned = steep = 0
 silent, up = [], []
@@ -103,6 +116,15 @@ for f in json.load(open(D / "list.json")):
         km += m * 0.02
     lon, lat, z = map(np.array, (lon, lat, z))
     g = height(lon, lat)
+    # without the last leg: on its way home a drone needs no signal
+    out = max(1, len(lon) - m)
+    b = no_signal(lon[0], lat[0], g0 + 1.8, lon[:out], lat[:out], z[:out] + g0)
+    hills.append(b.mean())
+    row = longest = 0
+    for one in b:
+        row = row + 1 if one else 0
+        longest = max(longest, row)
+    mute += [f["file"]] if longest >= 3 else []  # 60 m or more, five seconds
     agl = z + g0 - g
     lo.append(agl.min())
     hi.append(agl.max())
@@ -167,6 +189,10 @@ print(
 up = np.array(up)
 print(
     f"take-off spots: {up[:, 0].min():.0f} m or more from every power line, {up[:, 1].min():.0f} m or more from everything of 20 m and taller. Under 40 m from a line: {(up[:, 0] < 40).sum()}, under 10 m from something tall: {(up[:, 1] < 10).sum()}"
+)
+print(
+    f"signal over the raw map: gone on {100 * np.average(hills):.2f}% of the way. Flights that lose it for five seconds or more: {len(mute)} of {len(hills)}, {100 * len(mute) / len(hills):.1f}%",
+    mute[:3],
 )
 print(f"photo to nearest street: median {pc(off, 50)} m, 95% {pc(off, 95)} m, worst {max(off):.0f} m")
 print(
