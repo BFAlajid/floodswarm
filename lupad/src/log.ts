@@ -5,6 +5,7 @@
  */
 import type { Setup, Unit } from "./plan.ts";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
+import { DAMAGED, checked } from "./check.ts";
 
 export interface Mark {
   v: number;
@@ -220,7 +221,7 @@ class In {
     this.a = a;
   }
   u8(): number {
-    if (this.i >= this.a.length) throw new Error("The code is cut short.");
+    if (this.i >= this.a.length) throw new Error(DAMAGED);
     return this.a[this.i++];
   }
   num(): number {
@@ -231,12 +232,12 @@ class In {
       v += (b & 127) * m;
       if (b < 128) return v;
       m *= 128;
-      if (m > 2 ** 49) throw new Error("The code is damaged.");
+      if (m > 2 ** 49) throw new Error(DAMAGED);
     }
   }
   bytes(): Uint8Array {
     const n = this.num();
-    if (this.i + n > this.a.length) throw new Error("The code is cut short.");
+    if (this.i + n > this.a.length) throw new Error(DAMAGED);
     this.i += n;
     return this.a.subarray(this.i - n, this.i);
   }
@@ -396,13 +397,19 @@ export function unpack(a: Uint8Array): News {
   if (a[1] !== VERSION)
     throw new Error(
       a[1] > VERSION
-        ? "That code comes from a newer Lupad. Update this phone first."
-        : "That code comes from an older Lupad. Update that phone first.",
+        ? "That code comes from a newer Lupad. Get that version from the other phone first: the file lupad.html, by Bluetooth or cable."
+        : "That code comes from an older Lupad. Give the other phone this version first: the file lupad.html, by Bluetooth or cable.",
     );
   if (crc(a, a.length - 2) !== a[a.length - 2] * 256 + a[a.length - 1])
     throw new Error("Some of the code is missing or wrong. Scan or paste it again.");
-  const i = new In(a.subarray(2, a.length - 2)),
-    id = idText(i.num()),
+  try {
+    return readAll(new In(a.subarray(2, a.length - 2)));
+  } catch {
+    throw new Error(DAMAGED); // the check sum fits by chance, or the sender has a fault
+  }
+}
+function readAll(i: In): News {
+  const id = idText(i.num()),
     across = i.num(),
     made = i.num(),
     news: News = { id, across, squares: new Map(), streets: new Map(), legs: new Map() };
@@ -438,10 +445,11 @@ export function unpack(a: Uint8Array): News {
 }
 
 /* ---------- text parts ---------- */
+/* Letters, digits, + and /. No underscore and no hyphen: Telegram before 13.1 takes two underscores for the start of italics and removes them, and other chats have their own ideas */
 const b64 = (a: Uint8Array): string => {
   let s = "";
   for (const x of a) s += String.fromCharCode(x);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(s).replace(/=+$/, "");
 };
 const unb64 = (s: string): Uint8Array => {
   const t = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
@@ -465,7 +473,7 @@ export class Parts {
       of = 0,
       any = false,
       wrong: unknown;
-    for (const m of text.matchAll(/LPD(\d+)\/(\d+)\.([0-9a-z]+)\.([A-Za-z0-9_-]*)/g)) {
+    for (const m of text.matchAll(/LPD(\d+)\/(\d+)\.([0-9a-z]+)\.([A-Za-z0-9+/_-]*)/g)) {
       const i = +m[1] - 1,
         n = +m[2],
         part = m[4];
@@ -483,7 +491,7 @@ export class Parts {
       for (const s of next)
         if (!done && s.every(Boolean))
           try {
-            news.push(unpack(unb64(s.join(""))));
+            news.push(checked(unpack(unb64(s.join("")))));
             all.delete(s.join());
             done = true;
           } catch (e) {

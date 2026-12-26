@@ -20,6 +20,15 @@ export const forgets = (): boolean =>
   (navigator as { standalone?: boolean }).standalone === false &&
   location.protocol.startsWith("http") &&
   !hosted();
+/** The browser inside Messenger, Facebook and other apps. On Android such a view drops every file that a page saves, without a word. */
+export const inApp = (): boolean => {
+  if (typeof navigator === "undefined" || hosted()) return false;
+  const u = navigator.userAgent;
+  return (
+    /; wv\)|FBAN|FBAV|Instagram/.test(u) ||
+    (/iPhone|iPad/.test(u) && !u.includes("Safari/") && !(navigator as { standalone?: boolean }).standalone)
+  );
+};
 if (hosted())
   void window.claude!.use!("downloads").then(
     (d) => {
@@ -67,4 +76,21 @@ export function zip(files: Record<string, string | Uint8Array>): Uint8Array {
   return zipSync(
     Object.fromEntries(Object.entries(files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v])),
   );
+}
+/** Lupad as one file with the maps inside, for a phone that has none or an older one. An installed Lupad puts it together from the parts it keeps, so this needs no signal. */
+export async function wholePage(): Promise<string> {
+  const get = async (f: string): Promise<string> => {
+    const r = await fetch(f);
+    if (!r.ok) throw new Error(f);
+    return r.text();
+  };
+  if (hosted()) return get("lupad.html");
+  /* the maps go in front of the notices, in the same kind of tag. See tools/build.mjs */
+  const page = await get("./"),
+    at = page.lastIndexOf("<", page.indexOf('id="notices"')),
+    tag = page.slice(at, page.indexOf(">", at) + 1);
+  let maps = "";
+  for (const id of ["around", "city", "north", "south"])
+    maps += tag.replace("notices", `area-${id}`) + (await get(`areas/${id}.txt`)) + "</script>\n";
+  return page.slice(0, at) + maps + page.slice(at);
 }

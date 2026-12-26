@@ -29,7 +29,7 @@ import {
   unpack,
 } from "./log.ts";
 import { type Plan, Planner, type Road, type Setup, type Unit, bestSize, grounded, planned, usable } from "./plan.ts";
-import { daylight, sun } from "./sun.ts";
+import { daylight, hhmm, sun } from "./sun.ts";
 import type { Shot } from "./photo.ts";
 import { toMetres } from "./geo.ts";
 import type { Reel } from "./film.ts";
@@ -101,9 +101,12 @@ const unit = (i: number, id: string): Unit => ({
   hubs: 1,
   base: -1,
 });
+/** Times count from a day and two hours before an operation is opened. When the phone that opens it shows a time that is too late and somebody sets it right,
+ *  there is still room, and nobody's time stands still at zero. */
+export const HEAD = 26 * 3600;
 const freshOp = (setup = START, units = [unit(0, "m30t"), unit(1, "mini4")]): Op => ({
   id: newId(),
-  t0: Date.now(),
+  t0: Date.now() - HEAD * 1000,
   rev: 0,
   setup: { ...setup, size: bestSize(units, setup.heat, setup.camera) },
   units,
@@ -163,10 +166,44 @@ export const say = (note: string, ms = 6000): void => {
   }, ms);
 };
 export const job = (): Job => jobOf(s.log.op.setup.job);
-export const tnow = (): number =>
-  s.practice
-    ? s.practice.offset + ((Date.now() - s.practice.began) / 1000) * s.practice.speed
-    : Math.max(0, (Date.now() - s.log.op.t0) / 1000);
+/** The latest time this phone has shown, ms since 1970, and the last moment to which its clock was put back, seconds into the operation. */
+let latest = 0,
+  back = 0;
+export function tnow(): number {
+  const d = Date.now();
+  if (s.practice) return s.practice.offset + ((d - s.practice.began) / 1000) * s.practice.speed;
+  const t = Math.max(0, (d - s.log.op.t0) / 1000);
+  if (d < latest - 1000) {
+    const by = (latest - d) / 1000;
+    latest = d;
+    putBack(t, by);
+  }
+  latest = Math.max(latest, d);
+  return t;
+}
+/** Somebody has set the clock right, or the network has. What is new goes by the time, so nothing may count as sent up to a time that is still to come:
+ *  whatever this crew marks from now on would never leave the phone. Some news goes out twice, which does no harm. */
+function putBack(t: number, by: number): void {
+  back = Math.floor(t);
+  s.sent = new Map([...s.sent].map(([k, v]) => [k, Math.min(v, back)]));
+  shown = Math.min(shown, back);
+  s.log.heard = Math.min(s.log.heard, back);
+  /* a drone in the air stays where it is on the map */
+  if (by)
+    for (const g of [...s.log.legs.values()])
+      if (g.state === 5 && runs(g.unit))
+        putLeg(s.log, { ...g, ...moved(g, g.start - by), t: Math.max(g.t + 1, back), by: who() });
+  setTimeout(() => set({ log: s.log }), 0); // time is also read while the screen is being drawn
+}
+/** Nothing in the books may lie in the future: from before the clock was put back while the page was closed, or from another tab that has not noticed. */
+function check(): void {
+  const t = tnow();
+  if (Math.max(shown, s.log.heard, ...s.sent.values()) > t + 1) putBack(t, 0);
+}
+const moved = (g: Leg, start: number): Partial<Leg> => {
+  const t = Math.max(0, Math.round(start));
+  return { start: t, eta: t + g.eta - g.start };
+};
 export const begun = (): boolean => s.log.legs.size > 0 || s.log.squares.size > 0;
 
 /* ---------- keeping the work when the page closes ---------- */
@@ -239,8 +276,9 @@ function adopt([j, n]: [Kept, News & { op: Op }]): void {
     for (const [k, v] of a ?? []) m.set(k, v);
   }
   shown = j.shown ?? 0;
-  /* what came from others may be new to the next one: pass it on once more */
+  check();
   const t = Math.round(tnow());
+  /* what came from others may be new to the next one: pass it on once more */
   s.log.opHeard = t;
   for (const m of [...n.squares.values(), ...n.streets.values()]) if (m.by !== who()) m.got = t;
   for (const g of n.legs.values()) if (g.by !== who()) g.heard = t;
@@ -265,6 +303,7 @@ function other(text: string): boolean {
     for (const x of j.taken ?? []) s.taken.add(x);
     for (const x of j.watched ?? []) s.watched.add(x);
     shown = Math.max(shown, j.shown ?? 0);
+    check();
   }
   mine = text;
   if (opText(s.log.op) !== had) void setArea();
@@ -341,11 +380,33 @@ function watchTabs(): void {
   });
 }
 
+/** On a phone Back is also a swipe from the edge, and crews drag the map all the time. In the middle of the work the first Back stays here and says so, the second one leaves. */
+function watchBack(): void {
+  if (typeof document === "undefined" || hosted()) return;
+  let armed = false;
+  /* a browser only counts a step in its history that follows a tap */
+  addEventListener("click", () => {
+    if (armed || !begun() || s.practice) return;
+    armed = true;
+    history.pushState(null, "");
+  });
+  addEventListener("popstate", () => {
+    if (!armed) return;
+    armed = false;
+    say(
+      s.loose
+        ? "Back once more closes Lupad, and the work is only in this tab. Save it as a file first."
+        : "Back once more closes Lupad. The work stays on this phone.",
+    );
+  });
+}
+
 export async function begin(module: WebAssembly.Module, loader: (id: string) => Promise<Uint8Array>): Promise<void> {
   wasm = module;
   load = loader;
   restore();
   watchTabs();
+  watchBack();
   await setArea();
   try {
     set({ around: readAround(await load("around")) });
@@ -753,7 +814,12 @@ export function nudge(g: Leg, secs: number): void {
 /** The crew saw on the controller that the drone is over this square now. */
 export function hereNow(g: Leg, c: number): void {
   const T = planOf(g)?.flight.times[g.cells.indexOf(c)];
-  if (T !== undefined) nudge(g, T - clockOf(g));
+  if (T === undefined) return;
+  const off = T - clockOf(g);
+  if (Math.abs(off) < 240) return nudge(g, off);
+  /* that is no question of pace: somebody has set the phone's clock while the drone was in the air */
+  step(g, moved(g, g.start - off / (pace.get(g.unit) ?? 1)));
+  set({ sel: null });
 }
 /** The square under the drone now, and how far the flight is. Null while it is still on its way to the first one, or when the times are not known. */
 export function under(g: Leg): { i: number; n: number; cell: number; wait: number } | null {
@@ -800,6 +866,7 @@ export function onRoute(x: number, y: number): number | undefined {
 /** Water that this crew marked and the command post has not heard about: the newest first. */
 export function unheard(): { cell: number; v: number; t: number }[] {
   if (s.me < 0 || s.practice) return [];
+  tnow(); // it notices a clock that was put back
   const sent = s.sent.get(-1) ?? 0;
   return [...s.log.squares]
     .filter(([, m]) => m.by === s.me && m.v > 0 && m.v !== UNSURE && m.t >= sent)
@@ -850,7 +917,7 @@ export function renew(g: Leg): void {
 export function hereAt(): { x: number; y: number; off: number } | null {
   const a = s.planner?.area,
     h = s.here;
-  if (!a || !h || Date.now() - h.at > 60000) return null;
+  if (!a || !h || Math.abs(Date.now() - h.at) > 60000) return null;
   const [e, n] = toMetres(h.lon, h.lat, a.zone);
   return { x: e - a.box[0], y: n - a.box[1], off: h.off };
 }
@@ -883,7 +950,11 @@ export function locate(on: boolean): void {
       const h = s.here;
       if (watch === undefined) return; // switched off in the meantime
       /* a phone that lies still need not redraw the page every second */
-      if (h && Date.now() - h.at < 10000 && Math.abs(h.lon - c.longitude) + Math.abs(h.lat - c.latitude) < 0.00002)
+      if (
+        h &&
+        Math.abs(Date.now() - h.at) < 10000 &&
+        Math.abs(h.lon - c.longitude) + Math.abs(h.lat - c.latitude) < 0.00002
+      )
         return;
       set({ here: { lon: c.longitude, lat: c.latitude, off: Math.max(1, c.accuracy), at: Date.now() }, seek: false });
     },
@@ -957,13 +1028,12 @@ export function warnings(g: Leg): string[] {
   }
   if (g.state === 1 && s.log.op.setup.bad?.includes(g.spot))
     out.push("Somebody could not take off from that spot. Plan it again before you drive there.");
-  const l = lightLeft(),
-    clock = (d: Date): string => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const l = lightLeft();
   if (g.state === 1 && l !== null && l < f.secs)
     out.push(
       l > 0
-        ? `The sun sets at ${clock(sunset())}, before this flight is back. Night flights need CAAP's leave and the heat camera.`
-        : `It is dark. The sun is up at ${clock(sunrise())}. Night flights need CAAP's leave and the heat camera.`,
+        ? `The sun sets at ${hhmm(sunset())}, before this flight is back. Night flights need CAAP's leave and the heat camera.`
+        : `It is dark. The sun is up at ${hhmm(sunrise())}. Night flights need CAAP's leave and the heat camera.`,
     );
   if (f.secs > planned(u, s.log.op.setup.wind) * 1.03)
     out.push("Too long for the wind or battery now set. Plan it again.");
@@ -1065,11 +1135,12 @@ export function setSquare(c: number, v: number): void {
   const had = s.log.squares.get(c);
   const m = { v, t: Math.max((had?.t ?? 0) + 1, Math.round(tnow())), by: who() };
   mark(s.log.squares, c, m);
+  const before = given;
   const undo = () => {
     if (s.log.squares.get(c) !== m) return; // somebody has looked again since then
     /* a mark that another phone may have by now cannot be unsaid: say that nobody can tell, so that the square is flown again */
     if (had) setSquare(c, had.v);
-    else if (shown >= m.t) setSquare(c, UNSURE);
+    else if (given > before) setSquare(c, UNSURE);
     else {
       s.log.squares.delete(c);
       set({ log: s.log, sel: c });
@@ -1114,11 +1185,13 @@ export function queue(): number[] {
 
 /* ---------- sharing ---------- */
 /** When this phone's news was last on the screen for others, or copied: -1 for never. */
-let shown = -1;
+let shown = -1,
+  /** how many codes this page has made */ given = 0;
 /** This phone's news as text parts: what one of the others has not had yet, or everything. */
 export function codes(to: number | null, size: number): string[] {
+  shown = Math.round(tnow()); // before anything else, because it notices a clock that was put back
   const since = to === null ? 0 : (s.sent.get(to) ?? 0);
-  shown = Math.round(tnow());
+  given++;
   return toText(pack(s.log, since, !since, shown), size);
 }
 export const wholeLog = (): string => {
@@ -1126,8 +1199,10 @@ export const wholeLog = (): string => {
   return codes(null, 1e7)[0];
 };
 /** One of the others has this phone's news, as it was at that moment. */
-export const markSent = (to = -1, at = shown): void =>
-  set({ sent: new Map(s.sent).set(to, Math.max(1, s.sent.get(to) ?? 0, Math.round(at))) });
+export const markSent = (to = -1, at = shown): void => {
+  const t = at > tnow() + 1 ? back : at; // the clock was put back in between
+  set({ sent: new Map(s.sent).set(to, Math.max(1, s.sent.get(to) ?? 0, Math.round(t))) });
+};
 const lasts = (secs: number): string =>
   secs < 90
     ? "a minute"
@@ -1182,7 +1257,14 @@ async function takeOne(n: News, live: boolean): Promise<boolean> {
       say("That is another operation. Save this one and start a new one before joining.");
       return false;
     }
-    const t = Math.max(0, Math.round((Date.now() - n.op.t0) / 1000)),
+    if (Date.now() < n.op.t0) {
+      say(
+        "That operation begins in the future, so one of the two phones shows the wrong date. Set it right, start a new operation on the other phone, and join again.",
+        12000,
+      );
+      return false;
+    }
+    const t = Math.round((Date.now() - n.op.t0) / 1000),
       me = !s.practice && s.me < n.op.units.length ? s.me : -1;
     clean();
     s.log = newLog(n.op);
@@ -1193,7 +1275,7 @@ async function takeOne(n: News, live: boolean): Promise<boolean> {
     set({ log: s.log, me, tab: "fly", clock: clockOff(n, live) });
     await setArea();
     say(
-      `Joined operation ${n.id.toUpperCase()}, which began ${lasts(t)} ago. ${c ? `${c} facts so far.` : "Nobody has flown yet."}`,
+      `Joined operation ${n.id.toUpperCase()}, which began ${lasts(Math.max(0, t - HEAD))} ago. ${c ? `${c} facts so far.` : "Nobody has flown yet."}`,
       9000,
     );
     return true;

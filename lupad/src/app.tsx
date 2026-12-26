@@ -21,9 +21,10 @@ import { MapView, WHOLE } from "./map.ts";
 import { readPhoto } from "./photo.ts";
 import { MAX_UNITS, grounded } from "./plan.ts";
 import { geojson, km, kmlMap, ndrrmc, streetsCsv, summary } from "./report.ts";
-import { forgets, hosted, save, zip } from "./save.ts";
+import { forgets, hosted, inApp, save, wholePage, zip } from "./save.ts";
 import { compass, sheet } from "./sheet.ts";
 import * as S from "./store.ts";
+import { PH, elsewhere, hhmm } from "./sun.ts";
 
 const use = (): S.State => useSyncExternalStore(S.subscribe, S.get);
 /** A level's colour, by day and by night. */
@@ -36,10 +37,10 @@ const ago = (sec: number): string =>
 const at = (t: number): string => {
   if (S.get().practice) return `${Math.floor(t / 3600)} h ${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}`;
   const d = new Date(S.get().log.op.t0 + t * 1000),
-    hour = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date(Date.now()).toDateString()
-    ? hour
-    : `${d.toLocaleDateString("en", { weekday: "short" })} ${hour}`;
+    day = (x: Date): string => x.toLocaleDateString("en", { timeZone: PH });
+  return day(d) === day(new Date(Date.now()))
+    ? hhmm(d)
+    : `${d.toLocaleDateString("en", { timeZone: PH, weekday: "short" })} ${hhmm(d)}`;
 };
 const metres = (d: number): string => (d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`);
 const span = (m: number): string =>
@@ -210,6 +211,7 @@ function Barangays(): ReactElement {
                 {b.name} <span className="small">{b.town}</span>
               </span>
               <button
+                aria-label={`First: ${b.name}`}
                 aria-pressed={first.has(b.i)}
                 onClick={(e) => {
                   e.preventDefault();
@@ -278,13 +280,10 @@ function Forecast(): ReactElement | null {
         (light > 0 ? (
           <p>
             Start now, and {Math.round(100 * f.curve[Math.min(96, Math.floor(light / 300))])} of every 100 are known by
-            sunset at {S.sunset().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
+            sunset at {hhmm(S.sunset())}.
           </p>
         ) : (
-          <p>
-            It is dark now. The sun is up at{" "}
-            {S.sunrise().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
-          </p>
+          <p>It is dark now. The sun is up at {hhmm(S.sunrise())}.</p>
         ))}
       {f?.done && flood && f.curve[96] < 0.95 && (
         <p className="warn">
@@ -595,7 +594,7 @@ const HOW: Record<Kind, (f: Flight) => ReactNode[]> = {
   fly: (f) => [
     "DJI Fly cannot import a file. So make a practice waypoint mission with two points there and save it. Lupad's file takes its place.",
     "Get the .kmz of that mission. If the controller has its own screen, join it to this phone or a laptop with a USB-C cable and open its storage: Android, data, dji.go.v5, files, waypoint, the newest folder. If an iPhone is the screen, look in its Files app under DJI Fly, wayline_mission. If an Android phone is the screen, join it to a laptop, because newer ones hide that folder.",
-    "Give that .kmz to Lupad below and save the flight file. It gets the same name. Put it in the same folder in place of the old one. If the phone does not overwrite it, delete the old one first.",
+    "Give that .kmz to Lupad below and save the flight file. It gets the same name, and DJI Fly looks for exactly that name. A phone that has both files adds (1) to the second one: take that off again. Put the file in the same folder in place of the old one. If the phone does not overwrite it, delete the old one first.",
     `Set the return height to ${Math.ceil(Math.max(20, f.home))} m, the height limit to ${limit(f)} m or more, and the camera to ${f.film ? "video, 1080p, H.264" : "photo, 4:3, 12 MP"}, 1x zoom.`,
     `Open the mission in DJI Fly again and check it. Do not save it there, because DJI Fly bends the straight legs. ${f.film ? "Press record, then start." : "Then start."} Leave the zoom and tilt wheels alone in the air.`,
   ],
@@ -868,7 +867,7 @@ function CallIn(): ReactElement | null {
   const w = S.unheard();
   if (!w.length) return null;
   const t = S.tnow(),
-    quiet = t - Math.max(sent.get(-1) ?? 0, log.heard),
+    quiet = t - Math.max(sent.get(-1) ?? 0, log.heard, S.HEAD),
     old = t - Math.min(...w.map((x) => x.t)),
     job = S.job();
   return (
@@ -1026,7 +1025,7 @@ function Card({ k }: { k: number }): ReactElement {
                 href={`https://www.google.com/maps/search/?api=1&query=${f.spot.lat.toFixed(6)},${f.spot.lon.toFixed(6)}`}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: "inherit", fontWeight: 700 }}
+                className="pin"
               >
                 {f.spot.name}
               </a>
@@ -1186,6 +1185,11 @@ function FlyTab(): ReactElement {
         {up} in the air, {log.op.units.filter((u) => !u.out).length - up} on the ground. {n.toLocaleString("en")}{" "}
         {log.op.setup.camera === "photo" ? "photos" : "squares"} so far.
       </p>
+      {elsewhere() && !practice && (
+        <p className="warn">
+          This phone is set to another time zone. Every time in Lupad is Philippine time: it is {hhmm(new Date())} now.
+        </p>
+      )}
       <CallIn />
       {me >= 0 && log.op.units.length > 1 && S.quietFor() > 15 && (
         <p className="small">
@@ -2105,19 +2109,18 @@ function ReportTab(): ReactElement {
         The incident table uses the columns of NDRRMC situation reports. A person checks it before it goes out.
       </p>
       <h2>This tool and this operation</h2>
-      {hosted() && (
+      {location.protocol.startsWith("http") && (
         <button
           className="btn quiet wide"
           onClick={async () => {
             try {
-              const r = await fetch("lupad.html");
-              await store("lupad.html", await r.text());
+              await store("lupad.html", await wholePage());
             } catch {
-              S.say("The offline copy could not be fetched.");
+              S.say("Lupad could not be put into one file. Try again with a signal.");
             }
           }}
         >
-          Save the offline copy for field phones
+          Save Lupad as a file for another phone
         </button>
       )}
       {practice ? (
@@ -2137,8 +2140,8 @@ function ReportTab(): ReactElement {
         <p className="warn">This clears the flights and marks on this phone. Save them as a file under Share first.</p>
       )}
       <p className="small" style={{ marginTop: 18 }}>
-        Lupad 0.4. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water. Street
-        and building data can be old. The pilot decides.
+        Lupad 0.4.1. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water.
+        Street and building data can be old. The pilot decides.
       </p>
     </>
   );
@@ -2494,6 +2497,20 @@ export function App(): ReactElement {
           </span>
         </div>
         <Loose />
+        {inApp() && (
+          <p className="loose" role="alert">
+            This is the browser inside another app. It saves no flight files, and the work can be gone when it closes.{" "}
+            {/Android/.test(navigator.userAgent) ? (
+              <a
+                href={`intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`}
+              >
+                Open Lupad in Chrome
+              </a>
+            ) : (
+              "Open the page in Safari."
+            )}
+          </p>
+        )}
         {st.clock && (
           <p className="loose" role="alert">
             {st.clock} <button onClick={() => S.set({ clock: "" })}>Both are right now</button>

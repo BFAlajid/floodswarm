@@ -1,7 +1,7 @@
 """The app in WebKit, the engine under every browser on an iPhone: from opening the page to a reload in the middle of a flight.
 python3 test/webkit.py [folder for pictures]     Ubuntu 24.04: apt-get install webkit2gtk-driver xvfb dbus-x11"""
 
-import base64, glob, json, os, subprocess, sys, time, urllib.error, urllib.request
+import base64, glob, json, os, signal, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 PAGE = f"file://{Path(__file__).resolve().parent.parent}/dist/lupad.html"
@@ -42,7 +42,9 @@ env = dict(
 quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 screen = subprocess.Popen(["Xvfb", ":77", "-screen", "0", "800x1200x24"], **quiet)
 time.sleep(1)
-driver = subprocess.Popen(["dbus-run-session", "--", "WebKitWebDriver", f"--port={PORT}"], env=env, **quiet)
+driver = subprocess.Popen(
+    ["dbus-run-session", "--", "WebKitWebDriver", f"--port={PORT}"], env=env, start_new_session=True, **quiet
+)
 time.sleep(1.5)
 try:
     browser = glob.glob("/usr/lib/*/webkit2gtk-4.1/MiniBrowser")[0]
@@ -65,6 +67,13 @@ try:
             f"(()=>{{const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim().startsWith({json.dumps(label)})&&!x.disabled);if(b)b.click();return !!b}})()"
         )
 
+    def tap(label):
+        """A real one, as by a finger. The browser tells them apart."""
+        e = call(
+            "POST", S + "/element", {"using": "xpath", "value": f"//button[starts-with(normalize-space(.), '{label}')]"}
+        )
+        call("POST", f"{S}/element/{list(e.values())[0]}/click", {})
+
     def shot(name):
         if OUT:
             (OUT / f"{name}.png").write_bytes(base64.b64decode(call("GET", S + "/screenshot")))
@@ -79,14 +88,12 @@ try:
         "(window.got=[],HTMLAnchorElement.prototype.click=function(){const n=this.download;fetch(this.href).then(r=>r.arrayBuffer()).then(b=>got.push([n,b.byteLength]))},1)"
     )
     shot("plan")
-    ok(
-        "it plans the first flights",
-        press("Plan the first flights") and until("/It took off/.test(document.body.innerText)"),
-    )
+    tap("Plan the first flights")
+    ok("it plans the first flights", until("/It took off/.test(document.body.innerText)"))
     shot("fly")
     press("Save the flight file")
     ok("it saves a flight file", until("got.some(g=>/kmz$/.test(g[0])&&g[1]>2000)", 15), js("String(got)"))
-    press("It took off")
+    tap("It took off")
     ok(
         "the crew marks water on the live picture",
         until("!!document.querySelector('.live .levels button')", 90)
@@ -94,6 +101,8 @@ try:
         and until("/1 marked so far/.test(document.body.innerText)", 5),
     )
     shot("live")
+    call("POST", S + "/back", {})
+    ok("the first Back stays", until("/Back once more closes Lupad/.test(document.body.innerText)", 5))
     press("Share")
     time.sleep(0.8)
     ok("it draws the code", js("!!document.querySelector('canvas.qr')"))
@@ -113,7 +122,7 @@ try:
     ok("nothing broke", js("!document.querySelector('.broke')"))
     call("DELETE", S)
 finally:
-    driver.terminate()
+    os.killpg(driver.pid, signal.SIGTERM)  # with the browser that it started
     screen.terminate()
 print(f"{len(bad)} FAILED {bad}" if bad else "all passed")
 sys.exit(bool(bad))

@@ -37,6 +37,8 @@ const op: Op = {
   },
   units: [{ name: "Drone 1", model: "m30t", mins: 25, packs: 3, base: -1 }],
 };
+/** dry, three depths, and "can't tell" */
+const LEVELS = [0, 1, 2, 3, 7];
 const marks = (m: Log["squares"]): number[][] =>
   [...m].sort((a, b) => a[0] - b[0]).map(([k, x]) => [k, x.v, x.t, x.by]);
 const flat = (l: Log): string =>
@@ -51,8 +53,8 @@ const flat = (l: Log): string =>
 const act = (l: Log, me: number): void => {
   const t = rnd(9000),
     k = rnd(5);
-  if (k < 2) mark(l.squares, rnd(400), { v: rnd(8), t, by: me });
-  else if (k < 3) mark(l.streets, rnd(3000), { v: rnd(8), t, by: me });
+  if (k < 2) mark(l.squares, rnd(400), { v: LEVELS[rnd(5)], t, by: me });
+  else if (k < 3) mark(l.streets, rnd(3000), { v: LEVELS[rnd(5)], t, by: me });
   else if (k < 4) {
     const n = 1 + rnd(3),
       cells = [rnd(19000)];
@@ -169,6 +171,8 @@ for (let r = 0; r < tries; r++) {
   const m = pack(l),
     parts = toText(m, 40 + rnd(300)).sort(() => rnd(3) - 1),
     p = new Parts();
+  /* older versions of Telegram remove two underscores as formatting, and other chats do the like */
+  if (parts.some((x) => !/^LPD[0-9A-Za-z+/.]+$/.test(x))) throw new Error("a chat app could change this code");
   let got: Log | null = null;
   for (const x of parts) {
     const a = p.add("noise " + x + " noise");
@@ -313,9 +317,11 @@ if (bad === before)
 /* how big is a real flight? */
 const l = newLog(op),
   cells = Array.from({ length: 108 }, (_, i) => 5000 + (i % 27) + 141 * Math.floor(i / 27));
-putLeg(l, { unit: 0, n: 1, state: 2, t: 1700, start: 100, eta: 1600, spot: 40, cells, got: 108, by: 0 });
+/* times count from 26 hours before the operation, see HEAD in store.ts */
+const H = 93600;
+putLeg(l, { unit: 0, n: 1, state: 2, t: H + 1700, start: H + 100, eta: H + 1600, spot: 40, cells, got: 108, by: 0 });
 const one = pack(l, 1, false);
-cells.forEach((c, i) => mark(l.squares, c, { v: i % 5 === 0 ? 2 : 0, t: 2400, by: 0 }));
+cells.forEach((c, i) => mark(l.squares, c, { v: i % 5 === 0 ? 2 : 0, t: H + 2400, by: 0 }));
 console.log(
   `one flight of 108 photos: ${one.length} bytes to claim it, ${pack(l, 1, false).length} bytes with every square marked, ${pack(l).length} with the whole set-up, ${toText(pack(l, 1, false), 200).length} radio messages of 200 characters`,
 );

@@ -53,6 +53,11 @@ with sync_playwright() as pw:
     ok("ArduPilot files", sorted(x.split(".")[-1] for x in n) == ["plan", "plan", "waypoints"], n)
     f = got(p, c(2).get_by_text("Save the flight sheet"))
     ok("hand-flown sheet", "turn by turn" in f.read_text(), f.name)
+    head = f.read_text().split("<thead>")[1].split("</thead>")[0]
+    ok(
+        "every printed page of it names the drone and the columns",
+        "Drone 3 flight 1" in head and "<th>Leg</th>" in head,
+    )
     # the practice mission of DJI Fly carries the drone's codes; the new file must take them and its name
     z = io.BytesIO()
     w = zipfile.ZipFile(z, "w")

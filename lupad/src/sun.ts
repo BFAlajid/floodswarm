@@ -22,3 +22,9 @@ export function daylight(ms: number, lon: number, lat: number): number {
   const s = sun(ms, lon, lat);
   return ms < s.rise || ms > s.set ? 0 : (s.set - ms) / 1000;
 }
+
+/** Every phone shows Philippine time, whatever zone it is set to, so that all crews say the same time on the radio. */
+export const PH = "Asia/Manila";
+export const hhmm = (d: Date): string => d.toLocaleTimeString([], { timeZone: PH, hour: "2-digit", minute: "2-digit" });
+/** Set to a zone where the clock reads differently. */
+export const elsewhere = (): boolean => new Date().getTimezoneOffset() !== -480;

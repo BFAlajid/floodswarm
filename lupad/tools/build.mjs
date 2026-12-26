@@ -43,9 +43,10 @@ const notices = [
   .map(([n, t]) => `==== ${n} ====\n\n${t.trim()}\n`)
   .join("\n");
 const page = (maps) => `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lupad</title>
 <meta name="claude:search" content="Lupad plans drone flights over flooded or blocked streets in Metro Cebu for the drones an office already owns. A person picks the area, job and drones, saves a flight file for each drone, marks streets from the photos, and merges maps between phones by code with no signal. It looks like a street survey map with a side panel. Also called a flood mapping drone planner or disaster drone tool.">

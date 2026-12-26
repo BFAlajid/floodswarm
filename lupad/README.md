@@ -8,9 +8,9 @@ Replayed on typhoon Tino, with the flood map of a satellite that the planner nev
 
 Download `dist/lupad.html` and open it in Chrome on a laptop or an Android phone. It is one file, 2.5 MB, with the maps inside. It needs no internet, no account and no server. Press "Watch a practice run" first. Any Chrome from 2020 on will do. It also runs in WebKit, the engine of the iPhone. Nobody has tried a real one.
 
-**For phones in the field, put it on a website.** The folder `dist/` is a complete one, and any host that serves files will do. A phone that has opened it once has everything: it starts with no signal, Chrome can put it on the home screen, and the work stays on the phone. A downloaded file is second best there. Android most likely lets it store nothing. Then the work lives only as long as the tab, and a line on top of the screen says so. A laptop keeps the work either way. On an iPhone only the website version runs, and it has to go on the home screen: Safari [throws away](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) what a page stored after seven days of use without a visit.
+**For phones in the field, put it on a website.** The folder `dist/` is a complete one, and any host that serves files will do. A phone that has opened it once has everything: it starts with no signal, Chrome can put it on the home screen, and the work stays on the phone. With no signal it can also hand itself on to the next phone, as one file. A downloaded file is second best there. Android most likely lets it store nothing. Then the work lives only as long as the tab, and a line on top of the screen says so. A laptop keeps the work either way. On an iPhone only the website version runs, and it has to go on the home screen: Safari [throws away](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) what a page stored after seven days of use without a visit.
 
-**What goes in each car:** the drone with three batteries (a Matrice 30 flies on pairs), its charger and power for it ([525 W](https://store.dji.com/product/matrice-30-intelligent-battery-station) for a Matrice 30), a phone with Lupad on it, a USB-C cable that carries data, a card reader for the phone, two memory cards for the drone and one for the flight files, the printed sheet and the permits. Two people.
+**What goes in each car:** the drone with three batteries (a Matrice 30 flies on pairs), its charger and power for it ([525 W](https://store.dji.com/product/matrice-30-intelligent-battery-station) for a Matrice 30), a phone with Lupad on it, a USB-C cable that carries data, a card reader for the phone, two memory cards for the drone, one for the flight files with `lupad.html` on it for a phone that has an older version, a power bank, the printed sheet and the permits. Two people.
 
 ## What it does
 
@@ -20,7 +20,7 @@ Download `dist/lupad.html` and open it in Chrome on a laptop or an Android phone
 4. **Mark, while it flies.** The phone shows the street under the drone. The second person of the crew taps when there is water. Another street on the controller? Tap the square where the drone is, and the clock is right again.
 5. **Call it in.** Water that the command post has not heard of sits on top of the screen as one message for a text, a chat or the radio. No signal for 15 minutes: the app says so.
 6. **Play it back.** After the landing the film runs at four times the speed, the map follows, one tap marks what was missed.
-7. **Share.** Phones swap news by QR code, text or file, in any order. Each remembers what the others have had, so the next code holds only what is new. A whole flight with every square marked is about 260 bytes: two radio messages. A phone whose clock is wrong is told. A crew runs its own drone from its own phone, and nothing that anybody else plans can change a flight in the air. The command post can take a drone over when a crew's phone is gone.
+7. **Share.** Phones swap news by QR code, text or file, in any order. Each remembers what the others have had, so the next code holds only what is new. A whole flight with every square marked is about 260 bytes: two radio messages. A phone whose clock is wrong is told, and every phone shows Philippine time. A crew runs its own drone from its own phone, and nothing that anybody else plans can change a flight in the air. The command post can take a drone over when a crew's phone is gone.
 8. **Report.** Kilometres by depth, a table by barangay, the NDRRMC incident columns, and maps for GIS and Google Earth.
 
 When a battery is swapped, the next flight is planned from what everybody has seen so far. Water lies next to water, so the streets around it come first.
@@ -61,6 +61,7 @@ npm test             # shared log and planner tests. Node 22.18 or newer, no bro
 | `src/files.ts` | Flight file formats |
 | `src/film.ts` | Which second of a film shows which street |
 | `src/log.ts` | Shared log: marks, flights, merging, codes |
+| `src/check.ts` | What a message from another phone has to look like before it gets in |
 | `src/plan.ts`, `src/store.ts` | From a set-up to flights, and every action in the app |
 | `src/app.tsx`, `src/map.ts`, `src/sheet.ts`, `src/report.ts` | Screens, map, pilot's sheet, reports |
 | `data/areas/*.bin` | Area packs. `tools/make_area.py` and then `tools/fill_stops.py` build a new 12 x 14 km area from open data. `around.bin` is the faded map beyond the areas |

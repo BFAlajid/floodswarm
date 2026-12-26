@@ -46,8 +46,7 @@ with sync_playwright() as pw:
             viewport=dict(width=390, height=844),
             has_touch=True,
             accept_downloads=True,
-            timezone_id="Asia/Manila",
-            **more,
+            **{"timezone_id": "Asia/Manila", **more},
         )
         if url == LOCKED:
             c.route(
@@ -194,6 +193,65 @@ with sync_playwright() as pw:
     q.wait_for_timeout(200)
     ok("the line goes away with one tap", not q.locator(".loose").count())
 
+    # ---------- the clock is set right in the middle of a flight, as Lupad asked
+    boss = new()
+    boss.click("text=Plan the first flights")
+    boss.wait_for_timeout(900)
+    p = new(clock=2, permissions=["clipboard-read", "clipboard-write"])
+    photograph(p, code(boss))
+    tab(p, "Share")
+    p.select_option("label:has-text('This phone is with') select", "0")
+    tab(p, "Fly")
+    flying = lambda: p.evaluate("lupadMap.look.legs.find(l=>l.leg.state===5).clock")
+    news = lambda: p.locator(".card.call h3").inner_text() if p.locator(".card.call").count() else ""
+    p.locator(".card:not(.call)").nth(0).get_by_text("It took off").click()
+    p.clock.run_for(200 * 1000)
+    p.locator(".live .levels button").nth(1).click()
+    p.wait_for_timeout(300)
+    ok("two hours ahead: the first water waits to be called in", "1 square with water" in news(), news())
+    p.clock.run_for(5000)
+    p.click("text=Copy the message")
+    p.click("text=They have it")
+    p.wait_for_timeout(300)
+    ok("and is gone from the list once they have it", news() == "", news())
+    was = flying()
+    p.clock.set_system_time(START + dt.timedelta(seconds=240))
+    p.clock.run_for(20 * 1000)
+    p.wait_for_timeout(300)
+    ok("the clock is right again, and the drone is where it was", 0 < flying() - was < 40, (was, flying()))
+    p.clock.run_for(40 * 1000)
+    p.locator(".live .levels button").nth(2).click()
+    p.wait_for_timeout(300)
+    ok("water marked from now on still goes out", "with water" in news(), news())
+    p.click("text=Copy the message")
+    text = p.evaluate("navigator.clipboard.readText()")
+    tab(boss, "Share")
+    boss.fill("textarea[placeholder]", text)
+    boss.click("text=Take it in")
+    boss.wait_for_timeout(600)
+    ok("and reaches the command post", look(boss, "l.log.squares.size") == 2, look(boss, "l.log.squares.size"))
+
+    # ---------- a phone that is set to another time zone
+    times = lambda p: re.findall(r"\d\d?:\d\d(?: [AP]M)?", p.locator(".card").nth(0).inner_text())
+    tab(host, "Plan")
+    host.click("text=Plan the first flights")
+    host.wait_for_timeout(900)
+    host.locator(".card").nth(0).get_by_text("It took off").click()
+    host.wait_for_timeout(400)
+    f = code(host)
+    tab(host, "Fly")
+    for zone, odd in (("Asia/Tokyo", True), ("America/Los_Angeles", True), ("Asia/Singapore", False)):
+        p = new(timezone_id=zone)
+        photograph(p, f)
+        tab(p, "Fly")
+        t, other = times(p), p.locator("p.warn:has-text('another time zone')").count() == 1
+        ok(
+            f"a phone set to {zone} shows the same times as the others" + (" and says so" if odd else ""),
+            t and t == times(host) and other == odd,
+            (t, times(host)),
+        )
+    ok("the phone of the command post says nothing about zones", "time zone" not in host.inner_text("main"))
+
     # ---------- where the crew stands
     p = new(SITE, geolocation=dict(latitude=10.40, longitude=123.95), permissions=["geolocation"])
     p.click("text=2 km")
@@ -299,11 +357,11 @@ with sync_playwright() as pw:
         p.inner_text(".note"),
     )
     ok("and the way to open another one stays", p.locator("input[accept^='video']").count() == 1)
-    # water at 09:20 in one barangay, then dry streets of the same one at 11:20
+    # water at 09:20 in one barangay, then dry streets of the same one at 11:20. Times count from 26 hours before the operation, see HEAD
     p.evaluate(
         """(()=>{const l=lupadMap.look,g=[...l.log.legs.values()].find(g=>g.unit===0),p=l.planner,b=q=>p.area.bgy[[...p.pieces(q)][0]];
         const c=g.cells.filter(c=>b(p.index.get(c))===b(p.index.get(g.cells[3])));
-        l.log.squares.set(c[0],{v:2,t:1200,by:255});l.log.squares.set(c[1],{v:1,t:3000,by:255});for(const x of c.slice(2))l.log.squares.set(x,{v:0,t:8400,by:255})})()"""
+        const h=93600;l.log.squares.set(c[0],{v:2,t:h+1200,by:255});l.log.squares.set(c[1],{v:1,t:h+3000,by:255});for(const x of c.slice(2))l.log.squares.set(x,{v:0,t:h+8400,by:255})})()"""
     )
     tab(p, "Report")
     p.wait_for_timeout(300)

@@ -1,6 +1,8 @@
 # What is tested, and what is not
 
-Lupad 0.4, 26 December 2026. Planner: `core/lupad.c`, md5 `228abc5abed94b870bb59d521faf8544`. **No real drone has flown one of these files yet.**
+Lupad 0.4.1, 26 December 2026. Planner: `core/lupad.c`, md5 `228abc5abed94b870bb59d521faf8544`. **No real drone has flown one of these files yet.**
+
+0.4.1 changed the app and not the planner or the flight files, so the big runs below are from 0.4.0. Everything that touches the app ran again.
 
 How fast it finds the water is in [TYPHOONS.md](TYPHOONS.md). This page is about whether it works and whether it is safe.
 
@@ -19,12 +21,14 @@ How fast it finds the water is in [TYPHOONS.md](TYPHOONS.md). This page is about
 | Does the film jump to the right street? | The real clock of the flights above against the app (`test/film_clock.ts`) | Going by the length of the film it is 11 s off at worst on a full flight and 16 s on an odd one, with the drone's own .SRT file 1.3 s. During the flight the phone shows the right square or its neighbour 97 times in 100, on the odd ones 54. With a tap every five minutes it is 100 and 95 |
 | Does the app warn when two routes meet? | 2,826 pairs of routes, compared point by point (`test/cross.test.ts`) | 109 close pairs, 0 without a warning |
 | Do the phones agree? | 200,023 merges in random order with lost, doubled and late messages (`test/log.test.ts`) | 0 disagreements. 3,000 damaged codes, 3,000 refused. 3,000 messages with lost parts, all read once the part came again |
-| And when crews act at the same moment? | 200 operations with 2 to 4 crews and a command post, each on its own phone with its own clock. Crews put down own take-off spots, find others of no use, lose the signal, lose drones and undo marks while the command post changes the wind and meddles with their plans. 8% of the message parts get lost (`test/crews.test.ts`, and `test/crews.py` in a browser) | 2,805 flights, 13,390 swaps, 7,197 parts lost, 0 faults. In the end every phone holds the same map |
-| Is the work still there when the phone closes the page? | The page without any storage, which is how Android opens a downloaded file, and with a full one, loaded again, opened twice, and with another operation in the second tab (`test/keep.py`). The website version with the network gone, and with a new version arriving in the middle of the work (`test/install.py`) | Nothing was lost without a warning on top of the screen and a button that saves a file. The website version opens with no signal from the second time on, and changes to a new version only once nobody uses the old one |
-| What if something goes wrong around the drones? | A drone is called off after the crews have joined, or breaks on the ground. A phone's clock is 2 and 26 hours off. A crew stands 20 m and 140 m from its pin. The phone cannot play the film. The work goes on the next day (`test/field.py`) | Every crew keeps its own drone. The wrong clock, the wrong place and the film are each named on the screen, with the way out |
+| And when a message makes no sense? | 3,000 messages with a right check sum and wrong content: a value of the set-up replaced, or bytes changed (`test/odd.test.ts`). The planner has to plan flights with whatever gets in. 200 that got in were opened in the page as well: every tab, flights planned, the page loaded again | 2,479 refused with a sentence that a crew understands, 521 harmless. Nothing broke |
+| And when crews act at the same moment? | 200 operations with 2 to 4 crews and a command post, each on its own phone with its own clock. Crews put down own take-off spots, find others of no use, lose the signal, lose drones and undo marks while the command post changes the wind and meddles with their plans. Clocks jump, by seconds or by up to two hours. 8% of the message parts get lost (`test/crews.test.ts`, and `test/crews.py` in a browser) | 2,806 flights, 902 clocks that jumped, 13,349 swaps, 7,573 parts lost, 0 faults. In the end every phone holds the same map |
+| Is the work still there when the phone closes the page? | The page without any storage, which is how Android opens a downloaded file, and with a full one, loaded again, opened twice, left with Back, and with another operation in the second tab (`test/keep.py`). The website version with the network gone, with a new version arriving in the middle of the work, and inside Messenger's browser going by its name (`test/install.py`) | Nothing was lost without a warning on top of the screen and a button that saves a file. The website version opens with no signal from the second time on, and changes to a new version only once nobody uses the old one |
+| What if something goes wrong around the drones? | A drone is called off after the crews have joined, or breaks on the ground. A phone's clock is 2 and 26 hours off, and is set right in the middle of a flight. A crew stands 20 m and 140 m from its pin. A phone is set to the time zone of Tokyo or Los Angeles. The phone cannot play the film. The work goes on the next day (`test/field.py`) | Every crew keeps its own drone. The wrong clock, the wrong place and the film are each named on the screen, with the way out. All phones show the same times |
 | Does the app work for a person? | A script clicks through the whole job in Chrome at phone size with the network off: live marks, calling water in, film in two files, playing it back, joining by a picture of the QR code, photos by GPS, reports, reload, lost drone, own take-off spot, water on the road, a Mini held back by the wind, sunset (`test/film.py`, `test/journey.py`, `test/more.py`, `test/roads.py`) | All steps passed |
 | Does it run on an old phone, and on an iPhone? | From opening the page to a flooded street in the report: in Chrome 80, 88, 91, 92, 106 and 119 (`test/old_chrome.mjs`) and in WebKit 2.52, the engine under every browser on an iPhone (`test/webkit.py`) | All steps passed in all seven. An older browser says that it is too old |
 | What if a part of the screen breaks? | A made-up fault in one tab (`test/field.py`) | The other tabs go on, the work can be saved as a file, and the tab comes back |
+| Does it fit a small phone and a wet thumb? | Every tab with everything folded out, at 260 pixels (a phone zoomed to 150%), 320, 390, and on its side (`test/small.py`) | Nothing sticks out. Whatever can be tapped is 36 pixels high or more |
 | Is it quick enough on a cheap phone? | Chrome's own brake, 4 times slower than the computer of these tests, four drones over a town | Opens in 2 s, plans the first four flights in 0.8 s, never freezes for longer than 0.6 s |
 
 ## What the planner is worth
@@ -127,6 +131,23 @@ Every test until now had run in the newest Chrome. These had been there since 0.
 - **One fault in one part of the screen would have blanked the whole page,** and after a reload again. None is known. If it comes, the other tabs now go on, and the work can still be saved.
 - **An iPhone would have thrown the app away before the storm.** Safari [deletes what a page stored](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) after seven days of use without a visit. A phone made ready in May has nothing left in November. Pages on the home screen are exempt, and now the app asks for that.
 
+### 0.4.1, the round after that
+
+Found by trying what nobody had tried. The first one is bad, the others are small.
+
+- **A phone whose clock was set right went silent.** Lupad tells a crew when its clock is wrong. "What is new" goes by the time, so after a clock that was two hours ahead was put right, everything the crew marked looked older than its last message. For two hours "Call it in" showed nothing and no code held it, not even the last one of the day. The network does the same to a phone that finds a signal again. It had been there since 0.2, and it came out because one whole operation in the simulator ended with two different maps. Now the phone notices, and sends some news twice rather than none. On the phone that opens an operation the time would even have stood still at zero, so times now count from a day earlier. And a drone in the air stays where it is on the map.
+- **A phone set to another time zone named other take-off times than the rest.** The screens went by the phone's own zone, the report by Philippine time. Now every time is Philippine time, and such a phone says that its zone is another one.
+- **Nobody checked whether a message from another phone made sense.** The check sum catches damage, not nonsense. Of 3,000 made-up messages two stopped the map or the planner, and because a phone keeps its work, that would have come back at every start. Lupad itself has never sent such a message. Now each one passes a check at the door (`src/check.ts`).
+- **Nearly half of the refusals were sentences for programmers,** like "undefined is not iterable". Now they say what to do.
+- **A phone with an older Lupad was told to update, with no signal.** Now it is told how: the other phone passes on `lupad.html` by Bluetooth or cable. An installed Lupad had no such file. Now it puts one together from its parts, with no network, and the test finds it the same to the last byte.
+- **One swipe from the edge of the map closed Lupad.** On a phone that is the Back gesture, and crews drag the map all the time. With a downloaded file on Android the work would have been gone. Now the first Back in the middle of the work stays and says so, and the second one leaves.
+- **A long code broke on its way through Telegram,** every time it was sent. Up to version 13.1 Telegram for Android [took two underscores for formatting and removed them](https://bugs.telegram.org/c/24165), and about every second code of a long operation held two pairs. Codes have no underscore any more.
+- **A link opened in Messenger looks fine and saves no flight files.** The browser inside such apps [drops files that a page makes](https://proandroiddev.com/blob-downloads-not-working-in-android-web-view-heres-the-real-fix-243144a2a426), without a word. Now Lupad says so and offers Chrome. Nobody has tried it in the real Messenger.
+- **Chrome's page translation could have broken the screen,** as it does with many pages of this kind. Now the page asks not to be translated.
+- **DJI Fly would have ignored a flight file with "(1)" in its name.** A phone adds that when the practice file lies in the same folder. The steps say it now.
+- **Only the first page of the printed sheet named its drone.** Loose pages of four crews would have got mixed up. Now every page has the name and the headings.
+- **The link to the take-off spot was 20 pixels high,** too little for a wet thumb. And at 260 pixels the last tab was cut off.
+
 The faults that led to 0.2 are in the history of the plan: the film showed the wrong street by up to 277 s, some routes sank below their take-off height, one of 30 crossing routes got no warning, and the first simulator let crews know about marks before they were made.
 
 ## What the real tools do
@@ -167,6 +188,7 @@ node test/film_clock.ts <flights> <out>
 node sim/swarm.ts build/swarm/north north 2000 5 2   # one whole operation
 python3 test/film.py <out> ; python3 test/crews.py <out>   # the app in a browser, needs Playwright
 python3 test/keep.py <out> ; python3 test/install.py       # closed, full, opened twice, installed
-python3 test/field.py <out>                          # broken drone, wrong clock, wrong place, next day
+python3 test/field.py <out>                          # broken drone, wrong clock, zone or place, next day
+python3 test/small.py ; node test/odd.test.ts 3000   # small screens, messages that make no sense
 node test/old_chrome.mjs ; python3 test/webkit.py    # old phones, and the engine of the iPhone
 ```

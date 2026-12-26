@@ -3,6 +3,7 @@ import { type Area, lonLat } from "./area.ts";
 import { type Job, UNSURE } from "./jobs.ts";
 import { type Log, PRACTICE } from "./log.ts";
 import type { Planner } from "./plan.ts";
+import { PH } from "./sun.ts";
 
 export interface Row {
   bgy: number;
@@ -150,14 +151,14 @@ export function ndrrmc(s: Summary, job: Job, l: Log): string {
   const t0 = l.op.t0,
     day = (t: number): string =>
       new Date(t0 + t * 1000).toLocaleDateString("en-PH", {
-        timeZone: "Asia/Manila",
+        timeZone: PH,
         day: "2-digit",
         month: "long",
         year: "numeric",
       }),
     hour = (t: number): string =>
       new Date(t0 + t * 1000).toLocaleTimeString("en-PH", {
-        timeZone: "Asia/Manila",
+        timeZone: PH,
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -264,7 +265,7 @@ export function streetsCsv(p: Planner, l: Log, job: Job): string {
           e.name,
           mark(l) + (e.v < 0 ? (UNSEEN[-1 - e.v] ?? UNSEEN[0]) : job.levels[e.v].name),
           Math.round(e.m),
-          e.v < 0 ? "" : new Date(l.op.t0 + e.t * 1000).toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
+          e.v < 0 ? "" : new Date(l.op.t0 + e.t * 1000).toLocaleString("en-PH", { timeZone: PH }),
           lat.toFixed(6),
           lon.toFixed(6),
         ];

@@ -47,11 +47,29 @@ for (const p of phones)
     await ready(S);
   });
 const H = phones[0],
-  count = { flights: 0, swaps: 0, lost: 0, own: 0, marks: 0, meddled: 0, wind: 0, out: 0, useless: 0, home: 0 },
+  count = {
+    flights: 0,
+    swaps: 0,
+    lost: 0,
+    own: 0,
+    marks: 0,
+    meddled: 0,
+    wind: 0,
+    out: 0,
+    useless: 0,
+    home: 0,
+    clocks: 0,
+  },
   KINDS = ["m30t", "mini4", "m3e"];
+const facts = (l: Log): string[] => [
+  opText(l.op),
+  ...[...l.squares, ...l.streets].map((m) => JSON.stringify([m[0], m[1].v, m[1].t, m[1].by])),
+  ...[...l.legs.values()].map((g) => JSON.stringify([g.unit, g.n, g.state, g.t, g.start, g.eta, g.spot, g.got, g.by])),
+];
 /** x gives its news to y. Some parts get lost, and then x does not know that it arrived. */
 async function give(x: Phone, y: Phone, all = false, sure = false): Promise<void> {
-  const parts = await on(x, (S) => S.codes(all ? null : y.k, 200)),
+  const sentTo = x.S.get().sent.get(y.k) ?? 0,
+    parts = await on(x, (S) => S.codes(all ? null : y.k, 200)),
     made = await on(x, (S) => S.tnow());
   count.swaps++;
   let through = true;
@@ -69,8 +87,16 @@ async function give(x: Phone, y: Phone, all = false, sure = false): Promise<void
   /* the whole of it, or only what is new: now nothing that x knows may be news to y */
   const y2 = newLog(y.S.get().log.op);
   merge(y2, unpack(pack(y.S.get().log)));
-  const miss = merge(y2, unpack(pack(x.S.get().log)));
-  if (miss) fail("something got lost between two phones", x.k, "to", y.k, miss, "facts", all, sure);
+  const had = new Set(facts(y2)),
+    miss = merge(y2, unpack(pack(x.S.get().log)));
+  if (miss)
+    fail(
+      `something got lost between two phones, ${x.k} to ${y.k}, ${all ? "everything" : "only the news"}, ${miss} facts:`,
+      ...facts(y2)
+        .filter((f) => !had.has(f))
+        .slice(0, 4),
+      `sent up to ${sentTo}, now ${made.toFixed(0)}`,
+    );
 }
 const flat = (l: Log): string =>
   JSON.stringify([
@@ -145,6 +171,11 @@ for (let o = 0; o < OPS; o++) {
     until = clock + 3.2 * 3600e3;
   while (clock < until) {
     clock += (20 + rnd() * 100) * 1000;
+    if (rnd() < 0.03) {
+      /* a phone's clock jumps, by hand or by the network: to the right time, or minutes and hours away from it */
+      here_[below(N + 1)].off = rnd() < 0.5 ? below(60) - 30 : [-7000, -600, -90, 90, 600, 7000][below(6)];
+      count.clocks++;
+    }
     const i = below(N + 1),
       p = here_[i];
     if (!i) {
@@ -307,6 +338,6 @@ for (let o = 0; o < OPS; o++) {
   });
 }
 console.log(
-  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.useless} spots of no use, ${count.out} drones lost, ${count.home} broken or sent home, ${count.wind} changes of the wind, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
+  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.useless} spots of no use, ${count.out} drones lost, ${count.home} broken or sent home, ${count.wind} changes of the wind, ${count.clocks} clocks that jumped, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
 );
 process.exit(bad ? 1 : 0);

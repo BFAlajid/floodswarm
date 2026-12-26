@@ -177,7 +177,7 @@ async function prepare(k: number): Promise<void> {
   const p = crews[k],
     g = await on(p, (S) => S.current(k));
   if (!g) return;
-  at(Math.max(clock + 30, g.start - p.off) + rnd() * 240, () => takeOff(k));
+  at(Math.max(clock + 30, g.start - H.S.HEAD - p.off) + rnd() * 240, () => takeOff(k));
 }
 async function takeOff(k: number): Promise<void> {
   const p = crews[k],
@@ -303,7 +303,7 @@ async function call(k: number, go = 0): Promise<void> {
   }
   if (await on(H, (S) => S.take(text))) {
     const t = await on(p, (S) => S.unheard().at(-1)?.t ?? 0);
-    longest = Math.max(longest, clock + p.off - t);
+    longest = Math.max(longest, clock + p.off + H.S.HEAD - t);
     await on(p, (S) => S.markSent());
     taken++;
   } else fail("the command post could not read a call", k, text.slice(-80));
@@ -405,7 +405,8 @@ while (events.length > 1 || air.length) {
   }
   events.sort((a, b) => a.t - b.t);
   const e = events[0];
-  if (air.length && (!e || e.t > Math.min(...air.map((a) => a.t)) + 240)) {
+  /* a flight is flown to its end before anything later happens, so nobody's time ever runs backwards */
+  if (air.length && (!e || e.t > Math.min(...air.map((a) => a.t)))) {
     await Promise.all(
       air.map((a) =>
         a.run.then((r) => {

@@ -174,6 +174,35 @@ with sync_playwright() as pw:
     r = new(c)
     ok("nothing was written over", state(r)[0] == n[0], state(r))
 
+    # Back, on Android also a swipe from the edge of the map
+    for name, locked, says in (
+        ("stored", False, "stays on this phone"),
+        ("in this tab only", True, "Save it as a file"),
+    ):
+        k = phone(locked=locked)
+        z = k.new_page()
+        z.on("dialog", lambda d: d.accept())
+        z.goto("about:blank")
+        z.goto(k.home)
+        ready(z)
+        z.go_back()
+        ok(f"work {name}: with nothing begun, Back leaves", z.url == "about:blank")
+        z.goto(k.home)
+        ready(z)
+        fly(z)
+        z.wait_for_timeout(700)
+        z.go_back()
+        z.wait_for_timeout(300)
+        ok(f"work {name}: in the middle of it the first Back stays and says so", says in z.inner_text(".note"))
+        z.locator(".card").nth(0).click()
+        z.go_back()
+        z.wait_for_timeout(300)
+        ok("after another tap it takes two again", z.url == k.home and says in z.inner_text(".note"))
+        z.go_back()
+        z.wait_for_timeout(500)
+        ok("the second one leaves", z.url == "about:blank", z.url)
+        k.close()
+
     # a file app that shows the page and runs no scripts
     v = b.new_context(java_script_enabled=False).new_page()
     v.goto(f"file://{FILE}")
