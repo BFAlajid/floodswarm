@@ -1,0 +1,73 @@
+{
+ "ground": 4,
+ "flights": [
+  {
+   "name": "city-m30t-4-1",
+   "ok": true,
+   "wind": 5.8,
+   "gust": 8.3,
+   "minutes": 20.2,
+   "plan": 21.0,
+   "km": 11.9,
+   "battery": 56.7,
+   "squares": 101,
+   "miss": 3.7,
+   "landed_cm": 2,
+   "lean": 35,
+   "lean_middle": 15,
+   "into_wind": null,
+   "fastest_air": 20.3
+  },
+  {
+   "name": "city-m30t-4-2",
+   "ok": true,
+   "wind": 5.6,
+   "gust": 7.9,
+   "minutes": 20.5,
+   "plan": 21.1,
+   "km": 12.0,
+   "battery": 57.2,
+   "squares": 102,
+   "miss": 3.4,
+   "landed_cm": 4,
+   "lean": 34,
+   "lean_middle": 17,
+   "into_wind": null,
+   "fastest_air": 18.5
+  },
+  {
+   "name": "city-m30t-4-3",
+   "ok": true,
+   "wind": 5.6,
+   "gust": 7.6,
+   "minutes": 20.2,
+   "plan": 21.0,
+   "km": 11.7,
+   "battery": 56.6,
+   "squares": 88,
+   "miss": 3.8,
+   "landed_cm": 5,
+   "lean": 33,
+   "lean_middle": 16,
+   "into_wind": null,
+   "fastest_air": 18.9
+  },
+  {
+   "name": "city-m30t-4-4",
+   "ok": true,
+   "wind": 5.4,
+   "gust": 7.4,
+   "minutes": 20.1,
+   "plan": 20.9,
+   "km": 11.9,
+   "battery": 56.8,
+   "squares": 95,
+   "miss": 3.9,
+   "landed_cm": 7,
+   "lean": 34,
+   "lean_middle": 15,
+   "into_wind": null,
+   "fastest_air": 18.6
+  }
+ ]
+}

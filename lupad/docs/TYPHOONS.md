@@ -383,6 +383,37 @@ Tino, 60 runs each, so a few minutes up or down are noise. The last number is th
 - Everything else costs 19 minutes at most for 85 of every 100 streets: slow roads, blocked roads, spots of no use, slow crews, more lost drones, fewer batteries, tired eyes, slow calls. The last streets come up to 1 hour 12 later.
 - **In Talisay the last target hangs on one hour of rain,** from 6 to 7 a.m. the next morning, 2.8 mm. The replay grounds a Matrice above 2.6 mm an hour. The maker allows [100 mm in 24 hours](https://manualslib.mx/manual/667380/Dji-Matrice-30-Serie.html?page=6), which is 4.2 mm an hour. Crews who fly in that rain meet the target in Talisay, at 3:05, and come 46 minutes sooner in Minglanilla. The airport [saw no rain](https://www.wunderground.com/history/daily/ph/lapu-lapu/RPVM/date/2025-11-5) in that hour.
 
+### If the first spot stands in the water
+
+Every table on this page takes for granted that a crew stands at its first take-off spot when the clock starts, and that the spot is dry. The [3D town](SIMULATION.md) showed that this is not always so. Of the 736 take-off spots in the eight towns 46 stand beside a street that the satellite saw under water. The hazard map warns of 19 of them, and of 118 dry ones too, so it is no help.
+
+Here every such spot is of no use. Either the crew finds out when it stands there, tells the others and drives on, or somebody asked before it left. 60 runs each, four Matrice 30T a town, twelve in Cebu City:
+
+<!-- table: wetspots -->
+| Town | First take-off | Every spot counted as dry, as in all other tables | The crew finds out there | Somebody asked first |
+|---|---|---|---|---|
+| Talisay | that afternoon | **0:33** **1:26** 4:05, 98% | **0:35** **1:31** 4:23, 98% | **0:31** **1:27** 4:14, 98% |
+| Minglanilla | that afternoon | **0:25** **1:14** 5:37, 97% | **0:26** **1:16** 5:40, 97% | **0:29** **1:19** 5:46, 97% |
+| Naga | that afternoon | **0:30** **0:57** **2:40**, 99% | **0:30** **0:57** **2:40**, 99% | **0:30** **0:57** **2:37**, 99% |
+| Compostela | that afternoon | **0:21** **1:01** **3:06**, 95% | **0:21** **1:01** **3:06**, 95% | **0:21** **1:01** **3:06**, 95% |
+| Consolacion | that afternoon | **0:48** 2:01 **3:36**, 82% | 1:03 2:03 **3:49**, 76% | **0:49** 2:09 **3:29**, 78% |
+| Liloan | that afternoon | **0:26** **1:25** **3:07**, 91% | **0:27** **1:25** **3:11**, 93% | **0:23** **1:26** **3:50**, 90% |
+| Mandaue | that afternoon | 1:02 2:33 5:46, 91% | 1:42 3:01 5:45, 83% | 1:08 2:32 5:52, 91% |
+| Cebu City | that afternoon | **0:39** **1:29** 4:15, 98% | **0:40** **1:31** 4:14, 98% | **0:40** **1:28** 4:25, 98% |
+| Talisay | 7 the next morning | **0:28** **1:05** **2:50**, 99% | 1:12 **1:53** **3:13**, 99% | **0:22** **1:06** **2:53**, 99% |
+| Minglanilla | 7 the next morning | **0:22** **0:54** **3:27**, 100% | **0:23** **0:56** **3:34**, 99% | **0:22** **0:58** **3:41**, 99% |
+| Naga | 7 the next morning | **0:26** **0:54** **2:41**, 100% | **0:26** **0:54** **2:41**, 100% | **0:27** **0:54** **2:21**, 100% |
+| Compostela | 7 the next morning | **0:10** **0:33** **3:33**, 100% | **0:10** **0:33** **3:33**, 100% | **0:10** **0:33** **3:33**, 100% |
+| Consolacion | 7 the next morning | **0:33** **1:38** **3:14**, 100% | **0:33** **1:44** **3:24**, 100% | **0:33** **1:50** **3:24**, 100% |
+| Liloan | 7 the next morning | **0:20** **1:10** **3:09**, 100% | **0:39** **1:23** **3:38**, 100% | **0:18** **1:09** **3:17**, 100% |
+| Mandaue | 7 the next morning | **0:44** **1:49** **3:31**, 100% | **0:44** **1:49** **3:31**, 100% | **0:44** **1:44** **3:21**, 100% |
+| Cebu City | 7 the next morning | **0:29** **1:01** **3:03**, 100% | **0:32** **1:08** **2:56**, 100% | **0:30** **1:01** **2:51**, 100% |
+<!-- end -->
+
+- **Mostly it costs minutes, in three places much more.** In Talisay on the next morning half of the flooded streets are known after 1:12 instead of 0:28, in Mandaue on the afternoon after 1:42 instead of 1:02, and in Consolacion after 1:03 instead of 0:48. There the first drive of a crew was for nothing. Of the 24 targets it costs one: 16 are met that afternoon instead of 17, and 23 the next morning instead of 24.
+- **One question before the drive wins nearly all of it back.** What stays is noise of a few minutes, up or down.
+- Since version 0.4.2 the app asks it. The other tables on this page still count every spot as dry.
+
 ## First news from the barangays
 
 The NDRRMC report names six barangays of Talisay. All six have flooded streets on the satellite map, Cansojong only 100 m of them.

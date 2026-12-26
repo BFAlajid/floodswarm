@@ -14,10 +14,10 @@ python3 replay.py talisay tino 100 mix=2      # two Matrice 30T and two Mini 4 P
 python3 replay.py talisay morning 100 mix=0   # nobody flies before 7 a.m. of the next day
 python3 replay.py talisay wrong 5 mix=0       # a third of the flood map is wrong, in twenty ways
 python3 tables.py tino                        # one table of docs/TYPHOONS.md, written to results/
-python3 report.py                             # fills the tables of docs/TYPHOONS.md from results/
+python3 report.py                             # fills the tables of docs/TYPHOONS.md and docs/SIMULATION.md from results/
 ```
 
-The tables are `tino exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small`. All of them take about four hours on two processor cores. `forecast` needs Node, `cars` needs scipy. `exam` was run once and will not run again: `results/exam.json` holds what came out.
+The tables are `tino exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small wetspots`. All of them take about four hours on two processor cores. `forecast` needs Node, `cars` needs scipy. `exam` was run once and will not run again: `results/exam.json` holds what came out.
 
 Settings for `replay.py`, all optional:
 
@@ -36,6 +36,7 @@ Settings for `replay.py`, all optional:
 | `b0=3 h0=1` | batteries and chargers of the Matrice, `b1`, `h1` for the Mini |
 | `hallx= hally=` | all crews start here, in metres inside the area |
 | `debris=.05 badspot=.2 early=.1` | street pieces closed by trees and poles, take-off spots of no use, flights that lose their remote for another reason than a hill |
+| `wetspot=1` | take-off spots beside a flooded street are of no use: 1 a crew finds out when it stands there, 2 everybody knows from the start |
 | `hills=0 signal=0` | the planner does not know what a hill hides (0.3), the replay does not cut the signal |
 | `blind=1 w0= w1= near= learn=0` | the planner without some of what it knows, see `STEPS` in `tables.py` |
 

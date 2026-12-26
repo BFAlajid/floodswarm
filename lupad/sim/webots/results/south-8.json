@@ -1,0 +1,89 @@
+{
+ "ground": 8,
+ "flights": [
+  {
+   "name": "south-m30t-8-1",
+   "ok": true,
+   "wind": 11.1,
+   "gust": 15.1,
+   "minutes": 14.7,
+   "plan": 19.1,
+   "km": 8.4,
+   "battery": 52.7,
+   "squares": 69,
+   "miss": 4.0,
+   "landed_cm": 15,
+   "lean": 36,
+   "lean_middle": 19,
+   "into_wind": {
+    "share": 16,
+    "lean": 35,
+    "speed": 10.6
+   },
+   "fastest_air": 24.1
+  },
+  {
+   "name": "south-m30t-8-2",
+   "ok": true,
+   "wind": 11.4,
+   "gust": 15.3,
+   "minutes": 15.0,
+   "plan": 19.1,
+   "km": 8.3,
+   "battery": 53.1,
+   "squares": 72,
+   "miss": 3.8,
+   "landed_cm": 10,
+   "lean": 36,
+   "lean_middle": 20,
+   "into_wind": {
+    "share": 13,
+    "lean": 34,
+    "speed": 9.9
+   },
+   "fastest_air": 24.2
+  },
+  {
+   "name": "south-m30t-8-3",
+   "ok": true,
+   "wind": 10.7,
+   "gust": 15.1,
+   "minutes": 14.7,
+   "plan": 19.1,
+   "km": 8.2,
+   "battery": 50.7,
+   "squares": 67,
+   "miss": 2.1,
+   "landed_cm": 8,
+   "lean": 36,
+   "lean_middle": 19,
+   "into_wind": {
+    "share": 14,
+    "lean": 33,
+    "speed": 10.8
+   },
+   "fastest_air": 24.1
+  },
+  {
+   "name": "south-m30t-8-4",
+   "ok": true,
+   "wind": 11.0,
+   "gust": 14.6,
+   "minutes": 14.9,
+   "plan": 19.1,
+   "km": 8.6,
+   "battery": 53.3,
+   "squares": 68,
+   "miss": 3.3,
+   "landed_cm": 2,
+   "lean": 36,
+   "lean_middle": 19,
+   "into_wind": {
+    "share": 9,
+    "lean": 33,
+    "speed": 11.6
+   },
+   "fastest_air": 23.8
+  }
+ ]
+}

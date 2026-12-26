@@ -196,10 +196,25 @@ with sync_playwright() as pw:
         three["n"] > two["n"] and three["spot"] != two["spot"],
         (two["spot"], three["spot"]),
     )
+    ask = lambda i: s.locator(".card").nth(i).get_by_text("Is it dry there?").count()
+    ok("asks whether the first spot is dry, and only the first", not ask(0) and ask(1) == 1, (ask(0), ask(1)))
+    first = lambda: s.evaluate(
+        "[...lupadMap.look.log.legs.values()].filter(g=>g.unit===1).map(g=>({n:g.n,state:g.state,spot:g.spot}))"
+    )
+    was, wet = first()[-1], s.evaluate("lupadMap.look.log.streets.size")
+    s.locator(".card").nth(1).get_by_text("No, there is water").click()
+    s.wait_for_timeout(700)
+    now = first()[-1]
+    ok(
+        "a first spot under water: another one, and its street on the map",
+        now["spot"] != was["spot"] and now["state"] == 1 and s.evaluate("lupadMap.look.log.streets.size") == wet + 1,
+        (was["spot"], now["spot"]),
+    )
+    ok("and the new one is asked about too", ask(1) == 1)
     tab(s, "Plan")
     s.wait_for_timeout(200)
-    ok("the Plan tab counts it", "1 take-off spot marked as of no use" in s.inner_text(".panel"))
-    s.click("text=Use it again")
+    ok("the Plan tab counts it", "2 take-off spots marked as of no use" in s.inner_text(".panel"))
+    s.click("text=Use them again")
     s.wait_for_timeout(300)
     ok("and gives it back", "of no use" not in s.inner_text(".panel"))
     ok("no errors", not errs, errs[:3])

@@ -1,8 +1,8 @@
-"""Fills the tables of docs/TYPHOONS.md from results/, between the lines <!-- table: name --> and <!-- end -->.
+"""Fills the tables of docs/TYPHOONS.md and docs/SIMULATION.md from results/, between the lines <!-- table: name --> and <!-- end -->.
 python3 report.py"""
 
 import csv, json, re
-from pathlib import Path
+import numpy as np
 from replay import HERE, ROOT, hm
 
 GOAL = (60, 120, 240)  # minutes for 50, 85 and 99 of 100
@@ -323,14 +323,64 @@ def storms():
     return rows("| Storm | Rain, mm in a day | Flooded pieces | four Matrice 30T | two and two |", out)
 
 
+def wetspots():
+    x = load("wetspots")
+    cell = lambda t, f, c: f"{three(x[f'{t} | {f} | {c}'])}, {share(x[f'{t} | {f} | {c}']['evening'])}"
+    return rows(
+        "| Town | First take-off | Every spot counted as dry, as in all other tables | The crew finds out there | Somebody asked first |",
+        [
+            f"| {NICE[t]} | {w} | " + " | ".join(cell(t, f, c) for c in ("as planned", "finds out", "knows")) + " |"
+            for f, w in (("tino", "that afternoon"), ("morning", "7 the next morning"))
+            for t in NICE
+        ],
+    )
+
+
+def webots():
+    """The flights in Webots. sim/webots/compare.py --save writes them, one file for each round."""
+    out = []
+    for name, where in (
+        ("talisay", "Talisay"),
+        ("north-0", "Liloan to Compostela"),
+        ("city-4", "Cebu City"),
+        ("south-6", "Talisay to Naga"),
+        ("south-8", "Talisay to Naga"),
+    ):
+        p = ROOT / f"sim/webots/results/{name}.json"
+        if not p.exists():
+            continue
+        r = json.loads(p.read_text())
+        ok = [q for q in r["flights"] if q["ok"]]
+
+        def span(k, d=1):
+            a, b = (f"{f(q[k] for q in ok):.{d}f}" for f in (min, max))
+            return a if a == b else f"{a} to {b}"
+
+        wind = (
+            f"{np.mean([q['wind'] for q in ok]):.1f}, gusts to {max(q['gust'] for q in ok):.1f}"
+            if r["ground"]
+            else "none"
+        )
+        out.append(
+            f"| {where} | {len(ok)} of {len(r['flights'])} | {r['ground']:g} | {wind} | {span('plan')} | {span('minutes')} | {span('battery', 0)}% | {max(q['miss'] for q in ok):.1f} m |"
+        )
+    return rows(
+        "| Where | Came home | Wind on the ground, m/s | Wind up there, m/s | Minutes, planned | Minutes, flown | Battery used, planned 60% | Farthest from a square |",
+        out,
+    )
+
+
 if __name__ == "__main__":
-    p = ROOT / "docs/TYPHOONS.md"
-    text = p.read_text()
+    for p in (ROOT / "docs/TYPHOONS.md", ROOT / "docs/SIMULATION.md"):
+        text = p.read_text()
 
-    def fill(m):  # a table that was not run yet stays as it is
-        if not (HERE / f"results/{dict(closed='exam_final').get(m[1], m[1])}.json").exists():
-            return m[0]
-        return f"<!-- table: {m[1]} -->\n{globals()[m[1]]()}\n<!-- end -->"
+        def fill(m):  # a table that was not run yet stays as it is
+            there = (
+                ROOT / "sim/webots/results/talisay.json"
+                if m[1] == "webots"
+                else HERE / f"results/{dict(closed='exam_final').get(m[1], m[1])}.json"
+            )
+            return f"<!-- table: {m[1]} -->\n{globals()[m[1]]()}\n<!-- end -->" if there.exists() else m[0]
 
-    p.write_text(re.sub(r"<!-- table: (\w+) -->\n.*?<!-- end -->", fill, text, flags=re.S))
-    print("filled", re.findall(r"<!-- table: (\w+) -->", text))
+        p.write_text(re.sub(r"<!-- table: (\w+) -->\n.*?<!-- end -->", fill, text, flags=re.S))
+        print("filled", re.findall(r"<!-- table: (\w+) -->", text))

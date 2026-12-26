@@ -1,0 +1,56 @@
+#VRML_SIM R2027a utf8
+# license: MIT
+# A camera drone of the size and weight of a DJI Matrice 30T: 3.77 kg, 668 mm from motor to motor. The looks are its own.
+# Thrust: 37 N to hover at 523 rad/s, 2.8 times its weight at most. The second number of each pair is the thrust that a rotor loses while it climbs.
+PROTO LupadQuad [
+  field SFVec3f translation 0 0 0.12
+  field SFRotation rotation 0 0 1 0
+  field SFString name "drone 1"
+  field SFColor colour 0.95 0.55 0.1
+  field MFString controllerArgs []
+  field SFString controller "lupad_drone"
+  field SFFloat mass 3.77
+]
+{
+  Robot {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    controller IS controller
+    controllerArgs IS controllerArgs
+    supervisor TRUE
+    children [
+      Accelerometer { }
+      Gyro { }
+      GPS { }
+      InertialUnit { }
+      DEF BODY Pose { translation 0 0 0.02 children [
+        Shape { appearance PBRAppearance { baseColor 0.16 0.17 0.19 roughness 0.55 metalness 0.1 } geometry Box { size 0.34 0.13 0.09 } }
+        Pose { translation 0.02 0 0.05 children [ Shape { appearance PBRAppearance { baseColor IS colour roughness 0.5 metalness 0 } geometry Box { size 0.2 0.1 0.03 } } ] }
+        Pose { translation 0.17 0 -0.045 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.05 0.06 roughness 0.3 metalness 0.2 } geometry Sphere { radius 0.045 subdivision 3 } } ] }
+      ] }
+      %< for (const [x, y, s] of [[1, -1, 1], [-1, 1, 1], [1, 1, -1], [-1, -1, -1]]) { const n = 1 + [[1, -1], [-1, 1], [1, 1], [-1, -1]].findIndex((a) => a[0] === x && a[1] === y), r = 0.2362; >%
+      Pose { translation %<= x * r / 2 >% %<= y * r / 2 >% 0.03 rotation 0 0 1 %<= Math.atan2(y, x) >% children [ Shape { appearance PBRAppearance { baseColor 0.2 0.21 0.23 roughness 0.5 metalness 0.1 } geometry Box { size 0.33 0.028 0.024 } } ] }
+      Pose { translation %<= x * r >% %<= y * r >% 0.05 children [ Shape { appearance PBRAppearance { baseColor 0.1 0.1 0.11 roughness 0.4 metalness 0.3 } geometry Cylinder { height 0.05 radius 0.026 } } ] }
+      Pose { translation %<= x * r * 0.75 >% %<= y * r * 0.75 >% -0.06 children [ Shape { appearance PBRAppearance { baseColor 0.12 0.12 0.13 roughness 0.6 metalness 0 } geometry Cylinder { height 0.12 radius 0.008 } } ] }
+      Propeller {
+        shaftAxis 0 0 1
+        centerOfThrust %<= x * r >% %<= y * r >% 0.08
+        thrustConstants 3.380e-5 1.47e-3
+        torqueConstants %<= s * 6.0e-7 >% 0
+        fastHelixThreshold 60
+        device RotationalMotor { name "m%<= n >%" maxVelocity 880 maxTorque 1000000 }
+        fastHelix Solid { name "f%<= n >%" translation %<= x * r >% %<= y * r >% 0.082 children [ Shape { appearance PBRAppearance { baseColor 0.6 0.62 0.65 transparency 0.72 roughness 1 metalness 0 } geometry Cylinder { height 0.004 radius 0.203 } } ] }
+        slowHelix Solid { name "s%<= n >%" translation %<= x * r >% %<= y * r >% 0.082 children [ Shape { appearance PBRAppearance { baseColor 0.07 0.07 0.08 roughness 0.6 metalness 0 } geometry Box { size 0.406 0.03 0.004 } } ] }
+      }
+      %< } >%
+    ]
+    boundingObject Group { children [ Pose { translation 0 0 0.02 children [ Box { size 0.42 0.42 0.1 } ] } %< for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { >% Pose { translation %<= x * 0.177 >% %<= y * 0.177 >% -0.11 children [ Sphere { radius 0.012 } ] } %< } >% ] }
+    physics Physics {
+      density -1
+      mass IS mass
+      centerOfMass [ 0 0 0.03 ]
+      inertiaMatrix [ 0.058 0.072 0.098, 0 0 0 ]
+    }
+  }
+}

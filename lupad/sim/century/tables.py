@@ -1,4 +1,4 @@
-"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small
+"""Every number in docs/TYPHOONS.md. python3 tables.py <name> [runs]   Names: tino exam exam_final after forecast better pitch fullday reach fleet worse calmer steps storms kinds again barangays cars circle hills dawn luck wrongmap small wetspots
 Writes results/<name>.json and prints the table. About two hours for all of them on two processor cores."""
 
 import json, os, subprocess, sys
@@ -139,6 +139,21 @@ def worse(n):
             f"{t} | {c}": (t, "tino", n, dict(FOUR, first=5001, **(HALL[t] if o == "hall" else o)))
             for t in KNOWN[:2]
             for c, o in CASES
+        },
+    )
+
+
+def wetspots(n):
+    """The take-off spots beside a street that the satellite shows under water. As planned: a crew stands there all the same, as in every other table.
+    finds out: it gets there, sees the water, tells the others and drives on. knows: somebody rang up first."""
+    fleet = lambda t: 12 if t == "cebu" else 4
+    return table(
+        "wetspots",
+        {
+            f"{t} | {f} | {c}": (t, f, n, dict(FOUR, first=5001, drones=fleet(t), **(FAR if t in EXAM else {}), **o))
+            for f in ("tino", "morning")
+            for t in (*KNOWN, *EXAM)
+            for c, o in (("as planned", {}), ("finds out", dict(wetspot=1)), ("knows", dict(wetspot=2)))
         },
     )
 
@@ -481,6 +496,7 @@ RUNS = dict(
     luck=100,
     wrongmap=100,
     small=60,
+    wetspots=60,
 )
 if __name__ == "__main__":
     f = sys.argv[1]

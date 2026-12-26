@@ -1035,6 +1035,29 @@ function Card({ k }: { k: number }): ReactElement {
             </p>
           )}
           {mine && !practice && g.state === 1 && <Pin g={g} f={f} />}
+          {mine && !practice && S.firstDrive(g) && log.op.setup.job === "flood" && (
+            <div className="row" style={{ alignItems: "center" }}>
+              <p style={{ flex: "1 1 200px", margin: 0 }}>
+                Is it dry there? The map does not know. Ask somebody who lives near before you drive.
+              </p>
+              <button
+                className="btn quiet"
+                onClick={() => {
+                  const n = S.wetSpot(g);
+                  if (!n || !planner) return;
+                  const a = planner.spots[g.spot],
+                    z = planner.spots[n.spot],
+                    dir = (Math.atan2(z[0] - a[0], z[1] - a[1]) * 180) / Math.PI;
+                  S.say(
+                    `Marked as water for every crew. New spot: ${spotName(z)}, ${metres(Math.hypot(z[0] - a[0], z[1] - a[1]))} ${compass((dir + 360) % 360)} of the first. Ask there too.`,
+                    9000,
+                  );
+                }}
+              >
+                No, there is water
+              </button>
+            </div>
+          )}
           {mine && !practice && g.state === 1 && way > 0 && (
             <div className="row" style={{ alignItems: "center" }}>
               <p style={{ flex: "1 1 200px", margin: 0 }}>
@@ -2140,7 +2163,7 @@ function ReportTab(): ReactElement {
         <p className="warn">This clears the flights and marks on this phone. Save them as a file under Share first.</p>
       )}
       <p className="small" style={{ marginTop: 18 }}>
-        Lupad 0.4.1. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water.
+        Lupad 0.4.2. {planner.area.credit} Flood areas are likely floods from a computer model, not today's water.
         Street and building data can be old. The pilot decides.
       </p>
     </>

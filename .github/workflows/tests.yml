@@ -70,6 +70,18 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11
       - run: node test/old_chrome.mjs 80 106
       - run: python3 test/webkit.py
+  town:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lupad
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: pip install numpy scipy shapely opencv-python-headless mapbox_earcut pyproj pillow playwright && playwright install --with-deps chromium
+      - run: sh tools/build_core.sh
+      - run: python3 test/town_test.py
+      - run: python3 test/page3d.py /tmp/page3d
   first-simulation:
     runs-on: ubuntu-latest
     defaults:

@@ -206,16 +206,31 @@ int main(int argc, char **argv) {
         double known = 0, idle[3] = {0}, air = 0, cut = 0, fly = 0, twice = 0, sqs = 0, bad = 0, dusk = 0, quiet = 0;
         while (hours_ && dusk < hours_ && SKY[(int)dusk][2] > 0) dusk++;
         /* debris: the share of the streets that trees and poles close as well. badspot: the share of the take-off spots
-         * that turn out to be of no use. Drawn anew for every run */
+         * that turn out to be of no use. Drawn anew for every run.
+         * wetspot: take-off spots beside a flooded street are of no use. 1: a crew finds out when it stands there,
+         * 2: everybody knows from the start */
         static u8 water[MAXP];
-        double debris = opt("debris", 0), badspot = opt("badspot", 0);
+        double debris = opt("debris", 0), badspot = opt("badspot", 0), wetspot = opt("wetspot", 0);
         memcpy(water, WP, (size_t)nr);
+        int in_water = 0;
+        if (wetspot > 0)
+            for (int i = 0; i < ns; i++) {
+                int w = SR[i] >= 0 && water[SR[i]];
+                in_water += w;
+                if (wetspot > 1)
+                    STOP[i] = !w;
+                else
+                    BADSPOT[i] = (u8)w;
+            }
+        if (wetspot > 0 && opt("info", 0) > 0)
+            fprintf(stderr, "%d of %d take-off spots stand in the water\n", in_water, ns);
         for (long r = 0; r < runs; r++) {
             if (debris > 0 || badspot > 0) {
                 u64 z = (u64)(first + r) * 0x9E3779B97F4A7C15ull + 12345;
 #define DRAW ((z = z * 6364136223846793005ull + 1442695040888963407ull), (double)(z >> 40) / 16777216.)
                 for (int p = 0; p < nr; p++) WP[p] = water[p] || (RK[p] < 4 && DRAW < debris);
-                for (int i = 0; i < ns; i++) BADSPOT[i] = DRAW < badspot;
+                for (int i = 0; i < ns; i++)
+                    BADSPOT[i] = DRAW < badspot || (wetspot == 1 && SR[i] >= 0 && water[SR[i]]);
             }
             G[G_WX] = wind * si;
             G[G_WY] = wind * c;

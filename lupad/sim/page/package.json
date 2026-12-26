@@ -1,0 +1,14 @@
+{
+  "name": "lupad-3d",
+  "private": true,
+  "type": "module",
+  "description": "Packs the 3D page into one file that opens with a double click: npm install && node build.mjs",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@fontsource/barlow": "6.0.0",
+    "@fontsource/barlow-semi-condensed": "6.0.0",
+    "esbuild": "0.25.11",
+    "fflate": "0.8.4",
+    "three": "0.187.0"
+  }
+}

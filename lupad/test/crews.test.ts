@@ -57,6 +57,7 @@ const H = phones[0],
     wind: 0,
     out: 0,
     useless: 0,
+    wet: 0,
     home: 0,
     clocks: 0,
   },
@@ -255,8 +256,15 @@ for (let o = 0; o < OPS; o++) {
           if (S.current(k)) fail("a broken drone still has a flight planned", o, k);
         } else if (what < 0.86) S.cancel(g);
         else if (what < 0.92) {
-          const known = new Set(S.get().log.op.setup.bad).add(g.spot);
-          S.badSpot(g);
+          const known = new Set(S.get().log.op.setup.bad).add(g.spot),
+            i = S.get().planner!.beside(g.spot),
+            wet = S.firstDrive(g) && rnd() < 0.7;
+          if (wet) S.wetSpot(g);
+          else S.badSpot(g);
+          if (wet) {
+            count.wet++;
+            if (i >= 0 && !S.get().log.streets.get(i)?.v) fail("water at a first spot is not on the map", o, k, g.spot);
+          }
           await ready(S);
           const now = S.current(k);
           if (now && known.has(now.spot)) fail("sent to a spot that somebody found to be of no use", o, k, now.spot);
@@ -338,6 +346,6 @@ for (let o = 0; o < OPS; o++) {
   });
 }
 console.log(
-  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.useless} spots of no use, ${count.out} drones lost, ${count.home} broken or sent home, ${count.wind} changes of the wind, ${count.clocks} clocks that jumped, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
+  `${OPS} operations with 2 to 4 crews and a command post: ${count.flights} flights, ${count.marks} live marks, ${count.own} own take-off spots, ${count.useless} spots of no use (${count.wet} of them under water before the first drive), ${count.out} drones lost, ${count.home} broken or sent home, ${count.wind} changes of the wind, ${count.clocks} clocks that jumped, ${count.meddled} times the command post meddled with a crew's drone, ${count.swaps} swaps, ${count.lost} parts lost: ${bad} faults, ${((performance.now() - began) / 1000).toFixed(0)} s`,
 );
 process.exit(bad ? 1 : 0);

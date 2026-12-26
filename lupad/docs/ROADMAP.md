@@ -10,6 +10,8 @@
 - How hard it gusts above the hills in the hours after a typhoon. The records of Tino's afternoon disagree about whether a Matrice could fly at all.
 
 **Without a drone**
+- **Trees.** From above houses hide 2% of the street. Nobody knows what trees hide, because the map does not have them. Free satellite pictures with 10 m to a pixel show where they are dense. That would tell which streets need a look from the road.
+- **More houses.** Along 59% of Talisay's flooded streets the map shows no house, where there surely are some. Microsoft's and Google's open house outlines could fill that in.
 - **A second real flood map.** Everything about where water lies was learned from one storm and one satellite. None is published for Odette over Cebu. Free Sentinel-1 radar images are the place to look.
 - **Reports before the first take-off.** The hazard map picks the flooded streets of Tino only a little better than chance. Calls from barangays would do more. The Plan tab can already put named barangays first. It should learn from the reports as it learns from marks.
 - **Mandaue and other wide towns.** Four drones are too few. The Plan tab says so, but it does not yet say how many would do.

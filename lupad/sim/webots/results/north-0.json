@@ -1,0 +1,73 @@
+{
+ "ground": 0,
+ "flights": [
+  {
+   "name": "north-m30t-0-1",
+   "ok": true,
+   "wind": 0.0,
+   "gust": 0.0,
+   "minutes": 22.6,
+   "plan": 22.9,
+   "km": 13.7,
+   "battery": 57.0,
+   "squares": 109,
+   "miss": 2.9,
+   "landed_cm": 5,
+   "lean": 34,
+   "lean_middle": 11,
+   "into_wind": null,
+   "fastest_air": 12.1
+  },
+  {
+   "name": "north-m30t-0-2",
+   "ok": true,
+   "wind": 0.0,
+   "gust": 0.0,
+   "minutes": 22.6,
+   "plan": 22.9,
+   "km": 13.3,
+   "battery": 56.8,
+   "squares": 115,
+   "miss": 4.1,
+   "landed_cm": 4,
+   "lean": 34,
+   "lean_middle": 11,
+   "into_wind": null,
+   "fastest_air": 12.2
+  },
+  {
+   "name": "north-m30t-0-3",
+   "ok": true,
+   "wind": 0.0,
+   "gust": 0.0,
+   "minutes": 22.6,
+   "plan": 22.7,
+   "km": 12.3,
+   "battery": 57.0,
+   "squares": 93,
+   "miss": 3.9,
+   "landed_cm": 5,
+   "lean": 35,
+   "lean_middle": 11,
+   "into_wind": null,
+   "fastest_air": 12.1
+  },
+  {
+   "name": "north-m30t-0-4",
+   "ok": true,
+   "wind": 0.0,
+   "gust": 0.0,
+   "minutes": 22.7,
+   "plan": 22.9,
+   "km": 13.9,
+   "battery": 57.0,
+   "squares": 101,
+   "miss": 3.9,
+   "landed_cm": 8,
+   "lean": 34,
+   "lean_middle": 11,
+   "into_wind": null,
+   "fastest_air": 12.2
+  }
+ ]
+}

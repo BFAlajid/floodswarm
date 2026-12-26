@@ -151,7 +151,10 @@ with sync_playwright() as pw:
     A.wait_for_timeout(300)
     ok("command post has it while the drone still flies", "under water" in A.inner_text(".lead"), A.inner_text(".lead"))
     B.click("text=They have it")
-    B.wait_for_timeout(200)
+    for _ in range(30):  # at once on a phone, later on a computer that is busy with other tests
+        if not B.locator(".call").count():
+            break
+        B.wait_for_timeout(100)
     ok("card goes away", B.locator(".call").count() == 0)
     ahead(120, B)
     B.locator(".live .levels button").nth(2).click()

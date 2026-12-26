@@ -1,8 +1,8 @@
 # What is tested, and what is not
 
-Lupad 0.4.1, 26 December 2026. Planner: `core/lupad.c`, md5 `228abc5abed94b870bb59d521faf8544`. **No real drone has flown one of these files yet.**
+Lupad 0.4.2, 26 December 2026. Planner: `core/lupad.c`, md5 `228abc5abed94b870bb59d521faf8544`. **No real drone has flown one of these files yet.**
 
-0.4.1 changed the app and not the planner or the flight files, so the big run, the check of the DJI files and the 54 single flights below are from 0.4.0. Everything that touches the app ran again, the four whole operations too.
+0.4.1 and 0.4.2 changed the app and not the planner or the flight files, so the big run, the check of the DJI files and the 54 single flights below are from 0.4.0, and the four whole operations and the messages that make no sense from 0.4.1. Everything else that touches the app ran again.
 
 How fast it finds the water is in [TYPHOONS.md](TYPHOONS.md). This page is about whether it works and whether it is safe.
 
@@ -17,6 +17,8 @@ How fast it finds the water is in [TYPHOONS.md](TYPHOONS.md). This page is about
 | Does a real autopilot fly the film files? | 20 files on ArduPilot's own flight code, wind 0 to 10 m/s, a Matrice 30T and a Mini 4 Pro built from the maker's numbers (`sim/autopilot/`) | All 20 finished, within 4 m of every one of 1,575 squares. 39% battery or more left at landing. 99.0% of the street pieces are in the picture, 97.7% on the worst flight |
 | And the odd ones? | 14 files with small squares (50 to 110 m), short legs, other jobs and take-off spots picked by chance, wind 1 to 8 m/s | All 14 finished, within 4 m of every one of 797 squares. 99.8% of the street pieces are in the picture |
 | And with a worn battery? | All 20 of the files on a battery that lost 38% of its capacity | All 20 came home by themselves and landed on the take-off spot, 10 of them before the route was done, with 7% left at least. 93.8% of the streets are in the picture |
+| Does a second simulator agree? | 24 flights over six towns, from the exported files: Webots moves a body fitted to the maker's numbers of a Matrice 30T, ArduPilot flies it, wind 0 to 8 m/s on the ground with gusts ([SIMULATION.md](SIMULATION.md)) | All 24 came home by themselves and landed on the take-off spot, after 247 km and 7.1 hours in the air. 1,988 squares, each passed within 4.1 m. 51 to 57% of the battery used, and Lupad plans with 60%. None took longer than planned |
+| Do houses hide the streets? | 367 planned flights in eight towns, 109,683 house outlines, a line from every two metres of street to the camera (`sim/view/see.py`). Checked against 108 camera pictures from the 3D town | 98.0% of the street is really in view, 98.9% without houses. Of one street piece in 400 nothing can be seen. Trees are not on the map and not in this number |
 | Does a whole operation hold together? | 4 operations with the app's own code on every phone and ArduPilot in every drone. Clocks up to 40 s apart, 15% of messages lost, one drone lost each time. The second person of each crew taps water on the square that the phone shows, misses one in ten, and taps the drone's real place every five minutes (`sim/swarm.ts`) | 38 flights, 34 finished, 4 lost on purpose. All phones ended with the same map. All 376 flooded squares that were filmed are on it. 378 live taps: 87% on the right square, 47 one square off and 1 further, and the film put them right. 2,419 messages, 349 parts lost |
 | Does the film jump to the right street? | The real clock of the flights above against the app (`test/film_clock.ts`) | Going by the length of the film it is 11 s off at worst on a full flight and 16 s on an odd one, with the drone's own .SRT file 1.3 s. During the flight the phone shows the right square or its neighbour 97 times in 100, on the odd ones 54. With a tap every five minutes it is 100 and 95 |
 | Does the app warn when two routes meet? | 2,826 pairs of routes, compared point by point (`test/cross.test.ts`) | 109 close pairs, 0 without a warning |
@@ -131,6 +133,11 @@ Every test until now had run in the newest Chrome. These had been there since 0.
 - **One fault in one part of the screen would have blanked the whole page,** and after a reload again. None is known. If it comes, the other tabs now go on, and the work can still be saved.
 - **An iPhone would have thrown the app away before the storm.** Safari [deletes what a page stored](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) after seven days of use without a visit. A phone made ready in May has nothing left in November. Pages on the home screen are exempt, and now the app asks for that.
 
+### 0.4.2, found in the 3D town
+
+- **A crew could be sent to a first spot that stands in the water,** and neither the app nor the replays said a word. 46 of 736 spots stand beside a street that Tino flooded. Now the app asks before the first drive whether it is dry there, and one tap rules the spot out for every crew. [What it costs when nobody asks](TYPHOONS.md#if-the-first-spot-stands-in-the-water).
+- The first version of that tap could send the crew straight back, when somebody had picked the wet spot by hand. The random operations with several phones found it.
+
 ### 0.4.1, the round after that
 
 Found by trying what nobody had tried. The first one is bad, the others are small.
@@ -167,6 +174,7 @@ Checked against three open tools whose files have been on real drones: [HOT Dron
 - **The real pace of a DJI drone.** The clock is fitted to ArduPilot. DJI rounds its corners in its own way.
 - **One unexplained stop.** On the way to 0.2 ArduPilot's simulator once quit with a floating point error in the middle of a flight. The same file flew to the end on the next try. The cause was not found. It has not come back in the 276 flights flown since.
 - The .SRT reader knows the three spellings that DJI is known to use. It has read files made for the test, not one from a drone.
+- **What trees hide.** A street under a closed row of trees cannot be seen from above. No open map of Cebu has them.
 - Small wires, trees and new buildings are not on the map. The height map is 30 m satellite data measured between 2011 and 2015.
 - No real phone yet. The app ran in Chrome and WebKit on a computer, at phone size, also under the kind of address that Android gives a downloaded file. No real camera reading a QR code, no real radio.
 - People judge the film. Nothing here recognises water.
@@ -185,6 +193,9 @@ node test/make_odd.ts <flights> 14                   # small squares, short legs
 python3 sim/autopilot/fly.py <flights> <out> 2 25    # needs ArduPilot's simulator, ARDUPILOT=<folder>
 python3 sim/autopilot/judge.py <flights> <out>
 node test/film_clock.ts <flights> <out>
+python3 sim/webots/fly.py sim/webots/flights <out> d1-1,d2-1,d3-1,d4-1   # the same in Webots, see SIMULATION.md
+python3 sim/view/see.py ; python3 test/town_test.py  # what houses hide, and the 3D town
+python3 test/page3d.py                               # the 3D page on a computer and on a phone
 node sim/swarm.ts build/swarm/north north 2000 5 2   # one whole operation
 python3 test/film.py <out> ; python3 test/crews.py <out>   # the app in a browser, needs Playwright
 python3 test/keep.py <out> ; python3 test/install.py       # closed, full, opened twice, installed

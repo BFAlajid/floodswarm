@@ -39,6 +39,20 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 
 [TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
 
+## See it fly
+
+![A drone over the flooded coast of Talisay, in the 3D simulation](lupad/docs/talisay-3d.jpg)
+
+**To fly along:** download [`talisay.html`](lupad/sim/page/talisay.html) with the button "Download raw file" and open it. It is one file of 8.5 MB and needs no internet.
+
+It shows the coast of Talisay with 5,210 houses where they really stand and the water where a satellite saw it on 4 November 2025. [Webots](https://github.com/cyberbotics/webots), a free robot simulator, moves the drones. ArduPilot, the autopilot of real drones, flies them, from the files that Lupad exports.
+
+- **24 flights over six towns, in five winds. All 24 came home,** after 247 km and 7.1 hours in the air, and passed within 4.1 m of every one of 1,988 squares.
+- **Do houses hide the streets? Hardly.** 98% of the street between them is in view, because the camera looks straight down. Trees are not in that number: no open map of Cebu has them.
+- **It also found a fault.** The first take-off spot of a crew can stand in the water, and nobody asked. Now the app asks before the first drive.
+
+[SIMULATION.md](lupad/docs/SIMULATION.md) has the numbers, what is real in the picture and what is made up, and how to run it all yourself, in Webots or in Blender. It costs nothing.
+
 ## Try it
 
 1. Download [`lupad/dist/lupad.html`](lupad/dist/lupad.html) with the button "Download raw file".
@@ -52,10 +66,10 @@ Phones in the field are better off with the website version, the folder [`lupad/
 | Folder | What |
 |---|---|
 | [`lupad/`](lupad/) | The tool. A planner in C, compiled to WebAssembly for the app and to native code for the tests, so that both run the same code. The app is TypeScript and React |
-| [`lupad/sim/`](lupad/sim/) | The replays, thousands of random operations, and flights on ArduPilot's own flight code |
+| [`lupad/sim/`](lupad/sim/) | The replays, thousands of random operations, flights on ArduPilot's own flight code, and the 3D town with Webots |
 | [`simulation/`](simulation/) | Where it started: 12 drones that map a flooded city with no central brain, and the test of whether that beats fixed zones. It does when drones crash, and not otherwise |
 
-Built with C, WebAssembly, TypeScript, React, Python, ArduPilot's simulator and Playwright, on open data only: OpenStreetMap, Project NOAH, Copernicus, EOS-RS, ERA5 and IBTrACS. It cost ₱0. Built with Claude.
+Built with C, WebAssembly, TypeScript, React, Python, ArduPilot's simulator, Webots, three.js, Blender and Playwright, on open data only: OpenStreetMap, Project NOAH, Copernicus, EOS-RS, ERA5 and IBTrACS. It cost ₱0. Built with Claude.
 
 ## If you want to fly with it
 

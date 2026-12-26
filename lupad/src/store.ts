@@ -908,6 +908,30 @@ export function badSpot(g: Leg): void {
   again(g);
   say("Marked for every crew. No plan sends anybody to that spot again.");
 }
+/** The crew has not flown yet and has not left for its first spot. */
+export const firstDrive = (g: Leg): boolean =>
+  g.state === 1 && !cars.has(g.unit) && legsOf(g.unit).every((x) => x.state === 3 || x.n === g.n);
+/** Before that drive somebody who is there says that the spot is under water. Its street counts as flooded, and no plan sends a crew there. Gives back the new flight. */
+export function wetSpot(g: Leg): Leg | null {
+  const p = s.planner,
+    { setup, units } = s.log.op,
+    b = setup.bad ?? [];
+  if (!p || !firstDrive(g)) return null;
+  const i = p.beside(g.spot);
+  if (i >= 0)
+    mark(s.log.streets, i, {
+      v: 1,
+      t: Math.max((s.log.streets.get(i)?.t ?? 0) + 1, Math.round(tnow())),
+      by: who(),
+    });
+  /* a first spot that somebody picked by hand is forgotten too */
+  change(
+    b.includes(g.spot) ? {} : { bad: [...b, g.spot].sort((x, y) => x - y) },
+    units.map((u, k) => (k === g.unit && u.base === g.spot ? { ...u, base: -1 } : u)),
+  );
+  again(g);
+  return current(g.unit) ?? null;
+}
 export function renew(g: Leg): void {
   const m = driveTime(g);
   if (m && tnow() - g.t > m * 60) cars.set(g.unit, s.planner!.beside(g.spot));

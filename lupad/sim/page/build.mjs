@@ -1,0 +1,56 @@
+/** The 3D page as one file, talisay.html: three.js, the town, the pictures and the letters inside. It opens with a double click and needs no internet.
+ *  npm install && node build.mjs [folder with node_modules] */
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url)),
+  from = process.argv[2] ?? here,
+  need = createRequire(`${from}/x.js`),
+  esbuild = need("esbuild"),
+  bytes = (f) => readFileSync(here + f),
+  data = (kind, b) => `data:${kind};base64,${b.toString("base64")}`;
+const { outputFiles } = await esbuild.build({
+  entryPoints: [here + "main.js"],
+  bundle: true,
+  write: false,
+  minify: true,
+  format: "esm",
+  target: "es2022",
+  legalComments: "none",
+  nodePaths: [`${from}/node_modules`],
+});
+const files = Object.fromEntries(
+  ["ground.jpg", "core.jpg", "core-small.jpg", "far.jpg", "wall.jpg", "sheet.jpg"].map((n) => [
+    n,
+    data("image/jpeg", bytes(n)),
+  ]),
+);
+files["town.json"] = data("application/json", bytes("town.json"));
+const letters = [
+  ["Barlow", "barlow", 400],
+  ["Barlow", "barlow", 500],
+  ["Barlow", "barlow", 600],
+  ["Barlow Semi Condensed", "barlow-semi-condensed", 600],
+]
+  .map(
+    ([name, pack, weight]) =>
+      `@font-face{font-family:"${name}";font-weight:${weight};font-display:swap;src:url(${data("font/woff2", readFileSync(`${from}/node_modules/@fontsource/${pack}/files/${pack}-latin-${weight}-normal.woff2`))}) format("woff2")}`,
+  )
+  .join("\n");
+const safe = (js) => js.replace(/<\/(script)/gi, "<\\/$1");
+const notice = `<!-- Lupad over Talisay. Code: MIT, © 2026 Basil Francis Alajid, github.com/BFAlajid/floodswarm. Inside: three.js (MIT, © 2010-2026 three.js authors), fflate (MIT, © 2023 Arjun Barrett), Barlow (SIL Open Font License 1.1, © 2017 The Barlow Project Authors). Maps: © OpenStreetMap contributors, ODbL 1.0. -->`;
+let page = bytes("index.html").toString();
+const swap = (a, b) => {
+  if (!a.test(page)) throw new Error(`index.html has changed: ${a}`);
+  page = page.replace(a, () => b);
+};
+swap(/<!DOCTYPE html>/, `<!DOCTYPE html>\n${notice}`);
+swap(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, `<style>${letters}</style>`);
+swap(/<script type="importmap">.*?<\/script>\n/s, "");
+swap(
+  /<script type="module" src="main.js"><\/script>/,
+  `<script>window.FILES=${safe(JSON.stringify(files))}</script>\n<script type="module">${safe(outputFiles[0].text)}</script>`,
+);
+writeFileSync(here + "talisay.html", page);
+console.log(`talisay.html ${(page.length / 1e6).toFixed(1)} MB`);
