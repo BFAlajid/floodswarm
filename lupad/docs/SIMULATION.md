@@ -74,7 +74,7 @@ In parts of the town the map has no houses yet. There the picture shows empty la
 
 ## Look at it
 
-**In the browser.** Download [`sim/page/talisay.html`](../sim/page/talisay.html) with "Download raw file" and open it. It is one file of 8.5 MB and needs no internet. Follow a drone, look through its camera, or watch from above how the map fills up. On an RTX 5060 it is ready after 3 seconds and draws a picture of 2552 x 1309 in 4 thousandths of a second. On a slow computer it leaves out the mirror in the water, then pixels. "What is real" shows how your own device copes.
+**In the browser.** Download [`sim/page/talisay.html`](../sim/page/talisay.html) with "Download raw file" and open it. It is one file of 8.5 MB and needs no internet. Follow a drone, look through its camera, or watch from above how the map fills up. On an RTX 5060 it is ready after 3 seconds, once the files are on the machine, and draws a picture of 2552 x 1309 in 4 to 6 thousandths of a second. On a slow computer it leaves out the mirror in the water, then pixels. "What is real" shows how your own device copes.
 
 **In Webots.** Open `world/worlds/talisay.wbt` (made with `to_webots.py`, below). Keys 1 to 4 follow a drone.
 
