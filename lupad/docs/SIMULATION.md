@@ -70,7 +70,7 @@ In parts of the town the map has no houses yet. There the picture shows empty la
 - The satellite positioning is the simulator's: good to centimetres. A real one is off by a metre or two.
 - No rain on the lens, no spray, no dusk.
 - No radio in this run. The hills that cut the signal are in the [replays](TYPHOONS.md#hills-the-fault-in-03).
-- A Matrice 30T has DJI's autopilot, not ArduPilot. Both follow the same kind of file.
+- A Matrice 30T has DJI's autopilot, not ArduPilot. It gets the same route in a DJI file, and no simulator here flies those. [They are checked in other ways](TESTS.md).
 
 ## Look at it
 
