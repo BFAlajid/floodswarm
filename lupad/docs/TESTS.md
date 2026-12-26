@@ -44,7 +44,7 @@ Only the last row uses live marks and calls. The other three look at the film af
 
 ### Found last, and the worst: hills
 
-**Version 0.3 sent drones behind hills, where the remote loses them and they come home.** It stood on GitHub for an hour and a half. Every test had passed, because every test took a reach of 2 km for granted, hill or no hill. Held against the raw 30 m height map, 38% of 1,381 random flights would have lost the signal for five seconds or more. In a replay that knows this, 43 of 68 flights of 0.3 over Talisay come home early. Now the planner works out for every take-off spot what a remote can see from there, and the replay looks on a finer map than the planner has. Of 429 flights over all eight towns 0.5 are still cut short, where it was 435 with 0.3. [TYPHOONS.md](TYPHOONS.md#hills-the-fault-in-03) has both versions side by side.
+**Version 0.3 sent drones behind hills, where the remote loses them and they come home.** It stood on GitHub for an hour and a half. Every test had passed, because every test took a reach of 2 km for granted, hill or no hill. Held against the raw 30 m height map, 38% of 1,381 random flights would have lost the signal for five seconds or more. In a replay that knows this, 43 of 68 flights of 0.3 over Talisay come home early. Now the planner works out for every take-off spot what a remote can see from there, and the replay looks on a finer map than the planner has. One replay of Tino in all eight towns takes 683 flights with 0.3, and 435 of them come home early. With 0.4 it takes 429, and in every second replay one of them does. [TYPHOONS.md](TYPHOONS.md#hills-the-fault-in-03) has both versions side by side.
 
 Two more came out of the same search. Both were in 0.2 too.
 
