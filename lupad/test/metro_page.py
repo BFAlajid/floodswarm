@@ -27,7 +27,7 @@ def check(what, ok, got=""):
 def until(p, js):
     """Waits until something on the page is so, and not for a number of seconds: without a graphics card one picture can take several."""
     try:
-        p.wait_for_function(js, timeout=90000)
+        p.wait_for_function(js, timeout=240000)
     except TimeoutError:
         return False
     return True
@@ -40,6 +40,8 @@ with sync_playwright() as pw:
             viewport=dict(width=w, height=h), has_touch=touch, is_mobile=touch, user_agent=PHONE if touch else None
         )
         p = c.new_page()
+        # a click or a picture waits for the drawing, and that is slow without a graphics card
+        p.set_default_timeout(240000)
         errs = []
         p.on("pageerror", lambda e: errs.append(str(e)[:300]))
         p.on("console", lambda m: errs.append(m.text[:300]) if m.type == "error" else None)
