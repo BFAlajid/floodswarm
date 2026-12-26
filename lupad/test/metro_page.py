@@ -3,7 +3,7 @@ NPM=<folder with node_modules> takes three.js from there and not from the web, a
 
 import json, sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sim/page"))
@@ -22,6 +22,15 @@ def check(what, ok, got=""):
     global bad
     bad += not ok
     print("ok  " if ok else "FAIL", what, got, flush=True)
+
+
+def until(p, js):
+    """Waits until something on the page is so, and not for a number of seconds: without a graphics card one picture can take several."""
+    try:
+        p.wait_for_function(js, timeout=90000)
+    except TimeoutError:
+        return False
+    return True
 
 
 with sync_playwright() as pw:
@@ -52,17 +61,21 @@ with sync_playwright() as pw:
         check(f"{name}: changes the drones and the places", state()["drones"] == 24 and state()["bases"] == 4)
         # the number at 5 p.m. of the second day lies among the eight replays of the table
         p.evaluate("() => { METRO.S.play = false; METRO.S.t = 27 * 3600; }")
-        p.wait_for_timeout(1200)
-        seen = int(p.inner_text("#known").split("%")[0])
         v = [x[1] for x in want["tino 24 4"].values()]
-        check(f"{name}: counts like the table", min(v) - 1.5 <= seen <= max(v) + 1.5, f"{seen}%")
+        ok = until(
+            p,
+            f"() => {{ const n = parseInt(document.querySelector('#known').innerText); return n >= {min(v) - 1.5} && n <= {max(v) + 1.5}; }}",
+        )
+        check(f"{name}: counts like the table", ok, p.inner_text("#known")[:4])
         p.evaluate("() => { METRO.S.t = 9000; }")
         p.click("nav button[data-v='follow']")
-        p.wait_for_timeout(2500)
+        first = until(p, "() => /Crew \\d/.test(document.querySelector('#crew').innerText)")
         one = p.inner_text("#crew")
+        number = "() => document.querySelector('#crew').innerText.match(/Crew (\\d+)/)?.[1]"
+        was = p.evaluate(number)
         p.click("#next")
-        p.wait_for_timeout(1500)
-        check(f"{name}: follows one crew, then the next", p.inner_text("#crew") != one, one.replace("\n", " ")[:80])
+        ok = until(p, f"() => {{ const n = ({number})(); return n && n !== '{was}'; }}")
+        check(f"{name}: follows one crew, then the next", first and ok, one.replace("\n", " ")[:80])
         p.screenshot(path=out / f"{name}-follow.png")
         p.click("nav button[data-v='above']")
         p.wait_for_timeout(1500)
