@@ -131,5 +131,6 @@ python3 test/town_test.py ; python3 test/page3d.py
 | `sim/webots/controllers/lupad_drone` | Sensors to ArduPilot, motor signals back, drag, wind, gusts and battery |
 | `sim/webots/controllers/replay` | Shows flown tracks again in the 3D town |
 | `sim/webots/results/` | The numbers of the table above, flight by flight |
+| `sim/webots/brain.py`, `brain_judge.py` | The same simulator with drones that think for themselves: four brains, four autopilots. [BRAIN.md](BRAIN.md#four-brains-four-autopilots) has the results |
 | `sim/page/` | The 3D page (three.js), the same as one file, and the film. `serve.py` serves it while you change it |
 | `sim/view/` | The line of sight check |

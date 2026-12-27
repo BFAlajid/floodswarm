@@ -56,6 +56,7 @@ npm test             # shared log and planner tests. Node 22.18 or newer, no bro
 | Where | What |
 |---|---|
 | `core/lupad.c` | The planner and the operation simulator. Compiled to `build/lupad.wasm` (included) by `tools/build_core.sh`, which needs clang with wasm-ld |
+| `core/brain.c` | Drones that think for themselves, for the replays only. Not in the app. [BRAIN.md](docs/BRAIN.md) |
 | `src/drones.ts` | One line for each drone model. Add yours here |
 | `src/jobs.ts` | One entry for each job: levels, colours, which streets matter |
 | `src/files.ts` | Flight file formats |
@@ -67,7 +68,7 @@ npm test             # shared log and planner tests. Node 22.18 or newer, no bro
 | `data/areas/*.bin` | Area packs. `tools/make_area.py`, `tools/add_towers.py` and `tools/fill_stops.py`, in this order, build a new 12 x 14 km area from open data. `around.bin` is the faded map beyond the areas |
 | `data/towers.csv` | Buildings of 40 m or more as circles. `tools/find_towers.py` made them from Google's height map |
 | `data/ground/*.bin.gz` | A finer height map for the replays only, so that the planner is judged by more than it knows. `tools/make_ground.py` |
-| `sim/` | `webots/` flies the exported files in the robot simulator Webots, over the 3D Talisay of `town/`, with ArduPilot in every drone. `view/` measures what houses hide from the camera. `page/` shows it all in a browser. `century/` replays 42 storms. `metro/` replays Tino over all of Metro Cebu at once, with a 3D page. `mass.py` flies random operations by the thousand. `swarm.ts` runs one whole operation with the app's own code on several phones and ArduPilot in every drone. `autopilot/` flies the exported files |
-| `docs/` | [TYPHOONS.md](docs/TYPHOONS.md) how fast it finds the water, [SIMULATION.md](docs/SIMULATION.md) the flights in 3D, [TESTS.md](docs/TESTS.md) what is proven and what is not, [FIELD-TEST.md](docs/FIELD-TEST.md) the first flight, [ROADMAP.md](docs/ROADMAP.md) what comes next, [SOURCES.md](docs/SOURCES.md) the big open files |
+| `sim/` | `webots/` flies the exported files in the robot simulator Webots, over the 3D Talisay of `town/`, with ArduPilot in every drone. `view/` measures what houses hide from the camera. `page/` shows it all in a browser. `century/` replays 42 storms. `metro/` replays Tino over all of Metro Cebu at once, with a 3D page. `brain/` races drones with a brain of their own against Lupad, and trains an eye for them. `mass.py` flies random operations by the thousand. `swarm.ts` runs one whole operation with the app's own code on several phones and ArduPilot in every drone. `autopilot/` flies the exported files |
+| `docs/` | [TYPHOONS.md](docs/TYPHOONS.md) how fast it finds the water, [SIMULATION.md](docs/SIMULATION.md) the flights in 3D, [BRAIN.md](docs/BRAIN.md) what a computer on every drone would change, [TESTS.md](docs/TESTS.md) what is proven and what is not, [FIELD-TEST.md](docs/FIELD-TEST.md) the first flight, [ROADMAP.md](docs/ROADMAP.md) what comes next, [SOURCES.md](docs/SOURCES.md) the big open files |
 
 Data: OpenStreetMap contributors (ODbL), Project NOAH flood maps (ODbL), Copernicus GLO-30 heights (ESA), tall buildings from Google Open Buildings 2.5D Temporal (CC BY 4.0), barangays from PSA and NAMRIA by way of OCHA. For the replays also NOAA IBTrACS and GHCN-Daily, ERA5 by way of Open-Meteo, PAGASA's Mactan extremes, and the EOS-RS flood map of typhoon Tino.

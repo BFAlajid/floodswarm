@@ -37,6 +37,8 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 - **The versions before this one said more than was true.** 0.3 said 19 of 24, because its replay did not know that [a hill cuts the signal](lupad/docs/TYPHOONS.md#hills-the-fault-in-03). 0.4 said 17, because its cars [crossed water where no road is](lupad/docs/TYPHOONS.md#the-cars-of-04-crossed-the-water). Both faults came out in tests that were made to find some. Expect that there is another one.
 - [A quarter of the streets' surface lies under trees](lupad/docs/SIMULATION.md#trees-hide-more-than-houses), and 3 of every 100 flooded streets almost wholly. The replays count a street as seen when a drone has passed over it, and the app does not warn yet.
 
+**Would drones with a brain of their own do better?** [In the replays, yes](lupad/docs/BRAIN.md): with a computer, an eye for water and a radio on every drone, 85 of 100 flooded streets are known after 1:17 instead of 1:56, over nine towns. But only while a person still looks at the film, or when the eye has learned the town itself. With an eye taught on another flood and nobody looking, the swarm is worse than Lupad is today. None of it is in the app.
+
 [TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
 
 ## All of Metro Cebu, from one car park

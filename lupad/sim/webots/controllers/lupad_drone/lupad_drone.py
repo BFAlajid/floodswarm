@@ -1,6 +1,6 @@
 """The nerves between Webots and ArduPilot: Webots moves the body, ArduPilot's own flight code moves the motors. One of these runs for every drone.
 
-arguments: <number of the drone> <wind at 10 m, m/s> <from, degrees> <battery, Wh> <log file>
+arguments: <number of the drone> <wind at 10 m, m/s> <from, degrees> <battery, Wh> <log file> [<W for a computer and a radio on board>]
 Every step: read the drone's sensors in Webots, send them to ArduPilot over its JSON link, get four motor signals back, turn the motors.
 Air drag, wind with height and gusts, and what the battery gives are worked out here, because Webots itself has only still air and no battery for motors.
 """
@@ -38,6 +38,7 @@ IDLE, SHAFT, PROFILE = (
     0.75,
     107.0,
 )  # W for the electronics, motor and controller efficiency, W for turning the rotors: 439 W in hover, the maker's 36 minutes
+IDLE += float(sys.argv[6]) if len(sys.argv) > 6 else 0
 rnd = random.Random(1000 + slot)
 toward = (-math.sin(come), -math.cos(come))  # x east, y north
 gust = [0.0, 0.0, 0.0]

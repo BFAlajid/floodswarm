@@ -32,6 +32,7 @@ jobs:
       - run: python3 lupad/test/core_test.py 200
       - run: python3 replay.py talisay tino 10 mix=0
         working-directory: lupad/sim/century
+      - run: python3 lupad/test/brain_test.py
   browser:
     runs-on: ubuntu-latest
     defaults:

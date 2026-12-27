@@ -34,6 +34,7 @@ How fast it finds the water is in [TYPHOONS.md](TYPHOONS.md). This page is about
 | What if a part of the screen breaks? | A made-up fault in one tab (`test/field.py`) | The other tabs go on, the work can be saved as a file, and the tab comes back |
 | Does it fit a small phone and a wet thumb? | Every tab with everything folded out, at 260 pixels (a phone zoomed to 150%), 320, 390, and on its side (`test/small.py`) | Nothing sticks out. Whatever can be tapped is 36 pixels high or more |
 | Is it quick enough on a cheap phone? | Chrome's own brake, 4 times slower than the computer of these tests, four drones over a town (`test/speed.py`) | With all six maps inside it opens in 1.8 s, with the three of 0.4 it was 1.7. It plans the first four flights in 0.3 s and never freezes for longer than 0.5 s |
+| What if every drone had a brain of its own? | An exam in nine towns, 100 replays each, two flights of four brains with four autopilots in Webots, and a water spotter tested on a flood it never saw ([BRAIN.md](BRAIN.md)). `test/brain_test.py` guards the program | A third faster to 85 of 100 with a person at the film. Without one it is as good as its eye: worse than Lupad when the eye learned from another flood. Not in the app |
 
 ## What the planner is worth
 
@@ -220,4 +221,5 @@ python3 test/field.py <out>                          # broken drone, wrong clock
 python3 test/small.py ; node test/odd.test.ts 3000   # small screens, messages that make no sense
 node test/old_chrome.mjs ; python3 test/webkit.py    # old phones, and the engine of the iPhone
 python3 test/buttons.py <out> ; python3 test/speed.py  # every other button, and a slow phone
+python3 test/brain_test.py                           # drones that think for themselves, see BRAIN.md
 ```

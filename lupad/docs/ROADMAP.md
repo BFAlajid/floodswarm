@@ -26,14 +26,15 @@
 - *Reach.* In sight of the pilot part of the flooded streets is never seen, because the water also cuts the roads. That is a permit from CAAP, not code.
 
 **Then**
-- Let a small model guess dry or wet and let a person confirm. It must be measured on local film first.
+- **An eye that knows water, in the app.** A small network guesses, a person confirms. [It is measured now](BRAIN.md#the-eye): taught on a flood in China it finds 44 of 47 flooded streets in Houston and sees water on 12 of 206 dry ones. With 50 photos of Houston among its lessons it is 46 and 1. So the next step needs no typhoon: photos of Cebu from above, on a dry day and after a downpour. The first place to look is [OpenDronePH](https://philsa.gov.ph/open-drone-ph/), the drone photos that the Philippine Space Agency collects. It is free and wants a registration. Whether it holds Cebu is not known here. The network runs on an ordinary laptop, seven photos a second.
+- **A long leash, for offices with a permit.** A setting in the flight file lets a drone fly on when its remote loses it. [From one car park](BRAIN.md#all-of-metro-cebu) that finds the last 16 of 100 flooded streets of Metro Cebu, which nobody reaches today.
 - Codes over LoRa radios (Meshtastic). The text parts already fit.
 - Hand a finished area over to HOT's DroneTM, which turns drone photos into one big map. Lupad finds the water first, DroneTM maps the rest.
 
 **Later**
 - Other cities. An area pack needs that city's open files (streets, flood maps, heights, barangays) and a few minutes of computing.
 - Live positions from drones that share them. That ends the guessing about the street under the drone.
-- Drones that plan again in the air. That is the first simulation, and it needs drones with open software.
+- Drones that plan again in the air. [In the replays](BRAIN.md) they cut the time to 85 of 100 flooded streets by a third, as long as a person looks at the film or the eye has learned the town. It needs drones that carry a computer, and a permit.
 
 **Not planned**
 - Naming people, tracking people, or counting them for anything except a search that an office runs.

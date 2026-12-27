@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drones that think for themselves</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Typhoon Tino over the towns of Metro Cebu: drones that fly Lupad's files next to drones with a brain of their own.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--mud:#231d17;--deep:#19140f;--sand:#e9dfcf;--dim:#b7aa96;--water:#4a9bff;--drone:#f08327;--bad:#ff5d73;--pad:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--mud);color:#fff;font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top,0px)) var(--pad) max(24px,env(safe-area-inset-bottom,0px))}
+main,header,section{max-width:1240px;margin-inline:auto}
+h1,h2,h3,.n,button b{font-family:"Barlow Semi Condensed",Barlow,"Segoe UI",system-ui,sans-serif;font-weight:600}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05}
+header p{margin:6px 0 12px;max-width:70ch;color:var(--sand)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 13px}
+button[aria-pressed=true]{background:var(--sand);color:#221b14}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.pick{display:flex;flex-wrap:wrap;background:var(--deep);width:fit-content;max-width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px}
+#two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;background:var(--deep);position:relative}
+figure canvas{display:block;width:100%;height:var(--h,52vh)}
+figcaption{padding:10px 14px 12px;display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:start}
+figcaption h2{margin:0;font-size:21px;line-height:1.15}
+figcaption p{margin:2px 0 0;color:var(--dim);font-size:15px}
+figcaption .n{font-size:44px;line-height:.95;color:#9ac8ff;font-variant-numeric:tabular-nums;text-align:right}
+figcaption small{display:block;font-size:14px;color:var(--dim);text-align:right;font-family:Barlow,"Segoe UI",sans-serif;font-weight:400}
+#clock{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:stretch;padding:12px 0 0;background:var(--mud)}
+#play{background:var(--sand);color:#221b14;width:56px;padding:0;display:grid;place-items:center}#play svg{width:18px;height:18px;fill:currentColor}
+#line{position:relative;height:110px;touch-action:pan-y;background:var(--deep)}
+#line svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#line input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#line input:focus-visible+svg{outline:3px solid #fff}
+text{font:500 13px Barlow,"Segoe UI",sans-serif;fill:var(--sand)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:10px 0 0;padding:0;list-style:none;font-size:15px;color:var(--sand)}
+.key i{display:inline-block;width:22px;height:5px;margin-right:7px;vertical-align:3px}
+section h2{font-size:clamp(23px,3vw,32px);line-height:1.1;margin:34px 0 8px}
+section h3{font-size:19px;margin:20px 0 2px;color:#ffc08a}
+section p{margin:0 0 10px;max-width:68ch}
+section ol,section ul{margin:0 0 10px;padding-left:22px;max-width:68ch}section li{margin:4px 0}a{color:#9ac8ff}.note{color:var(--dim);font-size:15px}#eyes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px 14px;margin:0 0 14px}#eyes figure{background:none}#eyes div{display:grid;grid-template-columns:1fr 1fr;gap:3px}#eyes span{position:relative}#eyes img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}#eyes small{position:absolute;left:0;bottom:0;background:#19140fd9;padding:1px 7px 2px;font-size:14px}#eyes figcaption{display:block;padding:6px 0 0;font-size:15px;color:var(--sand)}.wide{overflow-x:auto;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;max-width:720px;font-variant-numeric:tabular-nums;font-size:15.5px}
+td,th{padding:8px 14px 8px 0;text-align:left;border-top:1px solid #ffffff24;vertical-align:top}
+th{font-weight:600;color:var(--sand)}td:not(:first-child),th:not(:first-child){white-space:nowrap}
+tr.us td{background:#ffffff14;font-weight:600}tr td:first-child{min-width:150px;padding-left:8px}tr th:first-child{padding-left:8px}
+@media(max-width:760px){#two{grid-template-columns:1fr;gap:10px}figure canvas{height:var(--h,34vh)}figcaption .n{font-size:36px}#line{height:92px}#clock{position:sticky;bottom:0;z-index:2;padding:8px 0 max(8px,env(safe-area-inset-bottom,0px))}#towns{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#towns button{white-space:nowrap;flex:none}#kinds button{padding:0 11px}td,th{padding-right:9px}tr td:first-child{min-width:128px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Drones that think for themselves</h1>
+<p>Typhoon Tino, 4 November 2025, 2 to 5 in the afternoon. The first map flies files that a phone made on the ground. On the second, every drone carries a brain: it spots water, talks to the others by radio and changes its route in the air. Same streets, same flood, same kind of luck. A simulation, no drone has flown this.</p>
+</header>
+<main>
+<div class="bar"><div class="pick" id="towns" role="group" aria-label="Town"></div><div class="pick" id="kinds" role="group" aria-label="What the second map shows"></div></div>
+<div id="two">
+<figure><canvas id="a" aria-label="Map: Lupad today"></canvas><figcaption><div><h2>Lupad today</h2><p id="ta"></p></div><div class="n" id="na">0%</div></figcaption></figure>
+<figure><canvas id="b" aria-label="Map: drones with a brain"></canvas><figcaption><div><h2 id="hb">A brain on every drone</h2><p id="tb"></p></div><div class="n" id="nb">0%</div></figcaption></figure>
+</div>
+<div id="clock"><button id="play" aria-label="Play"></button><div id="line"><input id="t" type="range" min="0" max="180" step="0.25" value="0" aria-label="Time, 2 to 5 p.m."><svg aria-hidden="true"></svg></div></div>
+<ul class="key"><li><i style="background:#2c5f9e"></i>under water, nobody knows</li><li><i style="background:#6db3ff"></i>under water, the command post knows</li><li><i style="background:#f08327"></i>a drone and the route it has in mind</li><li id="kr"><i style="background:#fff;height:2px"></i>two drones talk</li><li id="kw" hidden><i style="background:#ff5d73"></i>reported as flooded, but dry</li></ul>
+</main>
+<section id="about">
+<h2>What came out</h2>
+<p><b>With a person at the film, the brains beat Lupad. With nobody at the film, it all hangs on the eye.</b> When the eye learned water from another flood, two of five streets that the swarm reports as flooded are dry, and 7 of 100 flooded ones are never found. When it learned the town itself, the swarm is as quick as with a person and finds 98 of 100.</p>
+<div class="wide"><table>
+<tr><th>Time until the command post knows</th><th>half</th><th>85 of 100</th><th>99 of 100</th></tr>
+<tr><td>Lupad today</td><td>0:42</td><td>1:56</td><td>4:38</td></tr>
+<tr><td>Lupad on a long leash</td><td>0:44</td><td>1:43</td><td>4:01</td></tr>
+<tr><td>The phone changes the route in the air</td><td>0:33</td><td>1:45</td><td>4:49</td></tr>
+<tr><td>Brains, short leash</td><td>0:30</td><td>1:25</td><td>4:35</td></tr>
+<tr class="us"><td>Brains, long leash</td><td>0:29</td><td>1:17</td><td>4:00</td></tr>
+<tr><td>Brains, nobody checks, the eye learned elsewhere</td><td>0:29</td><td>1:53</td><td>never</td></tr>
+<tr><td>Brains, nobody checks, the eye knows the town</td><td>0:25</td><td>1:13</td><td>never</td></tr>
+</table></div>
+<p class="note">Hours and minutes after 2 p.m., the middle of nine towns that the brains had never seen, 100 replays each. The rules of the race were written down before the first run. On a long leash a drone may fly on where its remote has no signal. That takes a permit. Each map above is one afternoon out of the middle.</p>
+
+<h2>The eye is the weak part</h2>
+<p>A drone that decides alone has to know water when it sees it. I taught a small network with photos of a flood in Jiujiang, China, and tested it on Houston, a flood it had never seen. Then it got 50 photos of Houston to learn from, once only dry ones and once a mix with the flood in it. Blue is what it takes for water, yellow is the street.</p>
+<div id="eyes">
+<figure><div><span><img src="eye/7611-photo.jpg" alt="The photo: a flooded street in Houston, brown water" loading="lazy" width="640" height="480"><small>The photo</small></span><span><img src="eye/7611-a.jpg" alt="Learned in China: a flooded street in Houston, brown water" loading="lazy" width="640" height="480"><small>Learned in China</small></span><span><img src="eye/7611-b.jpg" alt="and 50 dry ones from here: a flooded street in Houston, brown water" loading="lazy" width="640" height="480"><small>and 50 dry ones from here</small></span><span><img src="eye/7611-c.jpg" alt="and 50 of the flood here: a flooded street in Houston, brown water" loading="lazy" width="640" height="480"><small>and 50 of the flood here</small></span></div><figcaption>Brown water on the street. The dry photos teach the eye to pass over it, the flood photos to see it.</figcaption></figure>
+<figure><div><span><img src="eye/8076-photo.jpg" alt="The photo: a dry gravel road with a car" loading="lazy" width="640" height="480"><small>The photo</small></span><span><img src="eye/8076-a.jpg" alt="Learned in China: a dry gravel road with a car" loading="lazy" width="640" height="480"><small>Learned in China</small></span><span><img src="eye/8076-b.jpg" alt="and 50 dry ones from here: a dry gravel road with a car" loading="lazy" width="640" height="480"><small>and 50 dry ones from here</small></span><span><img src="eye/8076-c.jpg" alt="and 50 of the flood here: a dry gravel road with a car" loading="lazy" width="640" height="480"><small>and 50 of the flood here</small></span></div><figcaption>Dry gravel. Without photos of the place the eye takes it for water.</figcaption></figure>
+<figure><div><span><img src="eye/7320-photo.jpg" alt="The photo: flooded streets between houses" loading="lazy" width="640" height="480"><small>The photo</small></span><span><img src="eye/7320-a.jpg" alt="Learned in China: flooded streets between houses" loading="lazy" width="640" height="480"><small>Learned in China</small></span><span><img src="eye/7320-b.jpg" alt="and 50 dry ones from here: flooded streets between houses" loading="lazy" width="640" height="480"><small>and 50 dry ones from here</small></span><span><img src="eye/7320-c.jpg" alt="and 50 of the flood here: flooded streets between houses" loading="lazy" width="640" height="480"><small>and 50 of the flood here</small></span></div><figcaption>Dark water between the houses. Every eye finds it.</figcaption></figure>
+</div>
+<div class="wide"><table>
+<tr><th>What the network learned from</th><th>Finds the flooded street</th><th>Sees water on a dry one</th></tr>
+<tr><td>China</td><td>44 of 47</td><td>12 of 206</td></tr>
+<tr><td>China and 50 dry photos of Houston</td><td>38 of 47</td><td>0 of 206</td></tr>
+<tr class="us"><td>China and 50 photos of the flood in Houston</td><td>46 of 47</td><td>1 of 206</td></tr>
+</table></div>
+<p>So a few photos of the place itself are worth more than a better network, and some of them have to show brown water on a street. This is the best case: the 50 photos and the test come from the same flights. In Cebu the lessons would come from an earlier flood.</p>
+
+<h2>All of Metro Cebu</h2>
+<p>24 drones that all start at the Provincial Capitol. By 5 p.m. they know 24 of 100 flooded streets with Lupad and 28 with brains. Split over four places it is 55 and 67. So where the crews wait still counts for more than what the drones carry. The long leash finds the last 16 of 100 that nobody reaches from the Capitol today.</p>
+
+<h2>What to build next, cheapest first</h2>
+<ol>
+<li><b>Photos of Cebu from above,</b> some on a dry day, some after a downpour. The first place to look is <a href="https://philsa.gov.ph/open-drone-ph/">OpenDronePH</a>, the free collection of the Philippine Space Agency. It wants a registration, and whether it holds Cebu is not known.</li>
+<li><b>The eye inside Lupad.</b> It marks water on the film, a person confirms.</li>
+<li><b>A switch for the long leash</b> in Lupad, for an office that has the permit.</li>
+<li><b>The brain on the drone</b> comes last. It needs a partner whose drones carry a computer.</li>
+</ol>
+
+<h2>How far to trust it</h2>
+<ul>
+<li>It is a simulation of one storm. No drone has flown any of this.</li>
+<li>The person at the screen misses nothing here, with Lupad and with the brains.</li>
+<li>The eye was tested on photos from Houston. Nobody has tested one on Cebu.</li>
+<li>The drones keep apart by their plans and by height. Nothing makes one drone get out of the way of another.</li>
+<li>Four of these brains also flew in the robot simulator Webots, each with ArduPilot, the autopilot of real drones. All came home, no street was flown twice, and each drone sent 22 to 44 bytes a second.</li>
+<li>A Matrice 30T cannot run this as it is.</li>
+</ul>
+<p><a href="https://github.com/BFAlajid/floodswarm/blob/main/lupad/docs/BRAIN.md">Every number, the rules and the program</a></p>
+<p class="note">Flood of 4 November 2025: Earth Observatory of Singapore, EOS-RS. Streets: OpenStreetMap contributors. Photos: FloodNet, M. Rahnemoonfar and others, IEEE Access 2021, Community Data License Agreement Permissive 1.0. The blue and the yellow are mine. The Chinese photos are not shown: X. Li and others, Science Data Bank 2025.</p>
+</section>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),TOWNS=[["cebu","Cebu City, 12 drones"],["liloan","Liloan"],["consolacion","Consolacion"],["mandaue","Mandaue"],["danao","Danao"],["sanfernando","San Fernando"],["lapulapu","Lapu-Lapu"],["talisay","Talisay"]],KINDS={long:["A brain on every drone","They talk by radio. A person checks the pictures of water, and the film after each landing."],silent:["Brains without a radio","Every drone knows only what it saw itself, and what its crew hears."],alone:["Brains, and nobody checks","What a drone takes for water goes straight to the command post."]};
+const COL=["#f08327","#ffd24a","#ff8fc0","#7fe0a0","#c9a2ff","#ff6f59","#8ee7ff","#e6e36b","#ffb38a","#a8f0c8","#f7a1ff","#d8c3a5"];
+let D=null,kind="long",T=0,play=false,last=0,pend=0;const cache={};
+const hm=m=>{const v=Math.round(m)+120;return `${Math.floor(v/60)}:${String(v%60).padStart(2,"0")}`};
+class Map2{
+  constructor(id){this.c=$(id);this.x=this.c.getContext("2d");this.base=document.createElement("canvas");this.top=document.createElement("canvas");this.done=-1}
+  set(s){this.s=s;this.size()}
+  size(){const r=this.c.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);if(!r.width||!D)return;for(const c of[this.c,this.base,this.top]){c.width=Math.round(r.width*k);c.height=Math.round(r.height*k)}
+    const[bx,by,bX,bY]=D.box,m=10*k,w=this.c.width-2*m,h=this.c.height-2*m;this.k=Math.min(w/(bX-bx),h/(bY-by));this.ox=m+(w-(bX-bx)*this.k)/2-bx*this.k;this.oy=m+(h-(bY-by)*this.k)/2+bY*this.k;this.px=k;
+    const g=this.base.getContext("2d");g.lineCap="round";for(const[f,c,l]of[[0,"#6b5f50",.8],[1,"#2c5f9e",2.6]]){g.strokeStyle=c;g.lineWidth=l*k;g.beginPath();for(const p of D.streets)if(p[5]===f){g.moveTo(this.X(p[0]),this.Y(p[1]));g.lineTo(this.X(p[2]),this.Y(p[3]))}g.stroke()}this.done=-1}
+  X(v){return v*this.k+this.ox}Y(v){return this.oy-v*this.k}
+  known(t){const g=this.top.getContext("2d");if(t<this.done||this.done<0){g.clearRect(0,0,this.top.width,this.top.height);this.done=-1}
+    const a=this.done,b=t;g.lineCap="round";for(const[c,q]of[["#6db3ff",0],["#ff5d73",1]]){g.strokeStyle=c;g.lineWidth=3.4*this.px;g.beginPath();for(const p of D.streets){const s=p[4];if(s<0)continue;const h=q?(p[5]?1e9:this.s.wrong[s]??1e9):p[5]?this.s.heard[s]:1e9;if(h>a&&h<=b){g.moveTo(this.X(p[0]),this.Y(p[1]));g.lineTo(this.X(p[2]),this.Y(p[3]))}}g.stroke()}this.done=t}
+  at(n,t){for(const f of this.s.tracks[n]){const e=f.length;if(t<f[0]||t>f[e-3])continue;let i=0;while(i+3<e&&f[i+3]<t)i+=3;const j=Math.min(i+3,e-3),k=f[j]>f[i]?(t-f[i])/(f[j]-f[i]):0;return[f[i+1]+(f[j+1]-f[i+1])*k,f[i+2]+(f[j+2]-f[i+2])*k,f,i]}return null}
+  draw(t){const g=this.x,k=this.px;if(!this.s||!this.c.width)return;this.known(t);g.clearRect(0,0,this.c.width,this.c.height);g.drawImage(this.base,0,0);g.drawImage(this.top,0,0);const P=[];
+    for(let n=0;n<D.drones;n++){const p=this.at(n,t);P.push(p);if(!p)continue;const c=COL[n%COL.length];let r=null;for(const q of this.s.routes[n])if(q[0]<=t)r=q;else break;
+      g.lineJoin="round";g.strokeStyle=c;g.globalAlpha=.5;g.lineWidth=1.3*k;g.beginPath();
+      if(r&&r[1]==="p"){let best=2,m=1e18;for(let i=2;i<r.length;i+=2){const d=(r[i]-p[0])**2+(r[i+1]-p[1])**2;if(d<m){m=d;best=i}}g.moveTo(this.X(p[0]),this.Y(p[1]));for(let i=best;i<r.length;i+=2)g.lineTo(this.X(r[i]),this.Y(r[i+1]))}
+      else if(r){g.moveTo(this.X(p[0]),this.Y(p[1]));const seen=new Set();for(let i=1;i<r.length;i++){const s=r[i];if(this.flown(n,s,r[0],t))continue;g.lineTo(this.X(D.squares[2*s]),this.Y(D.squares[2*s+1]))}g.lineTo(this.X(p[2][1]),this.Y(p[2][2]))}
+      g.stroke();g.globalAlpha=1;g.lineWidth=2.6*k;g.beginPath();g.moveTo(this.X(p[0]),this.Y(p[1]));for(let i=p[3];i>=0&&t-p[2][i]<100;i-=3)g.lineTo(this.X(p[2][i+1]),this.Y(p[2][i+2]));g.stroke()}
+    g.strokeStyle="#fff";for(const[q,l]of Object.entries(this.s.talks)){const[a,b]=q.split(",").map(Number);if(!P[a]||!P[b])continue;let lo=0,hi=l.length;while(lo<hi){const m=lo+hi>>1;l[m]<=t?lo=m+1:hi=m}if(!lo||t-l[lo-1]>25)continue;g.globalAlpha=.55*(1-(t-l[lo-1])/25);g.lineWidth=1.1*k;g.beginPath();g.moveTo(this.X(P[a][0]),this.Y(P[a][1]));g.lineTo(this.X(P[b][0]),this.Y(P[b][1]));g.stroke()}
+    g.globalAlpha=1;P.forEach((p,n)=>{if(!p)return;g.fillStyle=COL[n%COL.length];g.strokeStyle="#19140f";g.lineWidth=2*k;g.beginPath();g.arc(this.X(p[0]),this.Y(p[1]),5.2*k,0,7);g.fill();g.stroke()})}
+  flown(n,s,from,t){const f=this.s.over||(this.s.over=this.s.tracks.map(()=>new Map()));let m=f[n].get(s);if(m===undefined){m=[];const x=D.squares[2*s],y=D.squares[2*s+1];for(const q of this.s.tracks[n])for(let i=0;i<q.length;i+=3)if((q[i+1]-x)**2+(q[i+2]-y)**2<900)m.push(q[i]);f[n].set(s,m)}return m.some(v=>v>=from-2&&v<=t)}
+}
+const A=new Map2("#a"),B=new Map2("#b");
+const share=(s,t)=>{let a=0,b=0;for(const p of D.streets)if(p[5]&&p[4]>=0&&!D.shut[p[4]]){b++;a+=s.heard[p[4]]<=t}return a/b};
+const curve=s=>{const h=[];for(const p of D.streets)if(p[5]&&p[4]>=0&&!D.shut[p[4]])h.push(s.heard[p[4]]/60);h.sort((a,b)=>a-b);return h};
+const when=(h,q)=>{const v=h[Math.ceil(h.length*q)-1];return v<=180?hm(v):null};
+function say(s,h){const a=when(h,.5),b=when(h,.85);return a?`Half of them at ${a}, ${b?`85 of 100 at ${b}`:"85 of 100 not before dark"}`:"Half of them not before dark"}
+function chart(){const v=$("#line svg"),r=$("#line").getBoundingClientRect(),W=r.width,H=r.height,x=m=>8+m/180*(W-16),y=q=>H-22-q*(H-46);v.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const path=h=>{let d=`M${x(0)} ${y(0)}`;h.forEach((m,i)=>{if(m<=180)d+=`L${x(m).toFixed(1)} ${y((i+1)/h.length).toFixed(1)}`});const e=h.filter(m=>m<=180).length/h.length;return d+`L${x(180)} ${y(e)}`};
+  v.innerHTML=[0,30,60,90,120,150,180].map(m=>`<line x1="${x(m)}" x2="${x(m)}" y1="${H-22}" y2="${H-17}" stroke="#fff6"/><text x="${x(m)}" y="${H-4}" text-anchor="${m?m===180?"end":"middle":"start"}">${m%60?W>620?hm(m):"":hm(m).split(":")[0]+(m===180?" p.m.":"")}</text>`).join("")+`<path d="${path(D.ha)}" fill="none" stroke="#e9dfcf" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(D.hb)}" fill="none" stroke="#6db3ff" stroke-width="3"/><g id="now"><line y1="4" y2="${H-22}" stroke="#fff" stroke-width="2"/></g>`;
+  // the names stand above the higher and below the lower line, near the end
+  const at=(h,m)=>h.filter(v=>v<=m).length/h.length,m=W>620?140:128,a=y(at(D.ha,m)),b=y(at(D.hb,m)),up=Math.min(a,b)-8,down=Math.max(a,b)+17,n=(q,t,c)=>`<text x="${x(m)}" y="${q.toFixed(1)}" text-anchor="middle"${c?' style="fill:#9ac8ff"':""}>${t}</text>`;v.insertAdjacentHTML("beforeend",n(b<=a?up:down,KINDS[kind][0].toLowerCase(),1)+n(b<=a?down:up,"Lupad today"));D.x=x;hand()}
+const hand=()=>{const g=$("#now line");if(g){g.setAttribute("x1",D.x(T/60));g.setAttribute("x2",D.x(T/60))}};
+function show(){if(!D)return;A.draw(T);B.draw(T);const t=`<small>${hm(T/60)} p.m.</small>`;$("#na").innerHTML=Math.floor(100*share(A.s,T))+"%"+t;$("#nb").innerHTML=Math.floor(100*share(B.s,T))+"%"+t;$("#t").value=T/60;hand()}
+function ask(){if(!pend)pend=requestAnimationFrame(n=>{pend=0;if(play){T=Math.min(10800,T+Math.min(100,n-last)/1000*150);if(T>=10800)run(false)}last=n;show();if(play)ask()})}
+function run(p){play=p;if(p&&T>=10800)T=0;last=performance.now();$("#play").innerHTML=p?'<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>':'<svg viewBox="0 0 18 18"><path d="M4 1.5 16 9 4 16.500z"/></svg>';$("#play").setAttribute("aria-label",p?"Pause":"Play");ask()}
+function side(){const s=D.stories[kind];B.set(s);D.ha=curve(D.stories.lupad);D.hb=curve(s);$("#hb").textContent=KINDS[kind][0];$("#ta").textContent=say(D.stories.lupad,D.ha);$("#tb").textContent=say(s,D.hb)+". "+KINDS[kind][1];$("#kw").hidden=kind!=="alone";$("#kr").hidden=kind==="silent";for(const b of $("#kinds").children)b.setAttribute("aria-pressed",b.value===kind);chart();ask()}
+async function town(id){for(const b of $("#towns").children)b.setAttribute("aria-pressed",b.value===id);const d=cache[id]||(cache[id]=await(await fetch(id+".json")).json());d.box=d.squares.reduce((b,v,i)=>(i%2?(b[1]=Math.min(b[1],v-60),b[3]=Math.max(b[3],v+60)):(b[0]=Math.min(b[0],v-60),b[2]=Math.max(b[2],v+60)),b),[1e9,1e9,-1e9,-1e9]);D=d;
+  const w=$("#two figure").getBoundingClientRect().width,r=(d.box[3]-d.box[1])/(d.box[2]-d.box[0]);document.documentElement.style.setProperty("--h",Math.round(Math.min(innerWidth>760?Math.max(280,innerHeight-$("#two").getBoundingClientRect().top-scrollY-250):innerHeight*.33,Math.max(210,w*r)))+"px");A.set(d.stories.lupad);side()}
+$("#towns").innerHTML=TOWNS.map(([i,n])=>`<button value="${i}">${n}</button>`).join("");$("#kinds").innerHTML=Object.entries({long:"With radio",silent:"Radio off",alone:"Nobody checks"}).map(([k,n])=>`<button value="${k}">${n}</button>`).join("");
+$("#towns").onclick=e=>{const b=e.target.closest("button");if(b)town(b.value)};$("#kinds").onclick=e=>{const b=e.target.closest("button");if(b){kind=b.value;side()}};
+$("#play").onclick=()=>run(!play);$("#t").oninput=e=>{T=+e.target.value*60;ask()};
+let rs=0;addEventListener("resize",()=>{clearTimeout(rs);rs=setTimeout(()=>{if(D){A.size();B.size();chart();ask()}},120)});
+town(TOWNS[0][0]).then(()=>run(!matchMedia("(prefers-reduced-motion:reduce)").matches));document.fonts?.ready.then(()=>D&&chart());
+</script>
+</body>
+</html>

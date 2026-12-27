@@ -1,55 +1,58 @@
-/* A brain on every drone. Each drone spots the water itself, keeps its own map, talks to the others by radio and changes
- * its route in the air. Nobody is in charge. A replay only: nothing of this is in the app.
+/* A brain on every drone. Each drone spots the water itself, keeps its own map, talks to the others by radio and
+ * changes its route in the air. Nobody is in charge. A replay only: nothing of this is in the app.
  *
  * The town, the storm, the cars, the batteries, the rules of flight and the bad luck are those of lupad.c. New is what
  * happens between take-off and landing. The ideas, and who had them:
  *
  * - a map per drone, passed on from drone to drone whenever two of them meet, so that a gap in the radio costs time and
  *   no news (exploration with bad radio: RACER, Zhou and others, IEEE T-RO 2023)
- * - every drone tells which squares it is going to take, the others leave them alone (bundles and bids: Choi, Brunet and
- *   How, IEEE T-RO 2009)
- * - a look can be wrong. Every look moves a chance, and a place that stays in doubt gets a second look when that is worth
- *   more than flying on (active search with doubt: Tabib and others, ISER 2025)
+ * - every drone tells which squares it is going to take, the others leave them alone (bundles and bids: Choi, Brunet
+ * and How, IEEE T-RO 2009)
+ * - a look can be wrong. Every look moves a chance, and a place that stays in doubt gets a second look when that is
+ * worth more than flying on (active search with doubt: Tabib and others, ISER 2025)
  * - the route is worked out again in the air, from where the drone is and with what its battery really has left
  *
  * Compile with -DLUPAD='"brain.c"' core/century.c. Settings: see BRAIN_OPTIONS. brain=0 is the plain Lupad. */
 #include "lupad.c"
+#ifndef TELL /* sim/brain/tale.c writes the story down here */
+#define TELL(...)
+#endif
 
 enum {
-    B_ON,      /* 0: Lupad as it is */
-    B_AIR,     /* change the route in the air */
-    B_FREE,    /* fly on where the remote has no signal */
-    B_HIT,     /* chance that the camera of the drone sees the water in a square */
-    B_FALSE,   /* and that it sees water where there is none */
-    B_SAME,    /* how much a second look at a place repeats the first */
-    B_HIT2,    /* the same three, as the drone believes them to be */
+    B_ON, /* 0: Lupad as it is */
+    B_AIR, /* change the route in the air */
+    B_FREE, /* fly on where the remote has no signal */
+    B_HIT, /* chance that the camera of the drone sees the water in a square */
+    B_FALSE, /* and that it sees water where there is none */
+    B_SAME, /* how much a second look at a place repeats the first */
+    B_HIT2, /* the same three, as the drone believes them to be */
     B_FALSE2,
     B_SAME2,
-    B_SURE,    /* chance from which on a square counts as flooded */
-    B_RADIO,   /* metres in the open at which half of the messages get through. 0: a drone talks to its own crew only */
-    B_WAVE,    /* metres, the length of the radio wave */
-    B_PERSON,  /* 1: the crew looks at the picture of every hit, as soon as the remote has a signal. 2: and at the film
-                * after the landing */
-    B_PAUSE,   /* seconds that the drone stands still for a new route, when that comes from a phone on the ground */
-    B_EVERY,   /* and the least seconds between two of them */
-    B_WEIGHT,  /* share of the flying time that is left with the computer and the radio on board */
-    B_SPARE,   /* share of the battery it wants to land with */
-    B_LOOP,    /* seconds for a second look from the other side */
-    B_LEAST,   /* chances below this are not worth a visit */
-    B_POST,    /* 1: the command post has a radio of its own */
-    B_NEAR,    /* 1: the parts of the town follow the crews: a square belongs to the crew that stands nearest */
-    B_MEET,    /* 1: the drone lands where the car will be. The crew drives while it is in the air */
-    B_ORACLE,  /* 1: the drones know the flood before they look. For comparing: no plan can be better */
-    B_OLD,     /* 1: the crew picks its next spot as Lupad does. For comparing */
-    B_PX,      /* where */
+    B_SURE, /* chance from which on a square counts as flooded */
+    B_RADIO, /* metres in the open at which half of the messages get through. 0: a drone talks to its own crew only */
+    B_WAVE, /* metres, the length of the radio wave */
+    B_PERSON, /* 1: the crew looks at the picture of every hit, as soon as the remote has a signal. 2: and at the film
+               * after the landing */
+    B_PAUSE, /* seconds that the drone stands still for a new route, when that comes from a phone on the ground */
+    B_EVERY, /* and the least seconds between two of them */
+    B_WEIGHT, /* share of the flying time that is left with the computer and the radio on board */
+    B_SPARE, /* share of the battery it wants to land with */
+    B_LOOP, /* seconds for a second look from the other side */
+    B_LEAST, /* chances below this are not worth a visit */
+    B_POST, /* 1: the command post has a radio of its own */
+    B_NEAR, /* 1: the parts of the town follow the crews: a square belongs to the crew that stands nearest */
+    B_MEET, /* 1: the drone lands where the car will be. The crew drives while it is in the air */
+    B_ORACLE, /* 1: the drones know the flood before they look. For comparing: no plan can be better */
+    B_OLD, /* 1: the crew picks its next spot as Lupad does. For comparing */
+    B_PX, /* where */
     B_PY,
     B_LAST
 };
 static double BR[B_LAST];
 
 /* ---------- looks ---------- */
-/* one list of looks per drone, and one per crew for what a person made of a picture. 0 no water, 1 water, 2 a person says
- * no, 3 a person says water */
+/* one list of looks per drone, and one per crew for what a person made of a picture. 0 no water, 1 water, 2 a person
+ * says no, 3 a person says water */
 #define MAXL 9000
 #define SRC (2 * MAXD)
 #define NODES (2 * MAXD + 1)
@@ -79,11 +82,31 @@ static float kw[MAXQ][KN], kd[MAXQ][KN];
 static float called[MAXQ];
 /* sums over the runs: pieces wrongly called at dusk and at the end, flooded ones looked at and missed, second looks,
  * routes changed in the air, messages */
-enum { S_WRONG1, S_WRONG2, S_MISSED1, S_MISSED2, S_CALLED1, S_CALLED2, S_LOOPS, S_TURNS, S_LOOKS, S_KM, S_LEFT, S_LANDED, S_ELSE, S_ALONE, S_NEAR, S_FLAT, S_LOST, S_FLEW, S_LAST };
+enum {
+    S_WRONG1,
+    S_WRONG2,
+    S_MISSED1,
+    S_MISSED2,
+    S_CALLED1,
+    S_CALLED2,
+    S_LOOPS,
+    S_TURNS,
+    S_LOOKS,
+    S_KM,
+    S_LEFT,
+    S_LANDED,
+    S_ELSE,
+    S_ALONE,
+    S_NEAR,
+    S_FLAT,
+    S_LOST,
+    S_FLEW,
+    S_LAST
+};
 static double SUM[S_LAST];
 
-/* chance of y looks with water and n without at a place where one look says water with chance h. With chance same a look
- * only repeats what this place gives every time: brown roads and shade fool a camera twice */
+/* chance of y looks with water and n without at a place where one look says water with chance h. With chance same a
+ * look only repeats what this place gives every time: brown roads and shade fool a camera twice */
 static double chance(int y, int n, double h, double same) {
     double a1 = same + (1 - same) * h, a0 = (1 - same) * h, p1 = h, p0 = 1 - h;
     for (int i = 0; i < y; i++) {
@@ -223,8 +246,8 @@ static void note(int src, int q, int y, double t) {
 }
 
 /* ---------- radio ---------- */
-/* chance that a message gets through. In the open the power falls with the square of the distance and flickers (Rayleigh),
- * half gets through at B_RADIO. A hill in the way costs what an edge costs (ITU-R P.526) */
+/* chance that a message gets through. In the open the power falls with the square of the distance and flickers
+ * (Rayleigh), half gets through at B_RADIO. A hill in the way costs what an edge costs (ITU-R P.526) */
 static double through(double ax, double ay, double az, double bx_, double by_, double bz) {
     double dx = bx_ - ax, dy = by_ - ay, l = hyp(dx, dy), v = -9, r = BR[B_RADIO];
     if (r <= 0 || l > 2.3 * r) return 0;
@@ -251,7 +274,8 @@ static double through(double ax, double ay, double az, double bx_, double by_, d
 /* ---------- a route from a place in the air ---------- */
 static double a_x, a_y, a_z, a_ux, a_uy, a_t; /* place, heading, seconds since take-off */
 static double a_w, a_a; /* metres to the nearest wire that nothing may cross, and to the airport circle */
-static double fudge = 1.04; /* the exact path takes so much longer than the quick estimate: hills, short legs. Learned on the way */
+static double fudge =
+    1.04; /* the exact path takes so much longer than the quick estimate: hills, short legs. Learned on the way */
 static double tour_air(const double *d, int s) {
     double x = a_x, y = a_y, z0 = above(d, s), z = a_z, t = a_t, ux = a_ux, uy = a_uy;
     for (int i = 0; i <= nR; i++) {
@@ -272,10 +296,23 @@ static double ax_(int q, int s) { return q == -1 ? a_x : q == -2 ? SP[s][0] : QX
 static double ay_(int q, int s) { return q == -1 ? a_y : q == -2 ? SP[s][1] : QY[q]; }
 static double qd_air(int a, int b, int s) {
     double x = ax_(a, s), y = ay_(a, s), X = ax_(b, s), Y = ay_(b, s), l0 = hyp(X - x, Y - y), l = far(X - x, Y - y);
-    if (!G[G_AIRPORT] && (a == -1 ? a_a : a == -2 ? sa[s] : qa[a]) + (b == -1 ? a_a : b == -2 ? sa[s] : qa[b]) < l0 &&
+    if (!G[G_AIRPORT] &&
+        (a == -1   ? a_a
+         : a == -2 ? sa[s]
+                   : qa[a]) +
+                (b == -1   ? a_a
+                 : b == -2 ? sa[s]
+                           : qa[b]) <
+            l0 &&
         cuts(x, y, X, Y))
         l += 1e5;
-    if ((a == -1 ? a_w : a == -2 ? sw_[s] : qw_[a]) + (b == -1 ? a_w : b == -2 ? sw_[s] : qw_[b]) < l0 &&
+    if ((a == -1   ? a_w
+         : a == -2 ? sw_[s]
+                   : qw_[a]) +
+                (b == -1   ? a_w
+                 : b == -2 ? sw_[s]
+                           : qw_[b]) <
+            l0 &&
         walled(x, y, X, Y))
         l += 1e5;
     return l;
@@ -352,7 +389,8 @@ static void tidy_air(const double *d, int s) {
 /* fill what is left of the battery. keep: start from the route in R */
 static double choose_air(int dr, int s, double away, int keep) {
     const double *d = D[dr];
-    double use = a_t + (d[D_USE] - a_t) / fudge, range = d[D_RANGE], v = d[D_SPEED], size = G[G_SIZE], sx = SP[s][0], sy = SP[s][1];
+    double use = a_t + (d[D_USE] - a_t) / fudge, range = d[D_RANGE], v = d[D_SPEED], size = G[G_SIZE], sx = SP[s][0],
+           sy = SP[s][1];
     double x = a_x, y = a_y, z0 = above(d, s), z = a_z, t = a_t, end = drop(d, s, z0), ux = a_ux, uy = a_uy;
     int b = -1, np_ = 0;
     static int pick[MAXQ];
@@ -722,7 +760,8 @@ static int elsewhere(int k, int a, double away, double t_, double w_, int s_) {
     static float p2[MAXS], car[MAXS];
     static u8 skip_[MAXQ];
     const double *d = D[k];
-    double cap = d[D_USE] / (G[G_SIZE] / d[D_SPEED] + d[D_STOP] + .8), t2 = d[D_USE] + d[D_SWAP], top = 0, cal, z = above(d, a);
+    double cap = d[D_USE] / (G[G_SIZE] / d[D_SPEED] + d[D_STOP] + .8), t2 = d[D_USE] + d[D_SWAP], top = 0, cal,
+           z = above(d, a);
     int n1 = nR, bn_ = 0, end = -1;
     if (s_ != a || !nR) return -1;
     memcpy(R1, R, sizeof(int) * (u32)nR);
@@ -837,7 +876,8 @@ static void parts(int k, bits gone) {
 static int st[MAXD], fs_[MAXD], fn[MAXD], fi[MAXD], fr[MAXD], fcut[MAXD], floops[MAXD], fb[MAXD], fbn[MAXD];
 static double ft[MAXD], fstart[MAXD], fcell[MAXD], fslow[MAXD], fwx[MAXD], fwy[MAXD], flost[MAXD], fgone[MAXD],
     fnext[MAXD], faway[MAXD], fearly[MAXD];
-static float FW3[MAXD][MAXW][4], FEX[MAXD][MAXW], flown[MAXD][MAXW][4], fpos[MAXD][2][4]; /* last and next place, time */
+static float FW3[MAXD][MAXW][4], FEX[MAXD][MAXW], flown[MAXD][MAXW][4],
+    fpos[MAXD][2][4]; /* last and next place, time */
 static int fRn[MAXD];
 static u16 FR[MAXD][MAXR];
 static bits gone_[MAXD];
@@ -859,6 +899,9 @@ static void adopt(int k, double t) { /* the route in R and W3 is the route of dr
         FR[k][i] = plq[k][k][i] = (u16)R[i];
         mine_[k][R[i]] = 1;
     }
+    TELL("R %d %.0f %d", k, t, nR);
+    for (int i = 0; i < nR; i++) TELL(" %d", R[i]);
+    TELL("\n");
     pln[k][k] = nR;
     plspot[k][k] = fs_[k];
     plend[k][k] = (float)(t + D[k][D_USE] - a_t);
@@ -902,7 +945,10 @@ static void around(int k, const int *spot, double t) { /* drone k talks to every
         if (st[j] == 2 || st[j] == 4) {
             double X, Y, Z;
             here(j, t, &X, &Y, &Z);
-            if (meets(through(x, y, z, X, Y, Z))) talk(k, j, t);
+            if (meets(through(x, y, z, X, Y, Z))) {
+                TELL("T %d %d %.0f\n", k, j, t);
+                talk(k, j, t);
+            }
         }
         if (spot[j] >= 0 &&
             meets(through(x, y, z, SP[spot[j]][0], SP[spot[j]][1], raw_at(SP[spot[j]][0], SP[spot[j]][1]) + 2.5)))
@@ -923,6 +969,7 @@ static int spots_water(int q) {
 }
 static void look_at(int k, int q, double t) {
     int y = spots_water(q);
+    TELL("L %d %.0f %d %d\n", k, t, q, y);
     note(k, q, y, t);
     SUM[S_LOOKS]++;
     take(k, k, ln_[k], t);
@@ -957,7 +1004,8 @@ static void film(int k, double land) {
 }
 static double next_film(int k) { return rvi[k] < rvn[k] ? rvt[k][rvi[k]] + 20 : BIG; }
 static void watch(int k, double t) {
-    for (; rvi[k] < rvn[k] && rvt[k][rvi[k]] <= t; rvi[k]++) note(nd + k, rvq[k][rvi[k]], WET[rvq[k][rvi[k]]] ? 3 : 2, rvt[k][rvi[k]]);
+    for (; rvi[k] < rvn[k] && rvt[k][rvi[k]] <= t; rvi[k]++)
+        note(nd + k, rvq[k][rvi[k]], WET[rvq[k][rvi[k]]] ? 3 : 2, rvt[k][rvi[k]]);
     vc[nd + k][nd + k] = ln_[nd + k];
 }
 /* from the point in hand to the next square, or home. Sets when the next thing happens */
@@ -987,9 +1035,10 @@ static void fly_on(int k) {
             int m = RAWS && BR[B_FREE] <= 0 ? (int)(hyp(b[0] - a[0], b[1] - a[1]) / 24) + 1 : 0;
             for (int j = 1; j <= m && fgone[k] <= 3; j++) {
                 double f = (double)j / m;
-                fgone[k] = silent(sx, sy, eye, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
-                               ? fgone[k] + step / m
-                               : 0;
+                fgone[k] =
+                    silent(sx, sy, eye, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
+                        ? fgone[k] + step / m
+                        : 0;
             }
             if (fgone[k] > 3 || (BR[B_FREE] <= 0 && t > fearly[k])) {
                 fcut[k] = 2;
@@ -1011,6 +1060,7 @@ static void fly_on(int k) {
         i++;
         if (fbn[k] < MAXW) memcpy(flown[k][fbn[k]++], b, sizeof(float) * 4);
         log_point(k, fstart[k] + t, b[0], b[1], b[2]);
+        TELL("P %d %.0f %.0f %.0f %.0f\n", k, fstart[k] + t, b[0], b[1], b[2]);
         if (b[3] == 1) {
             t += d[D_STOP];
             break;
@@ -1022,6 +1072,7 @@ static void fly_on(int k) {
         t += l;
         log_point(k, fstart[k] + t, sx, sy, p[2]);
         t += drop(d, s, p[2]);
+        TELL("P %d %.0f %.0f %.0f %.0f\n", k, fstart[k] + t, sx, sy, SG[s]);
         log_point(k, fstart[k] + t, sx, sy, SG[s]);
         st[k] = 4;
         fpos[k][1][0] = (float)sx;
@@ -1107,7 +1158,8 @@ static double rate_of(int k) { /* value a second of the rest of the route, from 
 static void tally(int late) { /* the map of the command post against the truth */
     for (int q = 0; q < nq; q++) {
         if (WHY[q]) continue;
-        int looked = ny[nd][q] || nn[nd][q] || sure[nd][q], says = looked && (ny[nd][q] || sure[nd][q] == 3) && after(nd, q) >= BR[B_SURE];
+        int looked = ny[nd][q] || nn[nd][q] || sure[nd][q],
+            says = looked && (ny[nd][q] || sure[nd][q] == 3) && after(nd, q) >= BR[B_SURE];
         if (says) SUM[S_CALLED1 + late] += WET[q] ? WV[q] : QN[q];
         if (says && !WET[q]) SUM[S_WRONG1 + late] += QN[q];
         if (looked && !says && WET[q]) SUM[S_MISSED1 + late] += WV[q];
@@ -1183,7 +1235,8 @@ static double think(void) {
     for (int k = 0; k < nd && nbase > 0; k++) {
         double best = BIG;
         for (int b = 0; b < nbase; b++) {
-            double l = hyp((RC[BASE[b]][0] + RC[BASE[b]][2]) / 2 - cx[k], (RC[BASE[b]][1] + RC[BASE[b]][3]) / 2 - cy[k]);
+            double l =
+                hyp((RC[BASE[b]][0] + RC[BASE[b]][2]) / 2 - cx[k], (RC[BASE[b]][1] + RC[BASE[b]][3]) / 2 - cy[k]);
             if (l < best) {
                 best = l;
                 pos_[k] = BASE[b];
@@ -1235,6 +1288,7 @@ static double think(void) {
             continue;
         }
         if (what == 3) { /* the drone is gone, with everything it had not passed on */
+            TELL("X %d %.0f\n", k, t);
             OUT[O_LOST]++;
             alive[k] = 0;
             st[k] = 0;
@@ -1263,6 +1317,7 @@ static double think(void) {
             t_up[k] = t;
             tn_[k] = 0;
             log_point(k, t, SP[s][0], SP[s][1], SG[s]);
+            TELL("U %d %.0f %.0f %.0f %.0f\n", k, t, SP[s][0], SP[s][1], SG[s]);
             ft[k] = lift(D[k], s, FW3[k][0][2]);
             log_point(k, t + ft[k], SP[s][0], SP[s][1], FW3[k][0][2]);
             st[k] = 2;
@@ -1285,7 +1340,8 @@ static double think(void) {
             /* a second look from the other side, when that settles more than the next squares would */
             if (BR[B_LOOP] > 0 && BR[B_PERSON] < 2 && floops[k] < 2 && !sure[k][q] && ny[k][q] + nn[k][q] < LOOKS) {
                 int y = ny[k][q], n = nn[k][q];
-                double m = after(k, q), g = (y && m >= BR[B_SURE]) || cw[y][n] <= 0 ? 0 : m * cw[y + 1][n] / cw[y][n] / BR[B_HIT2];
+                double m = after(k, q),
+                       g = (y && m >= BR[B_SURE]) || cw[y][n] <= 0 ? 0 : m * cw[y + 1][n] / cw[y][n] / BR[B_HIT2];
                 if (QB[q] * g / P0[q] / BR[B_LOOP] > rate_of(k) && ft[k] + BR[B_LOOP] < fcell[k] * .7) {
                     floops[k]++;
                     SUM[S_LOOPS]++;
@@ -1395,9 +1451,9 @@ static double think(void) {
         want(k, now);
         for (int p = 0; p < nr; p++) {
             int q = RQ[p];
-            SHUT[p] = closed[k][p] || closed_at[p] <= news                                    ? 1
+            SHUT[p] = closed[k][p] || closed_at[p] <= news                                           ? 1
                       : q >= 0 && (sure[k][q] == 3 || (ny[k][q] && !sure[k][q] && after(k, q) > .5)) ? 2
-                                                                                              : 0;
+                                                                                                     : 0;
         }
         car_at = pos_[k];
         memcpy(NOGO, nogo[k], (u32)ns);
@@ -1443,7 +1499,8 @@ static double think(void) {
         if (tf <= 0 || !nR) {
             freeAt[k] = now + 600;
             int any = 0;
-            for (int i = 0; i < nd; i++) any |= i != k && alive[i] && (st[i] || (freeAt[i] < end && freeAt[i] < now + 599));
+            for (int i = 0; i < nd; i++)
+                any |= i != k && alive[i] && (st[i] || (freeAt[i] < end && freeAt[i] < now + 599));
             for (int c = 0; c < nd; c++) any |= !same_news(nd + c, 2 * nd);
             if (!any) freeAt[k] = end;
             continue;
@@ -1624,8 +1681,8 @@ API void my_start(int me, int drones, int seed, int spot, double wx, double wy, 
     G[G_WX] = wx;
     G[G_WY] = wy;
     for (int k = 0; k < nd; k++) {
-        double row[D_LAST] = {kit[0], kit[1], kit[2], kit[3], range, 95 + 10 * (k % 3), 0, 3, 240, 2520,
-                              -1, 0, 0, 2098, 16, 1, 1, 11.3, 2.6};
+        double row[D_LAST] = {kit[0], kit[1], kit[2], kit[3], range, 95 + 10 * (k % 3), 0, 3, 240, 2520, -1, 0, 0, 2098,
+                              16,     1,      1,      11.3,   2.6};
         for (int i = 0; i < D_LAST; i++) D[k][i] = row[i];
         calm_use[k] = D[k][D_USE];
         st[k] = 0;
@@ -1677,8 +1734,8 @@ API double my_plan(double now) {
     plat[k][k] = (float)(now + .01 * (k + 1));
     return t;
 }
-/* over square number i of the path in hand, so many seconds after take-off. cell: seconds that the battery lasts in all,
- * as measured. Returns 1 for water, plus 2 for a new route */
+/* over square number i of the path in hand, so many seconds after take-off. cell: seconds that the battery lasts in
+ * all, as measured. Returns 1 for water, plus 2 for a new route */
 API int my_over(int i, double since, double now, double cell) {
     int k = me_, q = FR[k][fr[k]], n = ln_[k], old = (int)SUM[S_TURNS];
     fi[k] = i;
@@ -1796,7 +1853,7 @@ API int my_left(void) { return fRn[me_] - fr[me_]; }
 /* for century.c */
 static double think_or_not(void) { return BR[B_ON] > 0 ? think() : simulate(); }
 #define simulate think_or_not
-#define BEFORE_ALL                                                                                                     \
+#define BRAIN_OPTIONS                                                                                                  \
     BR[B_ON] = opt("brain", 0);                                                                                        \
     BR[B_AIR] = opt("air", 1);                                                                                         \
     BR[B_FREE] = opt("free", 0);                                                                                       \
@@ -1823,6 +1880,7 @@ static double think_or_not(void) { return BR[B_ON] > 0 ? think() : simulate(); }
     BR[B_PX] = opt("postx", 0);                                                                                        \
     BR[B_PY] = opt("posty", 0);                                                                                        \
     BR[B_POST] = BR[B_PX] > 0;
+#define BEFORE_ALL BRAIN_OPTIONS
 #define AFTER_RUN                                                                                                      \
     if (r == runs - 1 && BR[B_ON] > 0) {                                                                               \
         fprintf(stderr, "B %d", id);                                                                                   \
