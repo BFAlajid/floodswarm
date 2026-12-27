@@ -49,8 +49,9 @@ with sync_playwright() as pw:
         p.goto(serve.serve())
         p.wait_for_function("window.METRO", timeout=300000)
         p.evaluate("window.LATER")  # houses and trees
+        # two pictures, a second apart by the page's own clock, however fast this computer is
         draw = lambda: p.evaluate(
-            "() => { METRO.press(); METRO.frame(performance.now()); METRO.frame(performance.now() + 400); }"
+            "() => { METRO.press(); for (let i = 0; i < 2; i++) METRO.frame((window.T = (window.T ?? performance.now()) + 1000)); }"
         )
         draw()
         state = lambda: p.evaluate(

@@ -59,7 +59,7 @@ with sync_playwright() as p:
                 ("follows a drone", "looks through its camera", "looks from above"), times, ("follow", "camera", "map")
             ):
                 g.evaluate(
-                    f"() => {{ const L = LUPAD, S = L.S; S.play = false; S.t = {t}; S.view = '{v}'; S.who = 0; S.all = true; L.press(); L.frame(performance.now()); L.frame(performance.now() + 300); }}"
+                    f"() => {{ const L = LUPAD, S = L.S; S.play = false; S.t = {t}; S.view = '{v}'; S.who = 0; S.all = true; L.press(); for (let i = 0; i < 2; i++) L.frame((window.T = (window.T ?? performance.now()) + 1000)); }}"
                 )
                 a, spread, colours = look(g)
                 Image.fromarray(a.astype("u1")).save(out / f"{name}-{who}-{v}.png")
