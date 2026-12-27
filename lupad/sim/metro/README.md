@@ -6,7 +6,7 @@ The start here is the Provincial Capitol in Cebu City. [Any other place](#start-
 
 ![Metro Cebu from the south on the first evening, with the crews on the road](metro.jpg)
 
-**To look at it:** `python3 -m http.server -d sim/metro/site`, then open http://localhost:8000. It needs the internet for three.js and a typeface.
+**To look at it:** `python3 -m http.server -d sim/metro/site`, then open http://localhost:8000. It needs the internet for three.js and a typeface. The switch at the top left changes who decides where the drones fly: **a brain on every drone** ([BRAIN.md](../../docs/BRAIN.md)) or **Lupad's files**, in the same storm, from the same start, with the same bad luck. Light blue lines are the routes that the drones have in mind, thin white ones are two drones talking.
 
 ## What came out
 
@@ -31,6 +31,8 @@ Share of the flooded streets that the command post knows. Average of eight repla
 - The four places: the Capitol, two in Talisay, one on each side of the water, and one in Consolacion. They were picked for the roads that Tino left open. Another storm closes others.
 
 `results.json` has all 104 replays. No flight in any of them broke a safety rule.
+
+**And with a brain on every drone?** 24 drones from the Capitol know 28% by the first evening and 97% by the second, and in the end almost every street, because such a drone may fly on where its remote has no signal. From four places it is 67% by the first evening. [The table](../../docs/BRAIN.md#all-of-metro-cebu) has 12 and 48 drones too. No drone carries such a computer today, and flying out of reach of the pilot needs a permit.
 
 ## What is measured, guessed and made up
 
@@ -60,7 +62,7 @@ python3 sim/metro/page/paint.py     # the ground of the page
 python3 sim/metro/page/pack.py      # the page, into site/
 ```
 
-`clip.py` cuts the open map of the Philippines first. `tale.c` is the replay of `core/century.c` that also writes down every drive and every flight, for the page.
+`clip.py` cuts the open map of the Philippines first. `tale.c` is the replay of `core/century.c` that also writes down every drive and every flight, for the page, and `sim/brain/tale.c` does it for the brains. `python3 sim/metro/page/pack.py stories page` is enough when only the replays have changed: about ten minutes on two cores.
 
 ### Start somewhere else
 
@@ -70,4 +72,4 @@ python3 sim/metro/page/pack.py      # the page, into site/
 build/metro/century build/metro/metro.raw build/metro/metro_tino.bin 101 1 mix=0 airport=1 hours=58 info=1 drones=24 hallx=36063 hally=30001
 ```
 
-In the app it is on the Plan tab: "All cars start at one place".
+In the app it is on the Plan tab: "All cars start at one place". For the 3D page, `MINE=my.json python3 sim/metro/page/pack.py stories page` packs a second one with your own place in it. The head of `pack.py` says what `my.json` holds. Keep it out of the repository if the place is your home.

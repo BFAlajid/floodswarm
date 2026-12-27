@@ -43,6 +43,13 @@ for k, r in enumerate(rs):
     sq = np.array([l[1] for l in r["looks"]])
     miss = np.sqrt(((Q[sq, None] - a[None, ::3, 1:3]) ** 2).sum(2)).min(1)
     v = np.hypot(*np.gradient(a[:, 1:3], 0.04, axis=0).T)
+    # a brain thinks its route over some 40 times and mostly keeps it. How often did another one come out?
+    other, old, since = 0, None, 0
+    for t, p in r["ways"]:
+        now = [tuple(q[:2]) for q in p if q[3] == 1]
+        if old is not None:
+            other += now != old[sum(since + 0.05 < l[0] <= t + 0.05 for l in r["looks"]) :]
+        old, since = now, t
     rows.append(
         dict(
             minutes=round(r["secs"] / 60, 1),
@@ -54,6 +61,7 @@ for k, r in enumerate(rs):
             found=int(sum(l[2] and l[3] for l in r["looks"])),
             invented=int(sum(l[2] and not l[3] for l in r["looks"])),
             routes=len(r["routes"]),
+            other=other,
             anew=int(sum(q[2] for q in r["routes"])),
             miss=round(float(miss.max()), 1),
             late=int((miss > 15).sum()),

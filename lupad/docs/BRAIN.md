@@ -55,7 +55,7 @@ What does the work? Without the radio a third of the gain is gone, and with rout
 | No route changes in the air | 0:31 | 1:29 | 4:18 | 15 of 27 | **89** (-19%) |
 <!-- end -->
 
-610,000 flights with a brain in all these replays broke no safety rule. In about one of 100 flights of runner 5 a drone came within 50 m of another one at nearly the same height. They know each other's routes, and they fly in three layers, but nothing in here makes one drone get out of the way of another.
+627,000 flights with a brain in all these replays broke no safety rule. In about one of 100 flights of runner 5 a drone came within 50 m of another one at nearly the same height. They know each other's routes, and they fly in three layers, but nothing in here makes one drone get out of the way of another.
 
 ## The eye
 
@@ -111,31 +111,46 @@ The bad eye is the network from Houston in China. That it sees water on every th
 |---|---|---|---|
 | Lupad, all from the Capitol | 24% | 81% | 84% |
 | Brain, short leash | 29% | 80% | 84% |
-| Lupad on a long leash | 27% | 97% | 100% |
-| Brain, long leash | 28% | 97% | 100% |
-| Brain, long leash, lands where the car will be | 29% | 98% | 100% |
+| Lupad on a long leash | 27% | 97% | over 99% |
+| Brain, long leash | 28% | 97% | over 99% |
+| Brain, long leash, lands where the car will be | 29% | 98% | over 99% |
 | Lupad, from four places | 55% | 93% | 99% |
-| Lupad on a long leash, from four places | 57% | 97% | 100% |
-| Brain, long leash, from four places | 67% | 97% | 100% |
+| Lupad on a long leash, from four places | 57% | 97% | over 99% |
+| Brain, long leash, from four places | 67% | 97% | over 99% |
 <!-- end -->
 
 Three hours of daylight are too few for 24 drones, with a brain or without. What helps most by 5 p.m. is where the crews start. The leash finds the last streets. Beside it, the brain is worth ten points on the first evening from four places, and one from the Capitol.
 
+With fewer drones and with more, Lupad first and then **the brain on the long leash**:
+
+<!-- table: fleets -->
+| Drones | Cars leave from | 5 p.m., first day | 5 p.m., second day | ever |
+|---|---|---|---|---|
+| 12 | the Capitol | 17%, **24%** | 70%, **92%** | 81%, **98%** |
+| 12 | four places | 42%, **51%** | 85%, **93%** | 92%, **98%** |
+| 24 | the Capitol | 24%, **28%** | 81%, **97%** | 84%, **over 99%** |
+| 24 | four places | 55%, **67%** | 93%, **97%** | 99%, **over 99%** |
+| 48 | the Capitol | 34%, **36%** | 83%, **over 99%** | 84%, **over 99%** |
+| 48 | four places | 68%, **80%** | 98%, **99%** | over 99%, **over 99%** |
+<!-- end -->
+
+[The page of Metro Cebu](../sim/metro/README.md) shows all twelve in 3D, one replay for each line, with the route that every drone has in mind.
+
 ## Four brains, four autopilots
 
-A replay moves dots. So the same program also flew in Webots, the robot simulator, with ArduPilot's own flight code in every drone. There each drone is three programs: a body, an autopilot, and a brain with a memory of its own. The brains know about each other only what comes in by radio. The body carries 240 g and 40 W more.
+A replay moves dots. So the same program also flew in Webots, the robot simulator, with ArduPilot's own flight code in every drone. There each drone is three programs: a body, an autopilot, and a brain with a memory of its own. The brains know about each other only what comes in by radio. The body carries 240 g and 40 W more. [The page of Talisay](SIMULATION.md#look-at-it) shows that flight in 3D: what each eye said, who heard whom, and what every one of the four knew.
 
 <!-- table: webots -->
-| Where | Came home | Messages that arrived | Squares flown | of them twice | Routes changed, each drone | Squares each knew in the end | Minutes | Battery used, planned 75% | Farthest from a square | Nearest building |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Talisay, radio half gone at 5 km | 4 of 4 | 4,463 of 5,592 | 330 | 0 | 40 to 43 | 330 330 330 330 | 18.6 to 19.2 | 72.8 to 73.7% | 7.5 m | 67 m |
-| Liloan, radio half gone at 1.5 km | 4 of 4 | 652 of 5,982 | 350 | 0 | 42 to 47 | 258 296 296 234 | 19.7 to 20.7 | 73.3 to 75.4% | 11.6 m | 34 m |
+| Where | Came home | Messages that arrived | Squares flown | of them twice | Times each drone thought its route over | and another one came out | Squares each knew in the end | Minutes | Battery used, planned 75% | Farthest from a square | Nearest building |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Talisay, radio half gone at 5 km | 4 of 4 | 4,421 of 5,550 | 324 | 0 | 40 to 42 | 14 to 22 | 324 324 324 324 | 18.5 to 18.9 | 72.6 to 73.1% | 9.1 m | 67 m |
+| Liloan, radio half gone at 1.5 km | 4 of 4 | 668 of 5,994 | 347 | 0 | 41 to 48 | 19 to 24 | 212 305 305 274 | 19.6 to 20.7 | 72.9 to 74.8% | 11.8 m | 34 m |
 <!-- end -->
 
 - **No square was flown twice,** not even when nine of ten messages were lost. The drones had told each other their first routes on the ground, and that was enough to keep them apart.
-- **22 to 44 bytes a second** is all that a drone sends. Two kinds of message: where I am going, and what I have seen. Each fits in one packet of 222 bytes, which is what a cheap LoRa radio carries.
+- **21 to 43 bytes a second** is all that a drone sends. Two kinds of message: where I am going, and what I have seen. Each fits in one packet of 222 bytes, which is what a cheap LoRa radio carries.
 - **The battery is as planned.** They land with 25 to 27% left. The replay allows for 25%.
-- The quick simulator is on the careful side: for the same first flight over Talisay it expects 218 to 302 squares. In Webots the four drones flew 330.
+- The quick simulator is on the careful side: for the same first flight over Talisay it expects 218 to 302 squares. In Webots the four drones flew 324.
 
 ## How it works
 
@@ -144,7 +159,7 @@ A replay moves dots. So the same program also flew in Webots, the robot simulato
 1. **A map of its own.** Every drone keeps a list of looks for each drone, its own and those it heard of. When two of them meet, each hands over what the other lacks, also about third drones. So a gap in the radio costs time and no news. The idea of planning together over a bad radio, in pairs, is from [RACER](https://arxiv.org/abs/2209.08533) (IEEE T-RO 2023).
 2. **Looks can be wrong.** Every look moves a chance. Half of the mistakes come back on a second look at the same place, because a brown road stays brown. A square in doubt gets a second look when that settles more than flying on. This comes from [the search with three real drones by Tabib and others](https://arxiv.org/abs/2410.08507) (2025). Without a person this is used, with one it is not, because the film settles it.
 3. **Everybody says where it goes.** Squares on somebody else's route are left alone until 20 minutes after that route should have ended. That is a simple form of the bundles and bids of Choi, Brunet and How (IEEE T-RO 2009).
-4. **The route is worked out again in the air,** about 40 times a flight, from where the drone is, with the wind it feels and the charge it really has. That is why it may use 75% of the battery. A file made before the flight has to stop at 60%.
+4. **The route is worked out again in the air,** about 40 times a flight, from where the drone is, with the wind it feels and the charge it really has. In a third to half of the cases another one comes out. That is why it may use 75% of the battery. A file made before the flight has to stop at 60%.
 5. **The safety rules are Lupad's.** Heights, towers, wires, the airport circle and the straight way home are checked for every new route. If no new route is sound, the old one stands.
 
 **Tried and dropped,** because it did not help on the practice towns: landing where the car will be, so that the crew drives while the drone flies (in one of seven cases the car did not get there); parts of the town that follow the crews.

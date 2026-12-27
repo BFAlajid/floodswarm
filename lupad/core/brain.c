@@ -968,11 +968,13 @@ static int spots_water(int q) {
     return rnd() < (WET[q] ? BR[B_HIT] : BR[B_FALSE]);
 }
 static void look_at(int k, int q, double t) {
-    int y = spots_water(q);
-    TELL("L %d %.0f %d %d\n", k, t, q, y);
+    int y = spots_water(q), all = 0;
     note(k, q, y, t);
     SUM[S_LOOKS]++;
     take(k, k, ln_[k], t);
+    for (int j = 0; j < nd; j++) all += vc[k][j];
+    TELL("L %d %.0f %d %d %d\n", k, t, q, y, all);
+    (void)all;
     if (t < PASSED[q]) PASSED[q] = (float)t;
     if (WET[q] && SEENAT[q] >= BIG && ny[k][q] && after(k, q) >= BR[B_SURE]) SEENAT[q] = (float)t;
 }

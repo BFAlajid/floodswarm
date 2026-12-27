@@ -43,7 +43,7 @@ METRO = {
     "metro lupad 4": dict(FOUR, brain=0),
     "metro leash 4": FOUR | RUNNERS["leash"],
     "metro long 4": FOUR | RUNNERS["long"],
-}
+} | {f"metro long {d} {n}": dict(o, drones=d) | RUNNERS["long"] for d in (12, 48) for n, o in ((1, ONE), (4, FOUR))}
 SEEDS = range(101, 109)
 RAW, FLOOD, PROGRAM = ROOT / "build/metro/metro.raw", ROOT / "build/metro/metro_tino.bin", ROOT / "build/metro_brain"
 H = 901

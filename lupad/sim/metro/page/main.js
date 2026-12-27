@@ -1,4 +1,4 @@
-/** The page: drone crews over all of Metro Cebu. The scene is in world.js, the data comes from pack.py and pack_story.py. */
+/** The page: drone crews over all of Metro Cebu, with Lupad's files or with a brain on every drone. The scene is in world.js, the data comes from pack.py. */
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { H, THREE, W, dots, lines, load, metro, models } from "./world.js";
 
@@ -12,8 +12,8 @@ const $ = (s) => document.querySelector(s),
   K = 1 / 0.94,
   DRONES = [12, 24, 48],
   BASES = [1, 4];
-const S = { t: 0, speed: 240, play: true, view: "above", crew: -1, drones: 24, bases: 1, auto: true },
-  key = () => `${S.drones}-${S.bases}`;
+const S = { t: 0, speed: 240, play: true, view: "above", crew: -1, drones: 24, bases: 1, mind: true, auto: true },
+  key = () => `${S.mind ? "mind" : "story"}-${S.drones}-${S.bases}`;
 function stop(why) {
   $("#load").hidden = false;
   $("#load").replaceChildren(Object.assign(document.createElement("p"), { textContent: why }));
@@ -31,9 +31,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NoToneMapping;
 
-let part = 0;
-const bar = (n) => $("#load i").style.setProperty("--p", (part = Math.max(part, n)));
-const tick = setInterval(() => bar(part + (94 - part) * 0.04), 120);
+/* a bar shows how much has come */
+let got = 0;
+const ALL = $("#load").dataset.mb,
+  seen = (n) => {
+    got += n / 1e6;
+    $("#load i").style.setProperty("--p", Math.min(98, (98 * got) / ALL));
+    $("#mb").textContent = `${Math.min(got, ALL).toFixed(1)} of ${ALL} MB`;
+  };
 let L, M;
 const stories = new Map();
 
@@ -43,9 +48,10 @@ const SHORT = (n) =>
     .replace(/^City of | City$| City \(Opon\)$/g, "")
     .replace("Cebu City (Capital)", "Cebu City")
     .replace(/ \(.*\)$/, "");
-async function story(name) {
+async function story(name, file) {
   if (stories.has(name)) return stories.get(name);
-  const D = await load(`story-${name}.json`),
+  const D = await (file ?? load(`${name}.json`)),
+    brain = "rT" in D.arrays,
     n = D.a("carN"),
     T = D.a("carT"),
     X = D.a("carX"),
@@ -98,7 +104,7 @@ async function story(name) {
     pts.push([Math.max(4, (Z[i] - sz[s]) / 5), x0, y0, Z[i]]);
     for (let j = i; j < i + fn[f]; j++)
       pts.push([Math.max(pts.at(-1)[0] + 0.01, ft[j]), P[j * 2] * K, P[j * 2 + 1] * K, Z[j]]);
-    pts.push([fd[f], x0, y0, sz[s] + 1]);
+    if (!(brain && fe[f] & 1)) pts.push([fd[f], x0, y0, sz[s] + 1]); // a drone that is lost does not come home
     i += fn[f];
     crews[fc[f]].flights.push({ start: fs[f] * 4, secs: fd[f], spot: s, end: fe[f], pts });
     for (let j = 1; j < pts.length; j++) {
@@ -115,7 +121,7 @@ async function story(name) {
     who: new Float32Array(w2),
     colour: [1, 0.97, 0.9],
     trail: 420,
-    ahead: 3000,
+    ahead: brain ? 0 : 3000, // a file is known before the flight, a thought is not
     width: 1.3,
     order: 5,
   });
@@ -130,7 +136,23 @@ async function story(name) {
     stops = Array.from(wt, (t, i) => ({ t: t * 4, x: wp[i * 2] * K, y: wp[i * 2 + 1] * K, c: wc[i] })).sort(
       (a, b) => a.t - b.t,
     );
-  const o = { D, name, crews, T, X, Y, roads, air, heard, when, stops, home: D.bases[0], bases: D.bases, spots: D.spots };
+  const o = {
+    D,
+    name,
+    crews,
+    T,
+    X,
+    Y,
+    roads,
+    air,
+    heard,
+    when,
+    stops,
+    home: D.bases[0],
+    bases: D.bases,
+    spots: D.spots,
+  };
+  if (brain) o.think = thoughts(D, crews);
   /* how far the crews are out, for the view that pulls back by itself */
   o.out = [];
   let far = 0;
@@ -143,6 +165,46 @@ async function story(name) {
   }
   stories.set(name, o);
   return o;
+}
+/** What goes on in the drones: every route they had in mind, every look, and which two talked in which minute. */
+function thoughts(D, crews) {
+  const q = D.a("sqP"),
+    P = new Float32Array((q.length / 2) * 3),
+    me = crews.map(() => ({ rt: [], at: [], n: [], turns: [], lt: [], lq: [], lw: [], ln: [] })),
+    rc = D.a("rCrew"),
+    rt = D.a("rT"),
+    rn = D.a("rN"),
+    other = D.a("rC"),
+    lc = D.a("lCrew"),
+    lt = D.a("lT"),
+    lq = D.a("lQ"),
+    lw = D.a("lW"),
+    ln = D.a("lN"),
+    turns = [];
+  for (let i = 0; i < q.length / 2; i++) {
+    const x = q[i * 2] * K,
+      y = q[i * 2 + 1] * K;
+    P.set([x, y, M.heightAt(x, y) + 100], i * 3);
+  }
+  for (let i = 0, a = 0; i < rc.length; a += rn[i++]) {
+    const m = me[rc[i]];
+    m.rt.push(rt[i]);
+    m.at.push(a);
+    m.n.push(rn[i]);
+    if (other[i]) {
+      m.turns.push(rt[i] * 4);
+      turns.push(rt[i] * 4);
+    }
+  }
+  for (let i = 0; i < lc.length; i++) {
+    const m = me[lc[i]];
+    m.lt.push(lt[i]);
+    m.lq.push(lq[i]);
+    m.lw.push(lw[i]);
+    m.ln.push(ln[i]);
+  }
+  turns.sort((a, b) => a - b);
+  return { P, me, turns, way: D.a("rQ"), kt: D.a("kT"), ka: D.a("kA"), kb: D.a("kB") };
 }
 const last = (n, less) => {
   /* index of the last of n that is not less(…) false */
@@ -182,7 +244,13 @@ function state(o, k, t) {
   if (f && t < f.start + f.secs) {
     const p = f.pts,
       s = t - f.start,
-      j = Math.max(0, Math.min(p.length - 2, last(p.length, (q) => p[q][0] <= s))),
+      j = Math.max(
+        0,
+        Math.min(
+          p.length - 2,
+          last(p.length, (q) => p[q][0] <= s),
+        ),
+      ),
       u = p[j],
       v = p[j + 1],
       g = Math.max(0, Math.min(1, (s - u[0]) / Math.max(0.01, v[0] - u[0])));
@@ -200,12 +268,12 @@ function state(o, k, t) {
 /* ---------- start ---------- */
 let O; // the replay on the screen
 try {
-  L = await load("land.json");
-  bar(30);
-  M = await metro(L, renderer, { small: phone, step: (s) => bar({ pictures: 50, ground: 62, streets: 76 }[s] ?? 80) });
-  O = await story(key());
+  const first = load(`${key()}.json`, seen);
+  first.catch(() => {}); // its error is told below, where it is waited for
+  L = await load("land.json", seen);
+  M = await metro(L, renderer, { small: phone, seen });
+  O = await story(key(), first);
 } catch (e) {
-  clearInterval(tick);
   stop(`Metro Cebu did not load: ${e.message}. Reload the page to try again.`);
   throw e;
 }
@@ -233,6 +301,39 @@ const foot = lines(M.U, {
 });
 foot.visible = false;
 M.scene.add(foot);
+/* thoughts: the routes in mind, who talks with whom, and what the drone you follow has seen on this flight */
+const pencil = (n, colour, width, order) => {
+    const o = lines(M.U, {
+        ends: new Float32Array(n * 6),
+        times: new Float32Array(n * 2),
+        who: new Float32Array(n * 2),
+        colour,
+        trail: 1e9,
+        width,
+        order,
+      }),
+      e = o.geometry.attributes.a.data,
+      who = o.geometry.attributes.who;
+    let k = 0;
+    o.visible = false;
+    M.scene.add(o);
+    return Object.assign(o, {
+      start: () => (k = 0),
+      put(c, x, y, z, X, Y, Z) {
+        if (k >= n) return;
+        e.array.set([x, y, z, X, Y, Z], k * 6);
+        who.array[k++ * 2] = c;
+      },
+      done() {
+        o.geometry.instanceCount = k;
+        o.visible = k > 0;
+        e.needsUpdate = who.needsUpdate = true;
+      },
+    });
+  },
+  plan = pencil(3600, [0.55, 0.9, 1], 1.15, 5),
+  link = pencil(900, [1, 1, 1], 0.6, 6),
+  saw = [pencil(400, [1, 0.94, 0.8], 1.3, 3), pencil(400, [0.3, 0.68, 1], 2, 3), pencil(400, [1, 0.32, 0.36], 2, 3)];
 const show = (o) => {
   if (O !== o) M.scene.remove(O.roads, O.air);
   O = o;
@@ -241,6 +342,57 @@ const show = (o) => {
   if (S.crew >= o.crews.length) S.crew = 0;
 };
 show(O);
+
+/** Draws the thoughts of all drones at second t. */
+function think(st, t) {
+  const h = O.think,
+    all = [plan, link, ...saw];
+  if (!h) {
+    for (const o of all) o.visible = false;
+    return;
+  }
+  for (const o of all) o.start();
+  const now = t / 4,
+    P = h.P;
+  st.forEach((s, c) => {
+    if (s.do !== "fly") return;
+    const m = h.me[c],
+      i = last(m.rt.length, (j) => m.rt[j] <= now);
+    if (i < 0) return;
+    /* the squares of this route that it has flown since */
+    const gone = last(m.lt.length, (j) => m.lt[j] <= now) - last(m.lt.length, (j) => m.lt[j] <= m.rt[i]);
+    let a = [s.x, s.y, s.z];
+    for (let j = gone; j < m.n[i]; j++) {
+      const q = h.way[m.at[i] + j] * 3,
+        b = [P[q], P[q + 1], P[q + 2]];
+      plan.put(c, ...a, ...b);
+      a = b;
+    }
+    const e = s.flight.pts[1];
+    if (Math.hypot(a[0] - e[1], a[1] - e[2]) > 5) plan.put(c, ...a, e[1], e[2], a[2]);
+  });
+  const minute = Math.floor(t / 60);
+  for (let i = last(h.kt.length, (j) => h.kt[j] <= minute); i >= 0 && h.kt[i] >= minute - 1; i--) {
+    const a = st[h.ka[i]],
+      b = st[h.kb[i]];
+    if (a.do === "fly" && b.do === "fly")
+      link.put(S.view === "follow" && h.kb[i] === S.crew ? h.kb[i] : h.ka[i], a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  const me = S.view === "follow" && st[S.crew]?.do === "fly" ? st[S.crew] : null;
+  if (me) {
+    const m = h.me[S.crew];
+    for (let i = last(m.lt.length, (j) => m.lt[j] <= now); i >= 0 && m.lt[i] * 4 >= me.flight.start; i--) {
+      const q = m.lq[i] * 3,
+        x = P[q],
+        y = P[q + 1],
+        w = m.lw[i],
+        o = saw[w === 0 ? 0 : w === 3 ? 1 : 2],
+        c = [-56, -56, 56, -56, 56, 56, -56, 56, -56, -56];
+      for (let k = 0; k < 8; k += 2) o.put(S.crew, x + c[k], y + c[k + 1], -999, x + c[k + 2], y + c[k + 3], -999);
+    }
+  }
+  for (const o of all) o.done();
+}
 
 /* names */
 const towns = L.names.map((n, i) => {
@@ -254,8 +406,7 @@ const towns = L.names.map((n, i) => {
   const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1];
   return { n: SHORT(n), x: mid(x), y: mid(y) };
 });
-$("#names").innerHTML =
-  towns.map(() => "<span></span>").join("") + '<span class="s"></span>'.repeat(4);
+$("#names").innerHTML = towns.map(() => "<span></span>").join("") + '<span class="s"></span>'.repeat(4);
 towns.forEach((t, i) => {
   t.e = $("#names").children[i];
   t.e.textContent = t.n;
@@ -306,9 +457,18 @@ function press() {
   document
     .querySelectorAll("#bases button")
     .forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === S.bases)));
+  document
+    .querySelectorAll("#mind button")
+    .forEach((b) => b.setAttribute("aria-pressed", String(!!+b.dataset.m === S.mind)));
   $("#crew").hidden = S.view !== "follow";
-  $("#sub").textContent =
-    `${O.D.crews} drones, each with its own car and crew, leave from ${O.D.start} at 2 p.m. on 4 November 2025.`;
+  $("#key").hidden = !O.think || phone;
+  $("#sub").textContent = phone
+    ? `${O.D.crews} drones and their cars leave from ${O.D.start} at 2 p.m. on 4 November 2025. ` +
+      (O.think ? "Each one thinks for itself." : "Each one flies a file.")
+    : `${O.D.crews} drones, each with its own car and crew, leave from ${O.D.start} at 2 p.m. on 4 November 2025. ` +
+      (O.think
+        ? "Each one spots water itself, talks to the others by radio and changes its route in the air."
+        : "Each one flies the file that a phone made before the take-off.");
   curve();
 }
 let curves = {};
@@ -333,19 +493,20 @@ function curve() {
     mark = (t, s, al = "middle") =>
       `<path d="M${place(t) * w} ${low}v4" stroke="#e9dfcf99"/><text x="${place(t) * w}" y="${h - 3}" text-anchor="${al}">${s}</text>`,
     main = path((t) => known(O, t)),
-    [d_, b_] = O.name.split("-"),
-    rival = BASES.find((n) => String(n) !== b_),
-    other = curves[`${d_}-${rival}`],
-    at = other && ((t) => other[Math.min(other.length - 1, Math.floor(t / 600))] / 1000);
+    [who, d_, b_] = O.name.split("-"),
+    other = curves[`${who === "mind" ? "" : "m"}${d_}-${b_}`],
+    at = other && ((t) => other[Math.min(other.length - 1, Math.floor(t / 600))] / 1000),
+    noon = DAWN + 5 * HOUR,
+    under = at && at(noon) < known(O, noon);
   $("#line svg").innerHTML =
     `<path d="M0 ${y(1)}H${w}M0 ${y(0.5)}H${w}" stroke="#ffffff30" stroke-dasharray="2 5"/><path d="M0 ${low}H${w}" stroke="#ffffff60"/>` +
     `<rect x="${a}" y="${top - 4}" width="${c - a}" height="${low - top + 4}" fill="#0b1220" opacity=".75"/>` +
     `<path d="${main}L${w} ${low}L0 ${low}Z" fill="#2f82f0" opacity=".34"/>` +
     (at
-      ? `<path d="${path(at)}" fill="none" stroke="#ffffffa0" stroke-dasharray="5 4"/><text x="${place(DAWN + 5 * HOUR) * w}" y="${y(at(DAWN + 5 * HOUR)) + (rival > 1 ? -6 : 16)}" text-anchor="middle">${rival > 1 ? `with ${rival} bases` : "with 1 base"}</text>`
+      ? `<path d="${path(at)}" fill="none" stroke="#ffffffa0" stroke-dasharray="5 4"/><text x="${place(noon) * w}" y="${y(at(noon)) + (under ? 16 : -6)}" text-anchor="middle">${who === "mind" ? "with Lupad's files" : "with drone brains"}</text>`
       : "") +
     `<path d="${main}" fill="none" stroke="#8cc2ff" stroke-width="2.5"/>` +
-    `<text x="${w - 2}" y="${y(1) - 4}" text-anchor="end" opacity=".8">all flooded streets</text>` +
+    `<text x="${w - 2}" y="${y(1) - 4}" text-anchor="end" opacity=".8">${w > 520 ? "all flooded streets" : "all"}</text>` +
     mark(0, "14:00", "start") +
     (w > 520 ? mark(DUSK, "17:00", "end") : "") +
     mark(DAWN, w > 520 ? "6:00" : "6:00", "start") +
@@ -425,10 +586,11 @@ $("#speed").onclick = () => {
   S.speed = l[(l.indexOf(S.speed) + 1) % l.length];
   press();
 };
-document.querySelectorAll("#fleet button,#bases button").forEach(
+document.querySelectorAll("#fleet button,#bases button,#mind button").forEach(
   (b) =>
     (b.onclick = async () => {
-      S[b.closest("#bases") ? "bases" : "drones"] = +b.dataset.n;
+      if (b.dataset.m) S.mind = !!+b.dataset.m;
+      else S[b.closest("#bases") ? "bases" : "drones"] = +b.dataset.n;
       const text = b.textContent;
       b.textContent = "…";
       try {
@@ -501,6 +663,9 @@ new ResizeObserver(([e]) => {
   document.documentElement.style.setProperty("--f", `${e.target.offsetHeight}px`);
   size();
 }).observe($("footer"));
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--h", `${e.target.offsetHeight}px`)).observe(
+  $("header"),
+);
 const A = new THREE.Vector3(),
   T = new THREE.Vector3(),
   was = { crew: -1, p: new THREE.Vector3() },
@@ -530,9 +695,31 @@ const SIGN = {
     drive: '<svg viewBox="-9 -9 18 18"><path d="M-7-7H7V7H-7z" fill="#ec781c" stroke="#fff" stroke-width="3"/></svg>',
     water: '<svg viewBox="-9 -9 18 18"><circle r="6.5" fill="none" stroke="#bfeeff" stroke-width="3"/></svg>',
     blind: '<svg viewBox="-9 -9 18 18"><path d="M-8 0H8" stroke="#ff5c33" stroke-width="6"/></svg>',
+    route:
+      '<svg viewBox="-9 -9 18 18"><path d="M-8 5L-2-5L3 4L8-4" fill="none" stroke="#8ce6ff" stroke-width="2.6"/></svg>',
   },
   fact = (n, l, id = "", sign = "") =>
     `<div${id ? ` id="${id}"` : ""}>${SIGN[sign] ?? ""}<span class="n">${n}</span> <small>${l}</small></div>`;
+/** What the drone of the crew you follow has in its head. The colours are those of the frames on the ground. */
+const paint = (text, colour) =>
+  Object.assign(document.createElement("span"), { textContent: text, style: `color:${colour}` });
+const mind = (s) => {
+  const m = O.think.me[S.crew],
+    i = last(m.lt.length, (j) => m.lt[j] * 4 <= S.t),
+    from = s.do === "fly" ? s.flight.start : 0,
+    n = m.lw.filter((w, j) => j <= i && m.lt[j] * 4 >= from),
+    turns = m.turns.filter((t) => t <= S.t && t > from).length;
+  if (i < 0) return [];
+  return s.do === "fly"
+    ? [
+        `. ${n.length} squares seen, `,
+        paint(`${n.filter((w) => w & 1).length} with water`, "#8cc2ff"),
+        ", ",
+        paint(`${n.filter((w) => w === 1 || w === 2).length} wrong`, "#ff8f94"),
+        `. Changed its route ${turns === 1 ? "once" : `${turns} times`}. Knows ${m.ln[i].toLocaleString("en")} looks, ${(m.ln[i] - i - 1).toLocaleString("en")} of them from the others`,
+      ]
+    : [`. Saw ${(i + 1).toLocaleString("en")} squares so far, heard of ${(m.ln[i] - i - 1).toLocaleString("en")} more`];
+};
 const PLACE = (s) => {
   const [n, t] = O.spots[s] ?? ["", 0];
   /* a place without a name of its own has only a word of the map: "pitch", "parking" */
@@ -547,7 +734,9 @@ function picture(soft = 1) {
   M.U.wave.value = (performance.now() / 1000) % 1000;
   O.roads.material.uniforms.calm.value = O.air.material.uniforms.calm.value = S.view === "follow" ? 0.3 : 1;
   M.light(hour);
-  O.roads.material.uniforms.sel.value = O.air.material.uniforms.sel.value = S.view === "follow" ? S.crew : -1;
+  for (const o of [O.roads, O.air, plan, link]) o.material.uniforms.sel.value = S.view === "follow" ? S.crew : -1;
+  plan.material.uniforms.calm.value = S.view === "follow" ? 0.35 : 0.8;
+  link.material.uniforms.calm.value = S.view === "follow" ? 0.12 : 0.35;
   if (S.view === "above") {
     was.crew = -1;
     if (S.auto) {
@@ -588,7 +777,8 @@ function picture(soft = 1) {
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
   M.look(cam, ctl.target, h);
-  for (const o of [O.roads, O.air, foot]) o.material.uniforms.size.value.set(w, h);
+  think(st, S.t);
+  for (const o of [O.roads, O.air, foot, plan, link, ...saw]) o.material.uniforms.size.value.set(w, h);
   /* crews */
   const list = [],
     big = S.view === "above" ? (dist > 30000 ? 15 : 19) : 20,
@@ -604,7 +794,14 @@ function picture(soft = 1) {
     const mine = S.view === "follow" && k === S.crew;
     if (mine && near) return;
     const z = s.z ?? M.heightAt(s.x, s.y) + 3;
-    list.push([s.x, s.y, z, s.do === "fly" ? 1 : s.do === "drive" ? 0 : 2, mine ? big + 8 : s.do === "wait" ? big - 3 : big, 1]);
+    list.push([
+      s.x,
+      s.y,
+      z,
+      s.do === "fly" ? 1 : s.do === "drive" ? 0 : 2,
+      mine ? big + 8 : s.do === "wait" ? big - 3 : big,
+      1,
+    ]);
   });
   D0.set(list);
   const me = S.view === "follow" ? st[S.crew] : null;
@@ -657,7 +854,14 @@ function words(st) {
     fact(clock(S.t).slice(-5), clock(S.t).slice(0, -6) + (dark ? ", night" : "")) +
     fact(c.fly, "in the air", "", "fly") +
     fact(c.drive, "on the road", "", "drive") +
-    fact(back, "turned back at water", "", "water") +
+    (O.think
+      ? fact(
+          (last(O.think.turns.length, (i) => O.think.turns[i] <= S.t) + 1).toLocaleString("en"),
+          "routes changed",
+          "",
+          "route",
+        )
+      : fact(back, "turned back at water", "", "water")) +
     (S.t > END - 1500 ? fact("Red", "flooded, not seen", "", "blind") : "");
   if (S.view === "follow") {
     const s = st[S.crew],
@@ -665,8 +869,8 @@ function words(st) {
       met = O.stops.filter((q) => q.c === S.crew && q.t <= S.t).length,
       n = O.crews[S.crew].flights.filter((f) => f.start <= S.t).length;
     $("#crew b").textContent = `Crew ${S.crew + 1}`;
-    $("#crew small").textContent =
-      (s.do === "fly"
+    $("#crew small").replaceChildren(
+      s.do === "fly"
         ? `Flight ${n} over ${PLACE(s.flight.spot)}`
         : s.do === "drive"
           ? to
@@ -676,7 +880,9 @@ function words(st) {
             ? "Waits for the morning"
             : to
               ? `Gets ready for ${to}`
-              : "Waits") + (met ? `. Met water ${met} times` : "");
+              : "Waits",
+      ...(O.think ? mind(s) : [met ? `. Met water ${met} times` : ""]),
+    );
   }
   if (document.activeElement !== $("#t")) $("#t").value = place(S.t) * 1000;
   $("#t").setAttribute("aria-valuetext", clock(S.t));
@@ -684,14 +890,15 @@ function words(st) {
 }
 const box = [];
 function labels() {
-  const dist = cam.position.distanceTo(ctl.target);
+  const dist = cam.position.distanceTo(ctl.target),
+    high = tall ? $("#mind").getBoundingClientRect().bottom + 14 : 60;
   box.length = 0;
   const put = (e, x, y, z, dx, dy, on) => {
     A.set(x, y, z).project(cam);
     const X = ((A.x + 1) / 2) * w,
       Y = ((1 - A.y) / 2) * h,
       wide = (e.textContent.length * 7.4) / 2 + 6;
-    let ok = on && A.z < 1 && X > -40 && X < w + 40 && Y > (tall ? 130 : 60) && Y < h - $("footer").offsetHeight + 24;
+    let ok = on && A.z < 1 && X > -40 && X < w + 40 && Y > high && Y < h - $("footer").offsetHeight + 24;
     if (ok) for (const b of box) if (Math.abs(b[0] - X) < b[2] + wide && Math.abs(b[1] - Y - dy) < 19) ok = false;
     e.style.display = ok ? "" : "none";
     if (ok) {
@@ -770,9 +977,35 @@ function frame(t) {
 size();
 press();
 picture(1);
-clearInterval(tick);
-bar(100);
-Object.assign(window, { METRO: { S, M, O: () => O, state, story, show, picture, words, labels, frame, size, press, view, cam, ctl, renderer, THREE, load, whole, fit, cost, known, place, time, setFly: (v) => (fly = v) } });
+Object.assign(window, {
+  METRO: {
+    S,
+    M,
+    O: () => O,
+    state,
+    story,
+    show,
+    picture,
+    words,
+    labels,
+    frame,
+    size,
+    press,
+    view,
+    cam,
+    ctl,
+    renderer,
+    THREE,
+    load,
+    whole,
+    fit,
+    cost,
+    known,
+    place,
+    time,
+    setFly: (v) => (fly = v),
+  },
+});
 if (!window.HOLD) {
   fit();
   requestAnimationFrame(frame);
@@ -782,9 +1015,12 @@ ready = performance.now();
 /* the rest comes while you watch */
 const later = async () => {
   M.houses(await load("houses0.json"));
-  await M.trees();
-  if (!phone) M.houses(await load("houses1.json"));
   curves = await (await fetch("runs.json")).json();
   curve();
+  await M.trees();
+  if (!phone) {
+    await M.sharper();
+    M.houses(await load("houses1.json"));
+  }
 };
 window.LATER = later().catch((e) => console.warn("houses or trees did not load:", e.message));

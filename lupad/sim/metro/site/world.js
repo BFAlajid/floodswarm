@@ -13,15 +13,32 @@ const TYPES = {
   u4: Uint32Array,
   i4: Int32Array,
 };
-/** A file of pack.py: a small head and its arrays. */
-export async function load(name) {
+/** A file of pack.py: a small head and its arrays. seen: hears how many bytes have come, as they come. */
+export async function load(name, seen = () => {}) {
   const r = await fetch(name);
   if (!r.ok) throw new Error(`${name} did not load (${r.status})`);
-  const b = gunzipSync(Uint8Array.from(atob((await r.json()).gz), (c) => c.charCodeAt(0))),
+  const words = new TextDecoder(),
+    from = r.body.getReader();
+  let text = "";
+  for (let c; !(c = await from.read()).done;) {
+    seen(c.value.length);
+    text += words.decode(c.value, { stream: true });
+  }
+  const b = gunzipSync(Uint8Array.from(atob(JSON.parse(text).gz), (c) => c.charCodeAt(0))),
     n = new DataView(b.buffer, b.byteOffset).getUint32(0, true),
     head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
     body = b.slice(4 + n).buffer;
-  return { ...head, a: (k) => new TYPES[head.arrays[k][0]](body, head.arrays[k][1], head.arrays[k][2]) };
+  return {
+    ...head,
+    a: (k) => {
+      const [type, at, n, step] = head.arrays[k],
+        v = new TYPES[type](body, at, n);
+      /* packed as steps from the number some places before: add them up, once */
+      if (step) for (let i = step; i < n; i++) v[i] += v[i - step];
+      head.arrays[k][3] = 0;
+      return v;
+    },
+  };
 }
 
 export const W = 69000,
@@ -40,7 +57,7 @@ const HASH = `float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(
 float soft(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 `;
 
-export async function metro(L, renderer, { small, step = () => {} }) {
+export async function metro(L, renderer, { small, step = () => {}, seen = () => {} }) {
   const scene = new THREE.Scene(),
     U = {
       zMap: { value: null },
@@ -91,9 +108,10 @@ export async function metro(L, renderer, { small, step = () => {} }) {
       const t = await loader.loadAsync(n);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      seen(performance.getEntriesByName(t.image.src).at(-1)?.decodedBodySize || 0);
       return t;
     },
-    map = await picture(small ? "ground-small.webp" : "ground.webp");
+    map = await picture("ground-small.webp");
   step("pictures");
   const sun = new THREE.DirectionalLight(0xffffff, 2.2),
     sky = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.5);
@@ -111,7 +129,10 @@ export async function metro(L, renderer, { small, step = () => {} }) {
       .replace("#include <uv_vertex>", `vXY = position.xy; vMapUv = position.xy / vec2(${W}., ${H}.) + .5;`)
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0., 0., 1.);");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec2 vXY; uniform sampler2D tMap; uniform float wave, dark; ${HASH}`)
+      .replace(
+        "#include <common>",
+        `#include <common>\nvarying vec2 vXY; uniform sampler2D tMap; uniform float wave, dark; ${HASH}`,
+      )
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
@@ -494,7 +515,15 @@ void main(){ vec3 v = normalize(d); float z = max(v.z, 0.); vec3 c = mix(haze, t
       sun.position.copy(target).addScaledVector(SUN, 4500);
     }
   };
-  return { scene, U, heightAt, know, houses, trees, light, look, A, B, kind, wet, town, n, blocks, wood };
+  /** The same ground, twice as sharp. For computers, once the first picture stands. */
+  const sharper = async () => {
+    const t = await picture("ground.webp"),
+      old = earth.map;
+    renderer.initTexture(t);
+    earth.map = t;
+    old.dispose();
+  };
+  return { scene, U, heightAt, know, houses, trees, light, look, sharper, A, B, kind, wet, town, n, blocks, wood };
 }
 
 /* ---------- lines that keep their width on the screen ---------- */

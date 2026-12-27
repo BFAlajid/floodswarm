@@ -132,7 +132,7 @@ for _ in range(40):
 seen = [q for x in drones for q in x["seen"]]
 knows = [[tuple(x["L"].my_look(j, i) for i in range(x["L"].my_count(j))) for j in range(ND)] for x in drones]
 print(
-    f"{len(seen)} squares by four drones, {len(seen) - len(set(seen))} of them twice, {sum(x['new'] for x in drones)} new routes in the air, "
+    f"{len(seen)} squares by four drones, {len(seen) - len(set(seen))} of them twice, {sum(x['new'] for x in drones)} routes thought over in the air, "
     f"{max(x['t'] for x in drones) / 60:.0f} minutes, no message over {max(sizes)} bytes"
 )
 assert len(seen) > 150 and len(seen) - len(set(seen)) <= 0.03 * len(seen)

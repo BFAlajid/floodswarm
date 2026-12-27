@@ -88,7 +88,7 @@ In parts of the town the map has no houses yet. There the picture shows empty la
 
 ## Look at it
 
-**In the browser.** Download [`sim/page/talisay.html`](../sim/page/talisay.html) with "Download raw file" and open it. It is one file of 8.5 MB and needs no internet. Follow a drone, look through its camera, or watch from above how the map fills up. On an RTX 5060 it is ready after 3 seconds, once the files are on the machine, and draws a picture of 2552 x 1309 in 4 to 6 thousandths of a second. On a slow computer it leaves out the mirror in the water, then pixels. "What is real" shows how your own device copes.
+**In the browser.** Download [`sim/page/talisay.html`](../sim/page/talisay.html) with "Download raw file" and open it. It is one file of 6.9 MB and needs no internet. Follow a drone, look through its camera, or watch from above how the map fills up. The switch at the top left changes between two flights of the simulator: **drones with a brain of their own** ([BRAIN.md](BRAIN.md#four-brains-four-autopilots)) and **Lupad's files**. With the brains you see the route that each one has in mind, what its eye says, red when it is wrong, who hears whom, and what every drone knows of the others. On an RTX 5060 it is ready after 2 seconds, once the files are on the machine, and draws a picture of 2552 x 949 in 5 thousandths of a second. On a slow computer it leaves out the mirror in the water, then pixels. "What is real" shows how your own device copes.
 
 **In Webots.** Open `world/worlds/talisay.wbt` (made with `to_webots.py`, below). Keys 1 to 4 follow a drone.
 
@@ -110,6 +110,10 @@ python3 sim/webots/compare.py sim/webots/flights out
 python3 sim/town/to_webots.py world sim/webots/flights out
 python3 sim/town/to_page.py sim/page sim/webots/flights out
 python3 sim/town/to_blender.py out talisay.blend
+
+# four drones with a brain, and what went on in them, for the page
+ARDUPILOT=~/ardupilot python3 sim/webots/brain.py four town=talisay
+python3 sim/town/minds.py four
 
 # the film, 47 seconds. An hour without a graphics card (pip install playwright, and ffmpeg)
 python3 sim/page/film.py film.mp4
@@ -133,4 +137,5 @@ python3 test/town_test.py ; python3 test/page3d.py
 | `sim/webots/results/` | The numbers of the table above, flight by flight |
 | `sim/webots/brain.py`, `brain_judge.py` | The same simulator with drones that think for themselves: four brains, four autopilots. [BRAIN.md](BRAIN.md#four-brains-four-autopilots) has the results |
 | `sim/page/` | The 3D page (three.js), the same as one file, and the film. `serve.py` serves it while you change it |
+| `sim/town/minds.py` | Packs a flight with brains for the page: routes in mind, looks, messages, who knew what when |
 | `sim/view/` | The line of sight check |

@@ -25,13 +25,17 @@ header{position:fixed;left:max(16px,var(--l));top:max(12px,var(--t));max-width:m
 h1{margin:0;font-size:clamp(23px,3.2vw,34px);line-height:1.08}
 header p{margin:4px 0 0;font-size:15px;max-width:52ch}
 header::before{content:"";position:fixed;inset:0 0 auto;height:130px;background:linear-gradient(#1d1813b8,#1d181300);z-index:-1}
+#mind{position:fixed;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + var(--h,100px) + 10px);display:flex;background:#1d1813d9;z-index:3}
+#key{position:fixed;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + var(--h,100px) + 62px);font-size:14px;display:grid;gap:2px;pointer-events:none;text-shadow:0 1px 6px #000,0 0 3px #000}#key i{display:inline-block;width:22px;height:2px;margin-right:8px;vertical-align:4px}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:var(--mud);text-align:center;padding:24px;z-index:9}
 #load i{display:block;width:min(300px,70vw);height:6px;background:#ffffff26;margin:auto}#load i::after{content:"";display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--drone)}
 #load p{margin:0;max-width:42ch}
 </style>
 <canvas id="view" aria-label="Metro Cebu in 3D with the drone crews on the road and in the air"></canvas>
 <header><h1>Tino over Metro Cebu</h1><p id="sub"></p></header>
-<div id="load" role="status"><b style="font-size:26px">Building Metro Cebu</b><i></i><p>13 cities and towns, 155,000 pieces of street, 900,000 houses. About 7 MB on a phone.</p></div>
+<div id="mind" role="group" aria-label="Who decides where the drones fly"><button data-m="1">Drone brains</button><button data-m="0">Lupad's files</button></div>
+<div id="key" hidden><span><i style="background:#8ce6ff"></i>the route a drone has in mind</span><span><i style="background:#fff;height:1px"></i>two drones talk</span></div>
+<div id="load" data-mb="<!-- mb -->"><b style="font-size:26px">Building Metro Cebu</b><i></i><p>13 cities and towns, 155,000 pieces of street: <span id="mb" style="font-variant-numeric:tabular-nums">0.0 of <!-- mb --> MB</span>. 900,000 houses and the trees come while you watch.</p></div>
 
 <style>
 nav{position:fixed;right:max(16px,var(--r));top:max(12px,var(--t));display:flex;background:#1d1813d9;z-index:3}
@@ -49,14 +53,14 @@ footer{position:fixed;inset:auto 0 0;padding:18px max(16px,var(--r)) max(10px,va
 #line input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
 #line input:focus-visible+svg{outline:3px solid #fff;outline-offset:2px}
 #line text{font:500 13px Barlow,"Segoe UI",sans-serif;fill:#e9dfcf}
-#crew{position:fixed;right:max(16px,var(--r));bottom:calc(var(--f,220px) - 58px);z-index:3;display:flex;align-items:center;background:#1d1813f2;max-width:calc(100% - 24px)}
+#crew{position:fixed;right:max(16px,var(--r));bottom:calc(var(--f,220px) - 10px);z-index:3;display:flex;align-items:center;background:#1d1813f2;max-width:min(520px,calc(100% - 32px))}
 #crew div{padding:6px 4px;line-height:1.2}#crew b{display:block;font-size:18px}#crew small{display:block;font-size:14px;color:var(--sand);white-space:normal}
 #crew button{font-size:22px;padding:0 14px}
 #names{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 #names span{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;font-size:14px;font-weight:500;text-shadow:0 0 5px #000,0 0 3px #000}
 #names .s{font-weight:600;font-size:15px}
 #opts{display:flex;gap:10px}#facts small{font-size:16px}
-@media(max-width:760px){header p{font-size:14px}nav{right:auto;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + 72px)}nav button{padding:0 11px}#crew{right:auto;left:max(16px,var(--l));bottom:calc(var(--f,220px) - 4px)}
+@media(max-width:760px){header p{font-size:14px}nav{right:auto;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + var(--h,66px) + 6px)}nav button{padding:0 11px}#mind{top:calc(max(12px,var(--t)) + var(--h,66px) + 56px)}#mind button{padding:0 11px}#crew{right:auto;left:max(16px,var(--l));bottom:calc(var(--f,220px) - 4px)}
 footer{grid-template-columns:48px 1fr;gap:6px 8px}#facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0 10px}#facts #known{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}#facts #known small{font-size:16px;margin:0}#facts .n{font-size:20px}#facts small{display:block;font-size:13px;margin-top:-4px;color:var(--sand)}#facts svg{width:15px;height:15px}
 #row{display:contents}#play{width:48px;height:58px;grid-area:2/1;align-self:start;margin-top:8px}#line{height:84px;grid-area:2/2}#opts{grid-column:1/-1;gap:6px;justify-content:space-between}#speed{min-width:66px;padding:0 6px}#fleet button,#bases button{min-width:35px;padding:0 5px}#fleet span,#bases span{padding:0 7px 0 4px}#opts{gap:5px}#speed{min-width:62px;padding:0 4px}}
 @media(max-width:379px){#opts{font-size:14px}#fleet button,#bases button{min-width:32px}}
@@ -75,18 +79,19 @@ footer{grid-template-columns:48px 1fr;gap:6px 8px}#facts{grid-column:1/-1;displa
 #about>div{max-width:1000px;margin-inline:auto}#about h2{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:6px 0 18px}
 #about .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px 40px}
 #about h3{margin:0 0 6px;font-size:20px;color:#ffc08a}#about ul{margin:0;padding-left:18px}#about li{margin:0 0 7px;max-width:62ch}
-#about table{border-collapse:collapse;width:100%;max-width:720px;font-variant-numeric:tabular-nums}#about td,#about th{text-align:left;padding:7px 14px 7px 0;border-top:1px solid #ffffff2b;vertical-align:top}#about th{font-weight:500}
+#about table{border-collapse:collapse;width:100%;max-width:720px;font-variant-numeric:tabular-nums}#about td,#about th{text-align:left;padding:7px 14px 7px 0;border-top:1px solid #ffffff2b;vertical-align:top}#about th{font-weight:500}#about td b{color:#8ce6ff}#about td+td{white-space:nowrap}@media(max-width:760px){#about td,#about th{padding-right:8px}}
 #top{position:sticky;top:calc(-1*max(20px,var(--t)));z-index:2;display:flex;justify-content:flex-end;background:var(--mud);margin:calc(-1*max(20px,var(--t))) 0 8px;padding:10px 0}#shut{background:var(--sand);color:#221b14;font-weight:600}
 a{color:#ffc08a}
 </style>
 <section id="about" hidden><div id="top"><button id="shut">Back to the map</button></div><div>
 <h2>Where the crews wait matters more than how many drones there are</h2>
 <div class="two">
-<div><table><tr><th>Drones</th><th>Start</th><th>5 p.m., first day</th><th>5 p.m., second day</th><th>Ever</th></tr>
+<div><table><tr><th>Drones, start</th><th>5 p.m., first day</th><th>5 p.m., second day</th><th>Ever</th></tr>
 <!-- rows --></table></div>
 <ul>
-<li>Share of the flooded streets that the command post knows. Average of eight replays for each line, each with other bad luck.</li>
-<li>The water cuts the roads. When every crew starts at <!-- start -->, <!-- never --> of every 100 flooded streets stay unknown, with 24 drones or with 48.</li>
+<li>Share of the flooded streets that the command post knows: first with Lupad's files, then <b style="color:#8ce6ff">with drone brains</b>. Average of eight replays each, with other bad luck in every one.</li>
+<li><b>Drone brains:</b> every drone carries a computer, an eye for water and a radio. It plans its own route, changes it in the air and tells the others. It may also fly on where its remote has no signal, and that finds the last streets: <!-- ever --> in the end. By the first evening they know <!-- mind1 --> and Lupad's files <!-- untold -->. With four starting places it is <!-- mind4 --> and <!-- lupad4 -->. On the map a light blue line is the route a drone has in mind, a thin white one is two drones talking. When you follow a crew, the frames on the ground are what the eye said: blue for water, white for dry, red when it was wrong.</li>
+<li>The water cuts the roads. When every crew starts at <!-- start -->, <!-- never --> of every 100 flooded streets stay unknown with Lupad's files, with 24 drones or with 48.</li>
 <li><b>12 drones from four places know more by the first evening than 48 from one.</b> The four: <!-- start -->, two in Talisay (one on each side of the water), one in Consolacion.</li>
 <li>Crews that are told from the start which roads are under water know <!-- told --> of the streets by the first evening instead of <!-- untold -->. Somebody who phones in closed roads is worth more than a second set of 24 drones.</li>
 </ul></div>
@@ -103,6 +108,7 @@ a{color:#ffc08a}
 </ul></div>
 <div><h3>Made up</h3><ul>
 <li>No crew drove and no drone flew. Lupad planned every flight for a Matrice 30T: at most 2 km from the pilot, three batteries, home before sunset.</li>
+<li>The brains. Their eye finds the water in 80 of 100 flooded squares and sees water in 8 of 100 dry ones. Half of their messages arrive at 5 km in the open, fewer behind hills. A person checks the pictures of water, and the film after each landing. No drone carries such a computer today.</li>
 <li>The water stays on the roads as the satellite saw it, and no car drives through it. In truth some of it drains within hours.</li>
 <li>Cars drive 18 km/h on every road. That is a guess, checked by hand against the usual driving times in Google Maps to 14 places: inside their range for all 14.</li>
 <li>Written leave to fly near the airport and 2 km from the pilot. Nobody has asked for it yet.</li>

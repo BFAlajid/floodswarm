@@ -72,7 +72,17 @@ class Pack:
         self.head, self.data, self.n = {}, [], 0
 
     def add(self, name, a):
+        """Whole numbers go in as steps from the number 1 to 9 places before, whichever packs best. world.js adds them up again."""
         a = np.ascontiguousarray(a)
+        step = 0
+        if a.dtype.kind in "iu" and a.size > 200:
+            flat, best = a.ravel(), len(gzip.compress(a.tobytes(), 6))
+            for s in (1, 2, 3, 4, 6, 9):
+                d = flat.copy()
+                d[s:] -= flat[:-s]
+                n = len(gzip.compress(d.tobytes(), 6))
+                if n < 0.97 * best:
+                    step, best, a = s, n, d
         pad = -self.n % 4
         if pad:
             self.data.append(b"\0" * pad)
@@ -86,7 +96,7 @@ class Pack:
             "uint32": "u4",
             "int32": "i4",
         }[a.dtype.name]
-        self.head[name] = [t, self.n, a.size]
+        self.head[name] = [t, self.n, a.size, step]
         b = a.tobytes()
         self.data.append(b)
         self.n += len(b)
@@ -205,12 +215,14 @@ def main(out, flights, flown, names):
     jpg = lambda n, im, q: cv2.imwrite(
         str(out / n), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, q, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]
     )
-    jpg("ground.jpg", paint(a, a.window, 2.0), 82)
+    webp = lambda n, im, q: cv2.imwrite(str(out / n), im[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
+    webp("ground.webp", paint(a, a.window, 2.0), 62)
+    webp("ground-big.webp", paint(a, a.window, 1.0), 65)  # the big ones come later, and only to computers
     k = (CORE[2] - CORE[0]) / 4096
     core = paint(a, CORE, k)
-    jpg("core.jpg", core, 80)
-    jpg("core-small.jpg", cv2.resize(core, (2048, 2048), interpolation=cv2.INTER_AREA), 80)
-    jpg("far.jpg", a.paint_far(), 84)
+    webp("core-big.webp", core, 66)
+    webp("core.webp", cv2.resize(core, (2048, 2048), interpolation=cv2.INTER_AREA), 62)
+    webp("far.webp", a.paint_far(), 70)
     jpg("wall.jpg", X.wall_texture(), 88)
     jpg("sheet.jpg", X.sheet_texture(), 85)
     for name, table in (("walls", WALLS), ("roofs", ROOFS), ("slabs", None)):

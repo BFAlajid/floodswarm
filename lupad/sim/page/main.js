@@ -1,11 +1,12 @@
-/** The page: four drones over Talisay. The scene is in world.js. */
+/** The page: four drones over Talisay, with a brain in each of them or with Lupad's files. The scene is in world.js, what the brains think in minds.js. */
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { minds } from "./minds.js";
 import { COLOURS, THREE, camera, eyeCamera, fleet, footprint, load, marks, town, tracksOf } from "./world.js";
 
 const $ = (s) => document.querySelector(s),
   canvas = $("#view"),
   phone = matchMedia("(max-width:760px)").matches || /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
-const S = { t: 641, speed: 1, play: true, who: 0, view: "follow" };
+const S = { t: 24, speed: 15, play: true, who: 0, all: true, view: "map", mind: true };
 /* how long each step of loading takes on this device, for "What is real" */
 const steps = [],
   step = (name) => steps.push([name, performance.now(), document.hidden]);
@@ -29,28 +30,52 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.98;
 renderer.autoClear = false;
 
-/* the files arrive while a bar shows how far they are */
+/* a bar shows how much has come */
 let got = 0;
-const bar = (n) => $("#load i").style.setProperty("--p", Math.min(100, n));
-const tick = setInterval(() => bar((got += (92 - got) * 0.06)), 120);
+const ALL = $("#load").dataset.mb,
+  seen = (n) => {
+    got += n / 1e6;
+    $("#load i").style.setProperty("--p", Math.min(98, (98 * got) / ALL));
+    $("#mb").textContent = `${Math.min(got, ALL).toFixed(1)} of ${ALL} MB`;
+  };
 
-let D, W, tracks, ships, M;
+let D, W, brains, X; // the town, the scene, the flight with brains, and which of the two flights is on the screen
+const F = {};
 try {
   step("page and three.js");
-  D = await load();
+  [D, brains] = await Promise.all([load("", "town.json", seen), load("", "minds.json", seen)]);
   step("town file");
-  W = await town(D, renderer, { big: !phone, step });
+  W = await town(D, renderer, { big: !phone, step, seen });
 } catch (e) {
-  clearInterval(tick);
   stop(`The town did not load: ${e.message}. Reload the page to try again.`);
   throw e;
 }
-tracks = tracksOf(D);
-ships = fleet(D, W.scene, tracks);
-M = marks(D, W.scene, tracks, W.heightAt);
+for (const [name, D_] of [
+  ["file", D],
+  ["mind", { ...D, ...brains, a: (k) => (brains.has(k) ? brains : D).a(k) }],
+]) {
+  const tracks = tracksOf(D_);
+  F[name] = {
+    drones: D_.drones,
+    tracks,
+    ships: fleet(D_, W.scene, tracks),
+    M: name === "mind" ? minds(brains, W.scene, tracks, W.heightAt) : marks(D_, W.scene, tracks, W.heightAt),
+    end: Math.max(...tracks.map((t) => t.end)),
+  };
+}
 step("drones");
-const END = Math.max(...tracks.map((t) => t.end));
-$("#t").max = END.toFixed(1);
+/** Puts one of the two flights on the screen. */
+function show() {
+  X = F[S.mind ? "mind" : "file"];
+  for (const f of Object.values(F))
+    if (f !== X) for (const s of f.ships) s.group.visible = s.trail.visible = s.lines.visible = false;
+  if (S.mind) F.file.M.mesh.visible = false;
+  else F.mind.M.hide();
+  if (!S.mind) X.M.mesh.visible = true;
+  S.t = Math.min(S.t, X.end);
+  $("#t").max = X.end.toFixed(1);
+}
+show();
 
 /* ---------- controls ---------- */
 const ICON = {
@@ -58,12 +83,14 @@ const ICON = {
     false: '<svg viewBox="0 0 18 18"><path d="M4 2l12 7-12 7z"/></svg>',
   },
   clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-$("#who").innerHTML = tracks
-  .map((_, i) => `<button data-i="${i}" style="--c:${COLOURS[i]}" aria-label="Drone ${i + 1}">${i + 1}</button>`)
-  .join("");
+$("#who").innerHTML =
+  `<button data-i="-1" style="--c:#fff" aria-label="All drones">All</button>` +
+  X.tracks
+    .map((_, i) => `<button data-i="${i}" style="--c:${COLOURS[i]}" aria-label="Drone ${i + 1}">${i + 1}</button>`)
+    .join("");
 $("#names").innerHTML =
   D.labels.map(([, , , w], i) => `<span data-l="${i}" class="${w ? "w" : ""}"></span>`).join("") +
-  tracks
+  X.tracks
     .map(
       (_, i) => `<button data-i="${i}" style="--c:${COLOURS[i]}" aria-label="Follow drone ${i + 1}">${i + 1}</button>`,
     )
@@ -77,14 +104,22 @@ $("#flights").innerHTML =
         `<tr><td>${i + 1}</td><td>${Math.round(d.secs / 60)} min, ${d.km} km</td><td>${d.squares.length}</td><td>${Math.round(d.used)}%</td></tr>`,
     )
     .join("");
+$("#brains").innerHTML =
+  "<tr><th>Drone</th><th>Flew</th><th>Squares</th><th>Route changed</th><th>Battery used</th></tr>" +
+  brains.drones
+    .map(
+      (d, i) =>
+        `<tr><td>${i + 1}</td><td>${Math.round(d.secs / 60)} min, ${d.km} km</td><td>${d.squares.length}</td><td>${F.mind.M.heads[i].turns.length}x</td><td>${Math.round(d.used)}%</td></tr>`,
+    )
+    .join("");
 const orbit = new OrbitControls(camera(50, 1, 5, 40000), canvas);
 orbit.enableDamping = true;
 orbit.maxPolarAngle = 1.45;
 orbit.minDistance = 40;
-orbit.maxDistance = 9000;
+orbit.maxDistance = 12000;
 if (phone) {
-  orbit.object.position.set(-700, -4600, 4300);
-  orbit.target.set(-300, 1000, 0);
+  orbit.object.position.set(-560, -5000, 6300);
+  orbit.target.set(-560, 1500, 0);
 } else {
   orbit.object.position.set(0, -2900, 2700);
   orbit.target.set(260, 1050, 0);
@@ -101,8 +136,17 @@ function press() {
     .querySelectorAll("nav button")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.view)));
   document
+    .querySelectorAll("#mind button")
+    .forEach((b) => b.setAttribute("aria-pressed", String(!!+b.dataset.m === S.mind)));
+  const all = S.mind && S.view === "map";
+  $("#who [data-i='-1']").hidden = !all;
+  document
     .querySelectorAll("#who button")
-    .forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === S.who)));
+    .forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === (all && S.all ? -1 : S.who))));
+  $("header p").textContent = TEXT[S.mind ? "mind" : "file"];
+  $("#cam span").textContent = S.mind
+    ? `${phone ? "The" : "What the"} eye of drone ${S.who + 1}${phone ? "" : " sees"}`
+    : "What the crew sees";
   $("#cam").hidden = S.view === "camera";
   $("#names").hidden = S.view !== "map";
   orbit.enabled = S.view === "map";
@@ -126,6 +170,10 @@ function machine() {
       .map(([n, t, away], i) => `${n} ${s(i ? steps[i - 1][1] : 0, t)}${away ? " (tab in the background)" : ""}`)
       .join(", ") + ".";
 }
+const TEXT = {
+  mind: "Nobody steers them. Each has a brain and an eye for water of its own, tells the others by radio what it saw, and changes its route in the air. ArduPilot flew them in the Webots simulator, against a 10 m/s wind.",
+  file: "The flood of 4 November 2025, where a satellite saw it. The flights are Lupad's files, flown by ArduPilot in the Webots simulator against a 10 m/s wind.",
+};
 const view = (v) => {
   if (v === "about") {
     machine();
@@ -138,14 +186,26 @@ $("#shut").onclick = () => ($("#about").hidden = true);
 document.querySelectorAll("#who button,#names button").forEach(
   (b) =>
     (b.onclick = () => {
-      S.who = +b.dataset.i;
-      if (b.closest("#names")) S.view = "follow";
+      if (+b.dataset.i < 0) S.all = true;
+      else {
+        S.who = +b.dataset.i;
+        S.all = false;
+      }
+      if (b.closest("#names")) view("follow");
+      press();
+    }),
+);
+document.querySelectorAll("#mind button").forEach(
+  (b) =>
+    (b.onclick = () => {
+      S.mind = !!+b.dataset.m;
+      show();
       press();
     }),
 );
 $("#play").onclick = () => {
   S.play = !S.play;
-  if (S.play && S.t >= END - 1) S.t = 0;
+  if (S.play && S.t >= X.end - 1) S.t = 0;
   press();
 };
 $("#speed").onclick = () => {
@@ -158,6 +218,7 @@ addEventListener("keydown", (e) => {
   if (e.key === " " && e.target.tagName !== "BUTTON") $("#play").click();
   else if (e.key >= "1" && e.key <= "4") {
     S.who = +e.key - 1;
+    S.all = false;
     press();
   } else if (e.key === "Escape") $("#about").hidden = true;
   else return;
@@ -177,13 +238,17 @@ function size() {
     c.aspect = w / h;
     c.updateProjectionMatrix();
   }
-  for (const s of ships) s.trail.material.resolution.set(w, h);
+  for (const f of Object.values(F)) for (const s of f.ships) s.trail.material.resolution.set(w, h);
+  F.mind.M.size(w, h);
 }
 addEventListener("resize", size);
 const foot = new ResizeObserver(([e]) =>
   document.documentElement.style.setProperty("--f", `${e.target.offsetHeight}px`),
 );
 foot.observe($("footer"));
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--h", `${e.target.offsetHeight}px`)).observe(
+  $("header"),
+);
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
   fact = (n, l) => `<div><span class="n">${n}</span> ${l}</div>`;
@@ -202,12 +267,13 @@ function draw(cam, x, y, ww, hh, inset) {
   renderer.setViewport(x, y, ww, hh);
   renderer.setScissor(x, y, ww, hh);
   renderer.setScissorTest(true);
-  const map = S.view === "map" && !inset;
-  M.u.only.value = map ? -1 : S.who;
-  M.u.soon.value = map ? 0.55 : 1;
-  M.u.fill.value = map ? 0.6 : inset ? 0.06 : S.view === "camera" ? 0.05 : 0.11;
-  M.u.thick.value = map ? 0.6 : inset || S.view === "camera" ? 0.16 : 0.3;
-  ships.forEach((s, i) => {
+  const map = S.view === "map" && !inset,
+    { u } = X.M;
+  if (!S.mind) u.only.value = map ? -1 : S.who;
+  u.soon.value = map ? 0.55 : 1;
+  u.fill.value = map ? 0.6 : inset ? 0.06 : S.view === "camera" ? 0.05 : 0.11;
+  u.thick.value = map ? 0.6 : inset || S.view === "camera" ? 0.16 : 0.3;
+  X.ships.forEach((s, i) => {
     s.group.visible = !inset || i !== S.who;
     s.trail.visible = map;
     s.lines.visible = !inset && S.view === "follow" && i === S.who;
@@ -225,9 +291,14 @@ function draw(cam, x, y, ww, hh, inset) {
 let mirror = !phone;
 /** Draws the state S. Gives back what every drone does at that moment. */
 function picture() {
-  const T = tracks[S.who],
-    st = ships.map((s) => s.set(S.t));
-  M.u.t.value = S.t;
+  const T = X.tracks[S.who],
+    st = X.ships.map((s) => s.set(S.t));
+  if (S.mind)
+    X.M.set(S.t, S.view === "map" && S.all ? -1 : S.who, {
+      hold: Math.max(0.7, S.speed * 0.24),
+      near: S.view !== "map",
+    });
+  else X.M.u.t.value = S.t;
   let cam = main;
   if (S.view === "map") {
     orbit.update();
@@ -247,7 +318,7 @@ function picture() {
     follow(T, S.t, main);
     const y = T.calmYaw(S.t);
     W.aim(A.x + Math.cos(y) * 210, A.y + Math.sin(y) * 210, 0, 330);
-    footprint(T, S.t, ships[S.who].lines, W.heightAt);
+    footprint(T, S.t, X.ships[S.who].lines, W.heightAt);
   }
   draw(cam, 0, 0, w, h, false);
   if (S.view !== "camera") {
@@ -291,6 +362,40 @@ function fit() {
   }
 }
 
+/** The numbers under the picture, when the drones think for themselves. */
+function thoughts(s) {
+  const all = S.view === "map" && S.all,
+    c = F.mind.M.count(S.t, all ? -1 : S.who);
+  $("#facts").classList.toggle("four", phone);
+  if (phone)
+    return all
+      ? fact(c.all, "squares seen") +
+          fact(c.water, "with water") +
+          fact(c.wrong, "times wrong") +
+          fact(c.turns, "route changes")
+      : fact(`${c.own + c.heard} of ${c.all}`, "squares known") +
+          fact(c.own, "its own") +
+          fact(c.heard, "by radio") +
+          fact(c.turns, "route changes");
+  if (all)
+    return (
+      fact(c.all, "squares seen") +
+      fact(c.water, "with water, say the drones") +
+      fact(c.wrong, "times wrong") +
+      fact(c.turns, "route changes") +
+      fact(c.mail.toLocaleString("en"), "messages heard") +
+      fact(clock(S.t), "since the first take-off")
+    );
+  const knows =
+    fact(`${c.own + c.heard} of ${c.all}`, `squares known, ${c.own} its own, ${c.heard} by radio`) +
+    fact(c.turns, "route changes");
+  return S.view === "map"
+    ? knows + fact(c.mail.toLocaleString("en"), "messages heard") + fact(clock(S.t), "since the first take-off")
+    : fact(`${Math.max(0, s.up).toFixed(0)} m`, "up") +
+        fact(`${s.speed.toFixed(0)} m/s`, "fast") +
+        fact(`${s.battery.toFixed(0)}%`, "battery") +
+        knows;
+}
 let last = performance.now(),
   slow = 0,
   frames = 0,
@@ -300,19 +405,19 @@ function frame(now) {
     dt = Math.min(0.1, gap / 1000);
   last = now;
   if (!document.hidden && $("#about").hidden) {
-    if (S.play) S.t = Math.min(END, S.t + dt * S.speed);
-    if (S.t >= END && S.play) {
+    if (S.play) S.t = Math.min(X.end, S.t + dt * S.speed);
+    if (S.t >= X.end && S.play) {
       S.play = false;
       press();
     }
     W.time.value += dt;
     const st = picture(),
-      T = tracks[S.who];
+      T = X.tracks[S.who];
     if (S.view === "map")
       for (const o of $("#names").children) {
         const l = o.dataset.l;
         if (l !== undefined) A.set(D.labels[l][1], D.labels[l][2], 0);
-        else tracks[o.dataset.i].pos(S.t, A);
+        else X.tracks[o.dataset.i].pos(S.t, A);
         A.project(orbit.object);
         const show = A.z < 1 && Math.abs(A.x) < 1.1 && Math.abs(A.y) < 1.1;
         o.style.display = show ? "" : "none";
@@ -325,9 +430,10 @@ function frame(now) {
         sq = T.squares.findLast ? T.squares.findLast((q) => q[2] <= S.t) : null,
         all = st.reduce((a, b) => [a[0] + b.seen, a[1] + b.water], [0, 0]);
       $("#facts").className = S.view === "map" ? "map" : "fly";
-      $("#facts").innerHTML =
-        S.view === "map"
-          ? fact(`${all[0]} of ${tracks.reduce((a, b) => a + b.squares.length, 0)}`, "squares seen") +
+      $("#facts").innerHTML = S.mind
+        ? thoughts(s)
+        : S.view === "map"
+          ? fact(`${all[0]} of ${X.tracks.reduce((a, b) => a + b.squares.length, 0)}`, "squares seen") +
             fact(all[1], "with water") +
             fact(clock(S.t), "since the first take-off")
           : fact(`${Math.max(0, s.up).toFixed(0)} m`, "up") +
@@ -340,9 +446,18 @@ function frame(now) {
       const g = $("#tag");
       g.hidden = !(sq && S.t - sq[2] < 5);
       if (!g.hidden) {
-        g.textContent = sq[3] > 0.05 ? "Water" : "Dry";
-        g.className = sq[3] > 0.05 ? "w" : "";
+        const wrong = S.mind && sq[3] !== sq[4];
+        g.textContent = (sq[3] > 0.05 ? "Water" : "Dry") + (wrong ? "? Wrong" : "");
+        g.className = wrong ? "x" : sq[3] > 0.05 ? "w" : "";
       }
+      const news = S.mind && S.view !== "map" && F.mind.M.news(S.who, S.t, Math.max(4, S.speed * 1.2));
+      $("#news").hidden = !news;
+      if (news)
+        $("#news").textContent =
+          (phone ? "New route: " : `Drone ${S.who + 1} changes its route: `) +
+          ([news.in && `${news.in} new square${news.in > 1 ? "s" : ""}`, news.out && `${news.out} dropped`]
+            .filter(Boolean)
+            .join(", ") || "another order");
     }
     /* a phone that gets hot slows down later: look again when pictures come late */
     if (gap < 250 && !window.HOLD) {
@@ -357,21 +472,21 @@ function frame(now) {
 }
 size();
 press();
-clearInterval(tick);
-bar(100);
 await renderer.compileAsync?.(W.scene, main);
 step("programs for the graphics card");
 if (!window.HOLD) fit();
 step("first pictures");
 $("#load").hidden = true;
+/* the sharper ground comes while you watch */
+window.LATER = phone ? null : W.sharper().catch((e) => console.warn("the sharper ground did not load:", e.message));
 Object.assign(window, {
   LUPAD: {
     S,
     D,
     W,
-    M,
-    tracks,
-    ships,
+    F,
+    X: () => X,
+    show,
     renderer,
     main,
     eye,

@@ -124,6 +124,9 @@ def measured():
     return table(HEAD, [runner(R, "lupad", "Lupad 0.5.1"), *(runner(X, n, l) for n, l in L)])
 
 
+pct = lambda v: "over 99%" if 99 <= v < 100 else f"{v:.0f}%"
+
+
 def metro():
     L = [
         ("lupad 1", "Lupad, all from the Capitol"),
@@ -138,8 +141,22 @@ def metro():
     out = []
     for n, l in L:
         a = np.array(list(X["metro " + n].values())).mean(0)
-        out.append([l, *(f"{v:.0f}%" for v in a[:3])])
+        out.append([l, *map(pct, a[:3])])
     return table(["24 drones over all of Metro Cebu", "Known by 5 p.m.", "by 5 p.m. of the next day", "ever"], out)
+
+
+def fleets():
+    """Fewer drones, and more: Lupad from the replays of sim/metro, the brains from extra.py."""
+    U = json.loads((ROOT / "sim/metro/results.json").read_text())
+    out = []
+    for d in (12, 24, 48):
+        for p, w in ((1, "the Capitol"), (4, "four places")):
+            a, b = (
+                np.array([v[:3] for v in r.values()]).mean(0)
+                for r in (U[f"tino {d} {p}"], X[f"metro long {'' if d == 24 else f'{d} '}{p}"])
+            )
+            out.append([d, w, *(f"{pct(x)}, **{pct(y)}**" for x, y in zip(a, b))])
+    return table(["Drones", "Cars leave from", "5 p.m., first day", "5 p.m., second day", "ever"], out)
 
 
 def webots():
@@ -159,6 +176,7 @@ def webots():
                 r["squares"],
                 r["twice"],
                 span("routes"),
+                span("other"),
                 " ".join(map(str, r["known_at_the_end"])),
                 span("minutes"),
                 span("battery", "%"),
@@ -173,7 +191,8 @@ def webots():
             "Messages that arrived",
             "Squares flown",
             "of them twice",
-            "Routes changed, each drone",
+            "Times each drone thought its route over",
+            "and another one came out",
             "Squares each knew in the end",
             "Minutes",
             "Battery used, planned 75%",
@@ -188,7 +207,14 @@ if __name__ == "__main__":
     p = ROOT / "docs/BRAIN.md"
     s = p.read_text()
     for k, f in dict(
-        runners=runners, towns=towns, parts=parts_, eyes=eyes, measured=measured, metro=metro, webots=webots
+        runners=runners,
+        towns=towns,
+        parts=parts_,
+        eyes=eyes,
+        measured=measured,
+        metro=metro,
+        fleets=fleets,
+        webots=webots,
     ).items():
         s, n = re.subn(rf"(<!-- table: {k} -->\n).*?(<!-- end -->)", lambda m: m[1] + f() + "\n" + m[2], s, flags=re.S)
         assert n == 1, k

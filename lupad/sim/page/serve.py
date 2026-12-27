@@ -17,6 +17,8 @@ KIND = {
     ".html": "text/html",
     ".js": "text/javascript",
     ".jpg": "image/jpeg",
+    ".webp": "image/webp",
+    ".json": "application/json",
     ".woff2": "font/woff2",
     ".css": "text/css",
 }

@@ -24,6 +24,7 @@ const D = await load(),
   cam = camera(45, X / Y, 0.4, 40000),
   eye = camera(50, 16 / 9, 2, 3000),
   A = new THREE.Vector3();
+await W.sharper();
 await document.fonts.load('600 40px "Barlow Semi Condensed"');
 await document.fonts.load("500 40px Barlow");
 await document.fonts.load("600 40px Barlow");

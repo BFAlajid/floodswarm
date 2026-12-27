@@ -1,7 +1,7 @@
 """Drones that think for themselves, in Webots. Every drone is three programs: a body in the simulator, ArduPilot's own flight code, and a brain (core/brain.c) that is a program of its own with a memory of its own. The brains know about each other only what comes in by radio, and the radio loses messages: the farther, the more. Nobody is in charge.
 
 python3 brain.py <out folder> [town=talisay] [drones=4] [seed=1] [wind=7.5] [from=350] [radio=5000] [hit=.8] [false=.08] [limit=<seconds>]
-Writes one file per drone: where it was, what it saw, when it changed its route, every message counted."""
+Writes one file per drone: where it was, what it saw, every route it had in mind, every message that reached it, how much it knew when."""
 
 import ctypes as C, json, math, os, select, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
 from pathlib import Path
@@ -82,8 +82,9 @@ def brain(me):
     ear.bind(("127.0.0.1", AIR + 1 + me))
     ear.setblocking(False)
     buf, place = C.create_string_buffer(256), (C.c_double * 3)()
-    r = dict(me=me, said=0, bytes=0, heard=0, track=[], looks=[], routes=[], texts=[])
+    r = dict(me=me, said=0, bytes=0, heard=0, track=[], looks=[], routes=[], texts=[], ways=[], mail=[], news=[])
     where = [0.0, 0.0, 0.0]
+    zero = [None]  # the clock of the autopilot at take-off
 
     def say(kind, j):
         n = L.my_say(buf, kind, j)
@@ -94,8 +95,21 @@ def brain(me):
 
     def hear(now):
         while select.select([ear], [], [], 0)[0]:
-            L.my_hear(ear.recv(300), now)
+            b = ear.recv(300)
+            L.my_hear(b, now)
             r["heard"] += 1
+            if zero[0] is not None:
+                r["mail"].append((round(now - zero[0], 1), b[0]))  # from whom
+
+    def keep(t, p):
+        """The whole route in mind from now on: x, y, z, and 1 for a square."""
+        r["ways"].append((round(t, 1), [[round(float(v), 1) for v in q] for q in p]))
+
+    def news(t):
+        """How many looks of every drone, my own among them, I know of."""
+        n = [L.my_count(j) for j in range(ND)]
+        if not r["news"] or r["news"][-1][1:] != n:
+            r["news"].append([round(t, 1), *n])
 
     wx, wy = high_wind()
     L.my_start(me, ND, o["seed"], 0, wx, wy, 9000, o["radio"], o["hit"], o["false"])
@@ -197,12 +211,15 @@ def brain(me):
         speed = math.hypot(g.vx, g.vy) / 100
         if state == "wait" and g.relative_alt > 1000:
             boot, state = now, "up"
-            r["boot"] = now
+            r["boot"] = zero[0] = now
+            keep(0, p)
         if boot is not None:
             r["track"].append(
                 (round(now - boot, 1), round(x, 1), round(y, 1), round(z, 1), round(speed, 1), round(used, 4))
             )
         hear(now)
+        if boot is not None:
+            news(now - boot)
         if (
             now - talk > 5
         ):  # every five seconds: where I am going, and what I have seen. Every third time news about another
@@ -242,6 +259,7 @@ def brain(me):
                         at, nxt = 0.0, 1
                         v = min(v, max(3.0, 12 * (1 + c0) / 2))
                         r["routes"].append((round(now - boot, 1), L.my_left(), bool(got & 4)))
+                        keep(now - boot, p)
                         break
                 nxt += 1
             k = min(len(s) - 2, int(np.searchsorted(s, at, "right")) - 1)

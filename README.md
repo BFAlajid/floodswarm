@@ -57,13 +57,13 @@ The tables above let every crew wait beside its first take-off spot. This replay
 - **Where the crews wait matters more than how many drones there are.** The water cuts the roads. From one place 16 of every 100 flooded streets stay out of reach, with 24 drones or with 48.
 - **A phone call is worth more than 24 drones.** Crews that hear from the start which roads are closed know 44% by the first evening, not 24%.
 
-[The replay, its page and what is guessed in it](lupad/sim/metro/README.md). To look at the page: download the repository, run `python3 -m http.server -d lupad/sim/metro/site`, and open http://localhost:8000.
+[The replay, its page and what is guessed in it](lupad/sim/metro/README.md). The page shows the same storm with Lupad's files and with a brain on every drone. To look at it: download the repository, run `python3 -m http.server -d lupad/sim/metro/site`, and open http://localhost:8000.
 
 ## See it fly
 
 ![A drone over the flooded coast of Talisay, in the 3D simulation](lupad/docs/talisay-3d.jpg)
 
-**To fly along:** download [`talisay.html`](lupad/sim/page/talisay.html) with the button "Download raw file" and open it. It is one file of 8.5 MB and needs no internet.
+**To fly along:** download [`talisay.html`](lupad/sim/page/talisay.html) with the button "Download raw file" and open it. It is one file of 6.9 MB and needs no internet. A switch changes between drones that [think for themselves](lupad/docs/BRAIN.md) and drones that fly Lupad's files.
 
 It shows the coast of Talisay with 5,210 houses where they really stand and the water where a satellite saw it on 4 November 2025. [Webots](https://github.com/cyberbotics/webots), a free robot simulator, moves the drones. ArduPilot, the autopilot of real drones, flies them, from the files that Lupad exports.
 

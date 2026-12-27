@@ -8,7 +8,7 @@ import { gunzipSync } from "fflate";
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 export const COLOURS = ["#ec781c", "#3c96e6", "#e2467f", "#5abe5a"];
 /* what the water must not mirror lies on a layer of its own */
-const EXTRA = 1;
+export const EXTRA = 1;
 export function camera(...a) {
   const c = new THREE.PerspectiveCamera(...a);
   c.layers.enable(EXTRA);
@@ -28,16 +28,31 @@ const TYPES = {
 
 /* in the page that is one single file (build.mjs) the town and its pictures lie in FILES */
 const file = (base, name) => globalThis.FILES?.[name] ?? base + name;
-export async function load(base = "") {
-  const r = await fetch(file(base, "town.json"));
-  if (!r.ok) throw new Error(`the town's file did not load (${r.status})`);
-  const b = gunzipSync(Uint8Array.from(atob((await r.json()).gz), (c) => c.charCodeAt(0))),
+/** seen: hears how many bytes have come, as they come. */
+export async function load(base = "", name = "town.json", seen = () => {}) {
+  const r = await fetch(file(base, name));
+  if (!r.ok) throw new Error(`the file ${name} did not load (${r.status})`);
+  const words = new TextDecoder(),
+    from = r.body.getReader();
+  let text = "";
+  for (let c; !(c = await from.read()).done;) {
+    seen(c.value.length);
+    text += words.decode(c.value, { stream: true });
+  }
+  const b = gunzipSync(Uint8Array.from(atob(JSON.parse(text).gz), (c) => c.charCodeAt(0))),
     n = new DataView(b.buffer, b.byteOffset).getUint32(0, true),
     head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
     body = b.slice(4 + n).buffer;
   return {
     ...head,
-    a: (k) => new TYPES[head.arrays[k][0]](body, head.arrays[k][1], head.arrays[k][2]),
+    a: (k) => {
+      const [type, at, n, step] = head.arrays[k],
+        v = new TYPES[type](body, at, n);
+      /* packed as steps from the number some places before: add them up, once */
+      if (step) for (let i = step; i < n; i++) v[i] += v[i - step];
+      head.arrays[k][3] = 0;
+      return v;
+    },
     has: (k) => k in head.arrays,
   };
 }
@@ -134,7 +149,7 @@ const colour = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, 
 export async function town(
   D,
   renderer,
-  { base = "", big = true, treesFrom = [0, 100], treesTo = big ? 1700 : 750, step = () => {} } = {},
+  { base = "", big = true, treesFrom = [0, 100], treesTo = big ? 1700 : 750, step = () => {}, seen = () => {} } = {},
 ) {
   const scene = new THREE.Scene(),
     time = { value: 0 },
@@ -145,12 +160,13 @@ export async function town(
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(most, big ? 8 : 4);
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    seen(performance.getEntriesByName?.(t.image.src).at(-1)?.decodedBodySize || 0);
     return t;
   };
   const [ground, core, far, wall, sheet] = await Promise.all([
-    picture("ground.jpg"),
-    picture(big ? "core.jpg" : "core-small.jpg"),
-    picture("far.jpg"),
+    picture("ground.webp"),
+    picture("core.webp"),
+    picture("far.webp"),
     picture("wall.jpg", true),
     picture("sheet.jpg", true),
   ]);
@@ -239,11 +255,12 @@ export async function town(
     return g;
   };
   /* Materials that differ only in numbers and pictures share a program: the graphics card has to prepare every one of them on the first visit. */
+  const middle = { value: core };
   const earth = (map, box) => {
     const m = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
     m.customProgramCacheKey = () => "earth";
     m.onBeforeCompile = (s) => {
-      s.uniforms.core = { value: core };
+      s.uniforms.core = middle;
       s.uniforms.box = { value: new THREE.Vector4(...box) };
       s.uniforms.grain = GRAIN;
       s.vertexShader = s.vertexShader
@@ -535,7 +552,16 @@ export async function town(
     mirror.on.value = 1;
     mirror.map.value = target.texture;
   };
-  return { scene, time, aim, heightAt: waterAt, sun, reflect, mirror };
+  /** The same ground, twice as sharp. For computers, once the first picture stands. */
+  const sharper = async () => {
+    const [a, b] = await Promise.all([picture("ground-big.webp"), picture("core-big.webp")]);
+    for (const t of [a, b]) renderer.initTexture(t);
+    const old = [land.material.map, middle.value];
+    land.material.map = a;
+    middle.value = b;
+    for (const t of old) t.dispose();
+  };
+  return { scene, time, aim, heightAt: waterAt, sun, reflect, mirror, sharper };
 }
 
 /* ---------- drones ---------- */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lupad over Talisay</title>
-<meta name="claude:search" content="A 3D simulation page: four camera drones fly over the flooded coast of Talisay, Cebu, after typhoon Tino of 4 November 2025. You follow a drone, look through its camera, or watch from above how the flooded streets turn blue on the map. Real houses and streets, a satellite's flood map, flights worked out in the Webots robot simulator with ArduPilot. Also: drone simulator, flood map in 3D, digital twin, Lupad.">
+<meta name="claude:search" content="A 3D simulation page: four camera drones fly over the flooded coast of Talisay, Cebu, after typhoon Tino of 4 November 2025, each with a brain of its own or with a route file. You follow a drone, look through its camera, or watch from above how the flooded streets turn blue on the map and how the drones talk by radio and change their routes. Real houses and streets, a satellite's flood map, flights worked out in the Webots robot simulator with ArduPilot. Also: drone simulator, flood map in 3D, digital twin, Lupad.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b241d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -24,24 +24,27 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 header{position:fixed;left:max(16px,var(--l));top:max(12px,var(--t));max-width:min(430px,calc(100% - 32px));pointer-events:none;text-shadow:0 1px 10px #0009,0 0 2px #0008}
 h1{margin:0;font-size:clamp(23px,3.4vw,34px);line-height:1.08}
 header p{margin:4px 0 0;font-size:15px;max-width:52ch}
+#mind{position:fixed;left:max(16px,var(--l));top:calc(max(12px,var(--t)) + var(--h,120px) + 10px);display:flex;background:#1d1813d9;z-index:3}
+#news{position:fixed;left:50%;bottom:calc(var(--f,130px) + 8px);transform:translateX(-50%);background:#1d1813e6;padding:7px 14px;font-weight:600;z-index:3;white-space:nowrap}
 </style>
 <canvas id="view" aria-label="Four drones over the flooded coast of Talisay, in 3D"></canvas>
-<header><h1>Four drones over Talisay</h1><p>The flood of 4 November 2025, where a satellite saw it. The flights are Lupad's files, flown by ArduPilot in the Webots simulator against a 10 m/s wind.</p></header>
+<header><h1>Four drones over Talisay</h1><p></p></header>
+<div id="mind" role="group" aria-label="Who decides where the drones fly"><button data-m="1">Drone brains</button><button data-m="0">Lupad's files</button></div>
 
 <style>
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:var(--mud);text-align:center;padding:24px;z-index:9}
 #load i{display:block;width:min(300px,70vw);height:6px;background:#ffffff26;margin:auto}#load i::after{content:"";display:block;height:100%;width:calc(var(--p,0)*1%);background:var(--drone)}
 #load p{margin:0;max-width:42ch}
 </style>
-<div id="load" role="status"><b style="font-size:26px">Building the town</b><i></i><p>5,210 houses, their streets and the water. About 5 MB.</p></div>
+<div id="load" data-mb="2.6"><b style="font-size:26px">Building the town</b><i></i><p>5,210 houses, their streets and the water: <span id="mb" style="font-variant-numeric:tabular-nums">0.0 of 2.6 MB</span></p></div>
 
 <style>
 nav{position:fixed;right:max(16px,var(--r));top:max(12px,var(--t));display:flex;background:#1d1813d9;z-index:3}
-nav button[aria-pressed=true],#who button[aria-pressed=true]{background:var(--sand);color:#221b14}
+nav button[aria-pressed=true],#who button[aria-pressed=true],#mind button[aria-pressed=true]{background:var(--sand);color:#221b14}
 #cam{position:fixed;right:max(16px,var(--r));bottom:calc(max(12px,var(--b)) + 128px);width:min(30vw,400px);aspect-ratio:16/9;outline:2px solid #fffd;pointer-events:none;z-index:2}
 #cam span{position:absolute;left:0;bottom:100%;font-size:14px;text-shadow:0 1px 6px #000c;padding-bottom:5px;white-space:nowrap}
 #cam em{position:absolute;right:8px;bottom:8px;font-style:normal;font-weight:600;padding:2px 10px;background:#f2f0ea;color:#221b14}
-#cam em.w{background:var(--water);color:#fff}
+#cam em.w{background:var(--water);color:#fff}#cam em.x{background:#d81e2c;color:#fff}
 #cam::before,#cam::after{content:"";position:absolute;left:50%;top:50%;background:#fffc}#cam::before{width:18px;height:2px;margin:-1px -9px}#cam::after{width:2px;height:18px;margin:-9px -1px}
 footer{position:fixed;inset:auto 0 0;padding:10px max(16px,var(--r)) max(10px,var(--b)) max(16px,var(--l));background:linear-gradient(#1d181300,#1d1813d9 26%);z-index:2;display:grid;gap:6px}
 #facts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;text-shadow:0 1px 6px #000a}
@@ -53,10 +56,11 @@ footer{position:fixed;inset:auto 0 0;padding:10px max(16px,var(--r)) max(10px,va
 input[type=range]{flex:1;height:44px;margin:0 52px 0 0;accent-color:var(--drone);background:none;min-width:60px}
 #time{font-variant-numeric:tabular-nums;font-size:18px;min-width:46px;text-align:right}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}summary::before{content:"";border:5px solid transparent;border-left:8px solid #ffc08a;margin-right:6px}details[open] summary::before{transform:translate(-2px,2px) rotate(90deg)}
-@media(max-width:760px){header p{display:none}nav{top:auto;bottom:calc(var(--f,150px) - 6px);left:16px;right:auto}nav button{padding:0 10px}#cam{top:max(76px,calc(var(--t) + 64px));bottom:auto;width:46vw}#cam span{bottom:auto;top:100%;padding-top:4px}#facts{gap:2px 14px}#facts .n{font-size:19px}#bar{flex-wrap:wrap}#bar input{order:9;flex:1 0 70%;height:34px}#time{order:10}}
-@media(max-width:760px){#facts.fly div:nth-child(2),#facts.fly div:nth-child(3),#facts.map div:nth-child(3){display:none}}
+@media(max-width:760px){header p{display:none}nav{top:auto;bottom:calc(var(--f,150px) - 6px);left:16px;right:auto}nav button{padding:0 10px}#cam{top:calc(max(12px,var(--t)) + var(--h,40px) + 60px);bottom:auto;width:46vw}#news{bottom:calc(var(--f,150px) + 48px);font-size:15px}#cam span{bottom:auto;top:100%;padding-top:4px}#facts{gap:2px 14px}#facts .n{font-size:19px}#bar{flex-wrap:wrap}#bar input{order:9;flex:1 0 70%;height:34px}#time{order:10}}
+@media(max-width:760px){#facts.fly div:nth-child(2),#facts.fly div:nth-child(3),#facts.map div:nth-child(3){display:none}#who{gap:3px}#who button{width:40px}#speed{min-width:52px}#bar{gap:8px}#facts.four{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0 10px}#facts.four div:nth-child(n){display:block;font-size:13px;line-height:1.2;color:var(--sand)}#facts.four .n{display:block;font-size:22px;color:#fff}}
 </style>
 <nav aria-label="View"><button data-v="follow" aria-pressed="true">Follow</button><button data-v="camera" aria-pressed="false">Camera</button><button data-v="map" aria-pressed="false">Above</button><button data-v="about" aria-pressed="false">What is real</button></nav>
+<div id="news" role="status" hidden></div>
 <div id="cam"><span>What the crew sees</span><em id="tag" hidden></em></div>
 <footer>
 <div id="facts" aria-live="off"></div>
@@ -70,33 +74,42 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center}summary::
 #names button{pointer-events:auto;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;background:var(--c);color:#fff;font-weight:600;font-size:15px;box-shadow:0 0 0 2px #fff,0 1px 6px #000a}
 #names button::before{content:"";position:absolute;inset:-9px}
 #about{position:fixed;inset:0;background:var(--mud);z-index:5;overflow:auto;padding:max(20px,var(--t)) max(20px,var(--r)) max(28px,var(--b)) max(20px,var(--l))}
-#about>div{max-width:1000px;margin:auto}#about h2{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:6px 0 18px}
+#about>div{max-width:1000px;margin-inline:auto}#about h2{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:6px 0 18px}
 #about .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px 40px}
 #about h3{margin:0 0 6px;font-size:20px;color:#ffc08a}#about ul{margin:0;padding-left:18px}#about li{margin:0 0 7px;max-width:62ch}
 #about table{border-collapse:collapse;width:100%;margin-top:6px}#about td,#about th{text-align:left;padding:7px 14px 7px 0;border-top:1px solid #ffffff2b;vertical-align:top}#about th{font-weight:500}
-#shut{position:sticky;top:0;float:right;background:var(--sand);color:#221b14;font-weight:600}
+@media(max-width:760px){#about td,#about th{padding-right:8px}}
+#top{position:sticky;top:calc(-1*max(20px,var(--t)));z-index:2;display:flex;justify-content:flex-end;background:var(--mud);margin:calc(-1*max(20px,var(--t))) 0 8px;padding:10px 0}#shut{background:var(--sand);color:#221b14;font-weight:600}
 a{color:#ffc08a}
 </style>
 <div id="names"></div>
-<section id="about" hidden><button id="shut">Back to the drones</button><div>
+<section id="about" hidden><div id="top"><button id="shut">Back to the drones</button></div><div>
 <h2>What is real here, and what is made up</h2>
 <div class="two">
 <div><h3>Real</h3><ul>
 <li>The outline and place of all 5,210 houses, every street and the coast, from OpenStreetMap. In parts of the town the map has no houses yet; there you see empty land.</li>
 <li>The hills, from the Copernicus height map.</li>
 <li>Where the water stood on 4 November 2025, from a radar satellite. 1,648 of the houses stand in it.</li>
-<li>The flight files. Lupad wrote them. A drone with ArduPilot on board would get the same ones. A Matrice gets the same route, as a DJI file.</li>
-<li>The flying. ArduPilot, the autopilot of real drones, reads each file and steers a body with the weight, size, top speed and flight time of a Matrice 30T in Webots, a robot simulator.</li>
+<li>The flying. ArduPilot, the autopilot of real drones, steers a body with the weight, size, top speed and flight time of a Matrice 30T in Webots, a robot simulator.</li>
+<li><b>Drone brains:</b> the program. Four copies of it ran, each with a memory of its own, and each told its own ArduPilot where to fly. They know about each other only what came in by radio.</li>
+<li><b>Lupad's files:</b> the files. A drone with ArduPilot on board would get the same ones. A Matrice gets the same route, as a DJI file.</li>
 </ul></div>
 <div><h3>Made up</h3><ul>
-<li>How high the houses are (the map knows it for 1 in 100), their roofs and colours.</li>
-<li>How deep the water is. The satellite saw where, not how deep.</li>
-<li>Most of the trees.</li>
-<li>The wind of this flight: 7.5 m/s near the ground, 10.5 m/s at 100 m as the weather record has it for that day, with gusts from a dice roll.</li>
+<li>The eye of the drones. No program looks at a picture here. A dice roll finds the water in 80 of 100 flooded squares and sees water in 8 of 100 dry ones. A water spotter that learned from flood photos of China found 92 and invented 6 on photos of Houston. Nobody has tried one on Cebu.</li>
+<li>The radio. A message has an even chance to arrive at 5 km in the open, and a worse one behind hills.</li>
+<li>How high the houses are (the map knows it for 1 in 100), their roofs and colours. Most of the trees. How deep the water is: the satellite saw where, not how deep. At its edge the drawn water runs a little too far: over 22 of the 324 squares you see some on a street that is dry on the satellite's map. Whether an eye was right goes by that map.</li>
+<li>The wind: 7.5 m/s near the ground, 10.5 m/s at 100 m as the weather record has it for that day, with gusts from a dice roll.</li>
 <li>No real drone has flown any of this.</li>
 </ul></div>
 </div>
-<h3 style="margin-top:28px">What the simulator says</h3>
+<h3 style="margin-top:28px">What the simulator says about the brains</h3>
+<div class="two"><table id="brains"></table><ul>
+<li>All four came home by themselves and landed within 5 cm of their start, with 27% of the battery left. They plan for 25%.</li>
+<li>They looked at 324 squares, and at none of them twice. The eye was wrong over 29.</li>
+<li>4,421 of 5,550 messages arrived, the first of them before the take-off. In the end each of the four knew all 324 looks.</li>
+<li>Each one thought its route over about 40 times in the air and mostly kept it. The table counts the times it came out different.</li>
+</ul></div>
+<h3 style="margin-top:28px">What it says about Lupad's files</h3>
 <div class="two"><table id="flights"></table><ul>
 <li>All four drones came home and landed within 10 cm of their start, with 45 to 48% of the battery left. Lupad plans for 40%. A real drone lands a metre or two off: here the satellite positioning is as good as it gets.</li>
 <li>They passed over every one of their 294 squares, 4 m aside at most.</li>

@@ -21,12 +21,12 @@ const { outputFiles } = await esbuild.build({
   nodePaths: [`${from}/node_modules`],
 });
 const files = Object.fromEntries(
-  ["ground.jpg", "core.jpg", "core-small.jpg", "far.jpg", "wall.jpg", "sheet.jpg"].map((n) => [
+  ["ground.webp", "ground-big.webp", "core.webp", "core-big.webp", "far.webp", "wall.jpg", "sheet.jpg"].map((n) => [
     n,
-    data("image/jpeg", bytes(n)),
+    data(n.endsWith("webp") ? "image/webp" : "image/jpeg", bytes(n)),
   ]),
 );
-files["town.json"] = data("application/json", bytes("town.json"));
+for (const n of ["town.json", "minds.json"]) files[n] = data("application/json", bytes(n));
 const letters = [
   ["Barlow", "barlow", 400],
   ["Barlow", "barlow", 500],
