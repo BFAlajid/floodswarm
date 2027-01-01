@@ -39,7 +39,11 @@ const letters = [
   )
   .join("\n");
 const safe = (js) => js.replace(/<\/(script)/gi, "<\\/$1");
-const notice = `<!-- Lupad over Talisay. Code: MIT, © 2026 Basil Francis Alajid, github.com/BFAlajid/floodswarm. Inside: three.js (MIT, © 2010-2026 three.js authors), fflate (MIT, © 2023 Arjun Barrett), Barlow (SIL Open Font License 1.1, © 2017 The Barlow Project Authors). Maps: © OpenStreetMap contributors, ODbL 1.0. -->`;
+const notice = `<!-- Lupad over Talisay. Code: MIT, © 2026 Basil Francis Alajid, github.com/BFAlajid/floodswarm. Inside: three.js (MIT, © 2010-2026 three.js authors), fflate (MIT, © 2026 Arjun Barrett), Barlow (SIL Open Font License 1.1, © 2017 The Barlow Project Authors). Maps: © OpenStreetMap contributors, ODbL 1.0. The full notices are in the element with the id notices. -->`;
+/** The licences of the bundled parts, word for word. They travel inside the page, because the page travels alone. */
+const notices = ["three", "fflate", "@fontsource/barlow", "@fontsource/barlow-semi-condensed"]
+  .map((n) => `==== ${n} ====\n\n${readFileSync(`${from}/node_modules/${n}/LICENSE`, "utf8").trim()}\n`)
+  .join("\n");
 let page = bytes("index.html").toString();
 const swap = (a, b) => {
   if (!a.test(page)) throw new Error(`index.html has changed: ${a}`);
@@ -50,7 +54,7 @@ swap(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, `<style>${letters}</s
 swap(/<script type="importmap">.*?<\/script>\n/s, "");
 swap(
   /<script type="module" src="main.js"><\/script>/,
-  `<script>window.FILES=${safe(JSON.stringify(files))}</script>\n<script type="module">${safe(outputFiles[0].text)}</script>`,
+  `<script type="text/plain" id="notices">\n${safe(notices)}</script>\n<script>window.FILES=${safe(JSON.stringify(files))}</script>\n<script type="module">${safe(outputFiles[0].text)}</script>`,
 );
 writeFileSync(here + "talisay.html", page);
 console.log(`talisay.html ${(page.length / 1e6).toFixed(1)} MB`);

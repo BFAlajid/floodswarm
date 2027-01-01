@@ -30,9 +30,13 @@ The maps mix several sources, and the strictest licence wins: whoever passes the
 
 React, React DOM and Scheduler (MIT, © Meta Platforms, Inc. and affiliates), fflate (MIT, © Arjun Barrett), jsQR (Apache 2.0, Cosmo Wolfe), qrcode-generator (MIT, © Kazuhiko Arase) and the Overpass typeface (SIL OFL 1.1, © The Overpass Project Authors). Their full notices are inside the page itself.
 
+## Parts of other projects inside `lupad/sim/page/talisay.html`
+
+three.js (MIT, © three.js authors), fflate (MIT, © Arjun Barrett) and the Barlow typeface (SIL OFL 1.1, © The Barlow Project Authors). Their full notices are inside the page itself.
+
 ## What the simulation loads or needs, and does not contain
 
-The 3D pages load three.js (MIT, © three.js authors) and fflate from jsDelivr and the Barlow typeface (SIL OFL 1.1, © The Barlow Project Authors) from Google Fonts. The flights in 3D need Webots (Apache 2.0, © Cyberbotics Ltd.) and ArduPilot (GPL 3.0), which run as programs of their own. The drone's body, its controller, the shapes of houses, roofs and trees and the sky are this project's own work.
+The other 3D pages load three.js (MIT, © three.js authors) and fflate from jsDelivr and the Barlow typeface (SIL OFL 1.1, © The Barlow Project Authors) from Google Fonts. The flights in 3D need Webots (Apache 2.0, © Cyberbotics Ltd.) and ArduPilot (GPL 3.0), which run as programs of their own. The drone's body, its controller, the shapes of houses, roofs and trees and the sky are this project's own work.
 
 ## Names
 
