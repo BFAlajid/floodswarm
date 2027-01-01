@@ -47,7 +47,7 @@ Needs about 2 minutes of one processor core for each storm, and files that are t
 | Step | Script | Needs |
 |---|---|---|
 | 1. Storms near Cebu | `storms.py` writes `near_all.csv` | IBTrACS v04r01 from NOAA. `near_all2.csv` has the storms of 2024 to 2026 added by hand from the last-3-years file |
-| 2. Rain and wind | `rain.py` writes `storms.csv` | ERA5 hourly values from Open-Meteo, station days from GHCN-Daily and PAGASA |
+| 2. Rain and wind | `weather.py` fetches the hours, `rain.py` writes `storms.csv` | ERA5 hourly values from Open-Meteo, station days from GHCN-Daily and PAGASA |
 | 3. Ground | `terrain.py`, `catch.cpp`, `breach.cpp` | Copernicus GLO-30 tiles N10 E123 and E124, rivers from OpenStreetMap |
 | 4. Water | `flood.c`, run by `jobs.sh` | the files of steps 2 and 3. `rain/` holds the hourly rain of every storm |
 | 5. Water on the street | `extract.py`, `water.py` | street pieces of the first simulation |
