@@ -1,8 +1,9 @@
 /** Plans every flight that four Matrice 30T need for one town, with the app's own code. node flights.ts <out.json> <area> <town> <wind> <from> [range] */
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { readArea } from "../../src/area.ts";
 import { Planner, type Setup, type Unit, bestSize, usable } from "../../src/plan.ts";
-const L = new URL("../../", import.meta.url).pathname,
+const L = fileURLToPath(new URL("../../", import.meta.url)),
   [out, area, town, wind, from, range = "2000"] = process.argv.slice(2);
 const wasm = new WebAssembly.Module(new Uint8Array(readFileSync(L + "build/lupad.wasm")));
 const p = new Planner(wasm, readArea(new Uint8Array(readFileSync(`${L}data/areas/${area}.bin`))));

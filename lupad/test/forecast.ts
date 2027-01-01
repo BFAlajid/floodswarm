@@ -1,10 +1,11 @@
 /** The forecast that the app shows before the first take-off, for whole towns, as JSON: minutes until 50, 85 and 99 of 100 flooded streets are known.
  * node test/forecast.ts [runs] [ground wind m/s] */
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { readArea } from "../src/area.ts";
 import { Planner, type Setup, type Unit, bestSize, reach, usable } from "../src/plan.ts";
 
-const here = new URL("..", import.meta.url).pathname,
+const here = fileURLToPath(new URL("..", import.meta.url)),
   wasm = new WebAssembly.Module(new Uint8Array(readFileSync(here + "build/lupad.wasm"))),
   runs = +(process.argv[2] ?? 60),
   wind = +(process.argv[3] ?? 7.5);

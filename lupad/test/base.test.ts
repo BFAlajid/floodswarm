@@ -1,8 +1,9 @@
 /** All cars start at one place: the first drive begins there, runs along streets that hang together, the forecast counts it, and the other phones hear of it. node test/base.test.ts */
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { AREAS } from "../src/area.ts";
 import * as S from "../src/store.ts";
-const here = new URL("../", import.meta.url).pathname,
+const here = fileURLToPath(new URL("../", import.meta.url)),
   wasm = new WebAssembly.Module(new Uint8Array(readFileSync(`${here}build/lupad.wasm`)));
 let faults = 0,
   flights = 0,
