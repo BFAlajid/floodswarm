@@ -21,12 +21,13 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 - **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 21 to 69 minutes, and 83 to 99 of every 100 before dark on the first day.** That meets 14 of 24 targets, all set before the first run. The last street in 100 is what it misses most.
 - **Mandaue fails all three targets.** It needs eight drones, not four. The app says so before the first take-off. For the other seven towns its forecast is too dark.
 - **One Matrice 30T** knows half of the flooded streets of Talisay, Compostela or Liloan after 38 to 79 minutes, and 58 to 80 of every 100 before dark.
-- **One Mini 4 Pro** cannot fly that afternoon. At flying height the wind blew at 10.5 m/s. It starts the next morning and knows 55 to 87 of every 100 by that evening.
+- **One Mini 4 Pro** cannot fly that afternoon. At flying height the wind comes to 10.5 m/s. That is calculated, 1.4 times the 7.5 m/s that a weather record has for the ground. It starts the next morning and knows 55 to 87 of every 100 by that evening.
 
 **What it takes for granted**
 
 - Leave from CAAP to fly 2 km from the pilot. In and around Mandaue, Consolacion, Liloan and Cebu City also leave to fly near the airport, because Lupad plans nothing inside the 10 km circle without it.
 - A car with two people for every drone, at its first take-off spot when the clock starts.
+- That this first spot is dry. 46 of the 742 spots in the eight towns stand beside a street that was under water. In [60 runs where such a spot is of no use](lupad/docs/TYPHOONS.md#if-the-first-spot-stands-in-the-water), 11 of the 24 targets are met that afternoon when the crew finds out there, 14 when somebody asked first, and 15 when every spot counts as dry. The 14 of 24 above is the same planner over 100 runs.
 - An afternoon whose gusts a Matrice 30 may fly in. The airport names no gust after 7 in the morning. A weather model says 16 to 18 m/s, which is too much. If nobody flies before 7 the next day, the same drones meet [20 of the 24 targets](lupad/docs/TYPHOONS.md#if-nobody-dares-to-fly-that-afternoon) from there, because the wind has dropped: 85 of every 100 flooded streets are known by 8:52.
 - That somebody looks from the road at the streets beside towers and power lines. No drone may fly there, and they are not in these numbers: 11 of every 100 flooded ones in Cebu City, 3 in Mandaue, fewer than 1 in the other six towns. Lupad lists them.
 
@@ -39,7 +40,7 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 
 **Would drones with a brain of their own do better?** [In the replays, yes](lupad/docs/BRAIN.md): with a computer, an eye for water and a radio on every drone, 85 of 100 flooded streets are known after 1:17 instead of 1:56, over nine towns. But only while a person still looks at the film, or when the eye has learned the town itself. With an eye taught on another flood and nobody looking, the swarm is worse than Lupad is today. None of it is in the app.
 
-[TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
+[TYPHOONS.md](lupad/docs/TYPHOONS.md) has every table, 41 older storms whose floods are calculated, and how far to trust them. [TESTS.md](lupad/docs/TESTS.md) says what is proven, what is not, and which faults the tests found.
 
 ## All of Metro Cebu, from one car park
 
