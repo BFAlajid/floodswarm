@@ -30,7 +30,7 @@ Share of the flooded streets that the command post knows. Average of eight repla
 - **If nobody flies before 7 the next morning,** 24 drones from the Capitol know 70% by that evening, and 89% from four places.
 - The four places: the Capitol, two in Talisay, one on each side of the water, and one in Consolacion. They were picked for the roads that Tino left open. Another storm closes others.
 
-`results.json` has all 104 replays. No flight in any of them broke a safety rule.
+`results.json` has all 104 replays. No flight in any of them broke a safety rule. They were run again on 31 December 2026, after the planner had stopped [sending crews where no road goes](../../docs/TYPHOONS.md#the-cars-of-04-crossed-the-water), and every figure came out the same: a road leads to all 697 take-off spots of this map.
 
 **And with a brain on every drone?** 24 drones from the Capitol know 28% by the first evening and 97% by the second, and in the end almost every street, because such a drone may fly on where its remote has no signal. From four places it is 67% by the first evening. [The table](../../docs/BRAIN.md#all-of-metro-cebu) has 12 and 48 drones too. No drone carries such a computer today, and flying out of reach of the pilot needs a permit.
 
