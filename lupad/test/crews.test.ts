@@ -12,12 +12,15 @@ const OPS = Number(process.argv[2] ?? 12),
   here = fileURLToPath(new URL("..", import.meta.url)),
   wasm = new WebAssembly.Module(new Uint8Array(readFileSync(here + "build/lupad.wasm"))),
   began = performance.now();
-const rnd = random(Number(process.argv[3] ?? 5)),
+const seed = Number(process.argv[3] ?? 5),
+  rnd = random(seed),
   below = (n: number): number => Math.floor(rnd() * n);
 let bad = 0;
 const fail = (why: string, ...x: unknown[]): void => {
   if (++bad < 12) console.log("FAIL", why, ...x);
 };
+/* The app draws the number of an operation. A small one makes a shorter message, so there can be one part less to lose, and every draw after it changes. */
+Math.random = random(seed + 1);
 /* one clock for the world, and every phone a little off */
 let clock = Date.parse("2026-12-28T00:00:00Z"),
   off = 0;
