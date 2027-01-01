@@ -236,6 +236,8 @@ API int RQ[MAXP];
 static int e0[MAXP + 1], et[MAXE], net[MAXP], q0p[MAXQ + 1], qpl[MAXP];
 static float el[MAXE];
 API int SR[MAXS];
+/* 1 for a spot beside a street that no road of this map joins to the big net. The planner sends nobody there */
+static u8 alone[MAXS];
 /* seconds by car from where the crew stands, the piece before, water that closes a piece (1: a crew stood before it, 2:
  * there is water somewhere in its square), spots that this crew could not reach */
 API float CAR[MAXP];
@@ -1025,7 +1027,7 @@ API double path(int dr, int s) {
 /* ---------- driving ---------- */
 /* Bits of street that the open map never joined to the rest: a school yard, a lane behind a wall. In truth a car gets
  * there, so each bit gets a joint to the nearest street of the big net, up to LOOSE metres long. What lies farther off,
- * an island without a bridge for example, stays alone. */
+ * an island without a bridge for example, or a lane whose junction is beyond the edge of the map, stays alone. */
 #define LOOSE 250
 static int head_(int *up, int p) {
     while (up[p] != p) p = up[p] = up[up[p]];
@@ -1207,6 +1209,13 @@ API int roads(void) {
                         }
                     }
     }
+    {
+        int big = 0;
+        for (int p = 0; p < nr; p++) fill[p] = 0;
+        for (int p = 0; p < nr; p++)
+            if (++fill[net[p]] > fill[big]) big = net[p];
+        for (int i = 0; i < ns; i++) alone[i] = SR[i] >= 0 && net[SR[i]] != big;
+    }
     memset(SHUT, 0, sizeof SHUT);
     memset(NOGO, 0, sizeof NOGO);
     car_at = -1;
@@ -1283,7 +1292,7 @@ API void by_road(int from, double limit) {
 }
 static double car_to(int p) { return mark_[p] == round_ && in_heap[p] == -2 ? CAR[p] : BIG; }
 /* seconds from where the car stands to a piece. Two nets that do not touch are a gap in the map: count the straight
- * line two and a half times. BIG when water closes every road. */
+ * line two and a half times. That is for a crew that chose such a place itself. BIG when water closes every road. */
 static double mid_to_mid(int a, int b) {
     return hyp((RC[a][0] + RC[a][2] - RC[b][0] - RC[b][2]) / 2, (RC[a][1] + RC[a][3] - RC[b][1] - RC[b][3]) / 2);
 }
@@ -1715,7 +1724,7 @@ API double plan_next(int dr, int from, double away, int simple) {
         if (nr > 0 && !BLIND && car_at >= 0) by_road(car_at, BIG);
         for (int s = 0; s < ns; s++) {
             double go = drive(from, s);
-            pot[s] = !spot_ok[s] || !STOP[s] || NOGO[s] || s == from || (G[G_LATEST] > 0 && go > G[G_LATEST])
+            pot[s] = !spot_ok[s] || !STOP[s] || NOGO[s] || alone[s] || s == from || (G[G_LATEST] > 0 && go > G[G_LATEST])
                          ? 0
                          : (float)(promise(dr, s, away, cap) / (rest + go));
         }

@@ -705,7 +705,7 @@ static double next_flight(int dr, int from, double away) {
         promises(dr, away);
         for (int s = 0; s < ns; s++) {
             double go = drive(from, s);
-            pot[s] = !spot_ok[s] || !STOP[s] || NOGO[s] || s == from || (G[G_LATEST] > 0 && go > G[G_LATEST])
+            pot[s] = !spot_ok[s] || !STOP[s] || NOGO[s] || alone[s] || s == from || (G[G_LATEST] > 0 && go > G[G_LATEST])
                          ? 0
                          : (float)(promise_far(dr, s, away, cap) / (rest + go));
         }
@@ -774,7 +774,7 @@ static int elsewhere(int k, int a, double away, double t_, double w_, int s_) {
     by_road(car_at, BIG);
     for (int s = 0; s < ns; s++) {
         p2[s] = car[s] = 0;
-        if (!spot_ok[s] || !STOP[s] || NOGO[s]) continue;
+        if (!spot_ok[s] || !STOP[s] || NOGO[s] || alone[s]) continue;
         car[s] = s == a ? 0 : (float)(G[G_PACK] + by_car(SR[s]));
         if (car[s] >= BIG) continue;
         p2[s] = (float)(cal * promise_far(k, s, away, cap));
@@ -1563,7 +1563,7 @@ static double think(void) {
                 car_at = pos_[k];
                 double best = BIG;
                 for (int i = 0; i < ns; i++)
-                    if (spot_ok[i] && STOP[i] && !nogo[k][i] && by_car(SR[i]) < best) {
+                    if (spot_ok[i] && STOP[i] && !nogo[k][i] && !alone[i] && by_car(SR[i]) < best) {
                         best = by_car(SR[i]);
                         s = i;
                     }

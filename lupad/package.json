@@ -9,7 +9,7 @@
     "core": "sh tools/build_core.sh",
     "build": "node tools/build.mjs",
     "types": "tsc --noEmit",
-    "test": "node test/log.test.ts 60000 && node test/plan.test.ts 4000 && node test/cross.test.ts 24 && node test/crews.test.ts 12 && node test/odd.test.ts 400 && node test/base.test.ts 8"
+    "test": "node test/log.test.ts 60000 && node test/plan.test.ts 4000 && node test/cross.test.ts 24 && node test/crews.test.ts 12 && node test/odd.test.ts 400 && node test/base.test.ts 8 && node test/drives.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/overpass": "^5.3.1",
