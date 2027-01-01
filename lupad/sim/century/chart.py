@@ -16,7 +16,7 @@ if os.environ.get("FONTS"):
     R, S, B = (dict(family=f"Overpass{w}") for w in (400, 600, 800))
 INK, SOFT, GRID, PAPER = "#191919", "#5f5f5f", "#e6e6e1", "#ffffff"
 HUE = ("#8cbcf0", "#257de0", "#0f3f7d")  # light to dark: 50, 85, 99 of 100
-GOAL, SAY = (60, 120, 240), ("half", "85 of 100", "99 of 100")
+GOAL, SAY, INF = (60, 120, 240), ("half", "85 of 100", "99 of 100"), float("inf")
 tall = "tall" in sys.argv
 out = next((a for a in sys.argv[1:] if a.endswith(".png")), str(ROOT / "docs/tino.png"))
 tino, exam = (json.loads((HERE / f"results/{n}.json").read_text()) for n in ("tino", "exam_final"))
@@ -35,13 +35,14 @@ rows += [
         ("Cebu City, 12 drones", "cebu | 12 Matrice 30T"),
     )
 ]
-met = sum(round(v) <= g for _, t in rows if t for v, g in zip(t, GOAL))
-LAST = max(6, int(max(max(t) for _, t in rows if t) / 60) + 1)  # hours on the axis
+met = sum(v < INF and round(v) <= g for _, t in rows if t for v, g in zip(t, GOAL))
+LAST = max(6, int(max(v for _, t in rows if t for v in t if v < INF) / 60) + 1)  # hours on the axis
+END = LAST + (0.85 if any(INF in t for _, t in rows if t) else 0.15)  # "never" stands to the right of the last hour
 W, H = (10.8, 13.5) if tall else (16, 10.4)
 k = 1.0 if tall else 0.92  # letters a little smaller on the wide one
 fig = plt.figure(figsize=(W, H), dpi=100 if not tall else 200, facecolor=PAPER)
 ax = fig.add_axes([0.315, 0.1, 0.655, 0.65] if tall else [0.215, 0.115, 0.76, 0.63], facecolor=PAPER)
-ax.set_xlim(0, LAST + 0.15)
+ax.set_xlim(0, END)
 ax.set_ylim(len(rows) - 0.35, -0.75)
 for h in range(0, LAST + 1):
     ax.axvline(h, color=GRID, lw=1, zorder=0)
@@ -65,12 +66,13 @@ for i, (name, t) in enumerate(rows):
     ax.text(
         -0.02, i, name, color=INK, fontsize=19 * k, ha="right", va="center", transform=ax.get_yaxis_transform(), **R
     )
-    ax.plot([v / 60 for v in t], [i] * 3, color="#cfd6dd", lw=3, zorder=2, solid_capstyle="round")
+    at = [min(v / 60, LAST + 0.5) for v in t]
+    ax.plot(at, [i] * 3, color="#cfd6dd", lw=3, zorder=2, solid_capstyle="round")
     said = []
-    for v, g, c in zip(t, GOAL, HUE):
-        good = round(v) <= g
+    for v, h, g, c in zip(t, at, GOAL, HUE):
+        good = v < INF and round(v) <= g
         ax.plot(
-            [v / 60],
+            [h],
             [i],
             "o",
             ms=17 * k,
@@ -81,7 +83,7 @@ for i, (name, t) in enumerate(rows):
         )
         said.append(
             ax.text(
-                v / 60,
+                h,
                 i - 0.27,
                 hm(v),
                 color=INK,
@@ -95,7 +97,7 @@ for i, (name, t) in enumerate(rows):
         )
     for a, b in zip(said, said[1:]):  # two times close together step aside
         one, two = (z.get_window_extent(fig.canvas.get_renderer()) for z in (a, b))
-        push = (one.x1 + 0.09 * fig.dpi - two.x0) / 2 / ax.bbox.width * (LAST + 0.15)
+        push = (one.x1 + 0.09 * fig.dpi - two.x0) / 2 / ax.bbox.width * END
         if push > 0:
             a.set_x(a.get_position()[0] - push)
             b.set_x(b.get_position()[0] + push)

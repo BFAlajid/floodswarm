@@ -14,14 +14,14 @@ It is one HTML file with the maps of all 13 cities and towns of Metro Cebu insid
 
 Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the water. That map [came out two days later](https://sentinel-asia.org/EO/2025/article20251104PH.html). The replay hides that map from the planner. It gives it the real streets, that day's wind, rain and nightfall, cars that cannot drive through water, slow chargers, hills that cut the signal, lost drones and lost contact. Then it measures how long the command post waits for the news.
 
-![Typhoon Tino in eight towns: 15 of 24 targets met](lupad/docs/tino.png)
+![Typhoon Tino in eight towns: 14 of 24 targets met](lupad/docs/tino.png)
 
 **What the replay says**
 
-- **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 21 to 69 minutes, and 83 to 99 of every 100 before dark on the first day.** That meets 15 of 24 targets, all set before the first run. The last street in 100 is what it misses most.
+- **With four Matrice 30T a town, and twelve in Cebu City, half of the flooded streets are known within 21 to 69 minutes, and 83 to 99 of every 100 before dark on the first day.** That meets 14 of 24 targets, all set before the first run. The last street in 100 is what it misses most.
 - **Mandaue fails all three targets.** It needs eight drones, not four. The app says so before the first take-off. For the other seven towns its forecast is too dark.
 - **One Matrice 30T** knows half of the flooded streets of Talisay, Compostela or Liloan after 38 to 79 minutes, and 58 to 80 of every 100 before dark.
-- **One Mini 4 Pro** cannot fly that afternoon. At flying height the wind blew at 10.5 m/s. It starts the next morning and knows 56 to 87 of every 100 by that evening.
+- **One Mini 4 Pro** cannot fly that afternoon. At flying height the wind blew at 10.5 m/s. It starts the next morning and knows 55 to 87 of every 100 by that evening.
 
 **What it takes for granted**
 
@@ -34,7 +34,7 @@ Typhoon Tino flooded Metro Cebu on 4 November 2025, and a satellite mapped the w
 
 - The planner was tuned on four towns. The other four were kept for an exam whose rules were [written down first](lupad/sim/century/EXAM.md).
 - It is one storm and one satellite map. [If a third of that map is wrong](lupad/docs/TYPHOONS.md#if-the-flood-map-is-wrong), 5 of the 12 targets in the practice towns hold, not 9. A second real flood map would be worth more than anything else here.
-- **The versions before this one said more than was true.** 0.3 said 19 of 24, because its replay did not know that [a hill cuts the signal](lupad/docs/TYPHOONS.md#hills-the-fault-in-03). 0.4 said 17, because its cars [crossed water where no road is](lupad/docs/TYPHOONS.md#the-cars-of-04-crossed-the-water). Both faults came out in tests that were made to find some. Expect that there is another one.
+- **The versions before this one said more than was true.** 0.3 said 19 of 24, because its replay did not know that [a hill cuts the signal](lupad/docs/TYPHOONS.md#hills-the-fault-in-03). 0.4 said 17, because its cars [crossed water where no road is](lupad/docs/TYPHOONS.md#the-cars-of-04-crossed-the-water). 0.5 first said 15, because its cars could still do that on the way to 26 take-off spots. All three faults came out in tests that were made to find some. Expect that there is another one.
 - [A quarter of the streets' surface lies under trees](lupad/docs/SIMULATION.md#trees-hide-more-than-houses), and 3 of every 100 flooded streets almost wholly. The replays count a street as seen when a drone has passed over it, and the app does not warn yet.
 
 **Would drones with a brain of their own do better?** [In the replays, yes](lupad/docs/BRAIN.md): with a computer, an eye for water and a radio on every drone, 85 of 100 flooded streets are known after 1:17 instead of 1:56, over nine towns. But only while a person still looks at the film, or when the eye has learned the town itself. With an eye taught on another flood and nobody looking, the swarm is worse than Lupad is today. None of it is in the app.

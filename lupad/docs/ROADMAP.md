@@ -21,7 +21,7 @@
 
 **What would cut the time most**
 - *Drones that hold in the wind.* On the afternoon after Tino a Mini 4 Pro stays on the ground.
-- *More of them, not more batteries.* Five Matrice 30T meet every target in Talisay, six in Minglanilla, eight in Mandaue. A fourth pair of batteries for each drone changes little.
+- *More of them, not more batteries.* Five Matrice 30T meet every target in Talisay, and eight in Mandaue. In Minglanilla even with eight the last streets come 54 minutes too late. A fourth pair of batteries for each drone changes little.
 - *A phone call.* Crews that hear from the start which roads are closed know nearly twice as much of Metro Cebu by the first evening. That costs nothing.
 - *Reach.* In sight of the pilot part of the flooded streets is never seen, because the water also cuts the roads. That is a permit from CAAP, not code.
 

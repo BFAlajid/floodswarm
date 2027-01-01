@@ -16,6 +16,8 @@ This is the answer from the replays of Typhoon Tino. **It is a simulation. No dr
 
 The rules stand at the end of this page. They were written down, and committed, before the first run. Nine towns, 100 replays each, the same streets, cars, batteries, weather and kind of bad luck for everybody. Times in hours and minutes, as the geometric mean of the nine towns.
 
+All numbers on this page belong to the planner of 27 December 2026, `core/lupad.c` with the md5 `85ac5086a2c025262fe0e382e32645d7`. Since a change of 31 December neither Lupad nor the brain [sends a crew where no road goes](TYPHOONS.md#the-cars-of-04-crossed-the-water). The exam runs once, so nothing here was run again, and Lupad's last streets stand earlier here than in [TYPHOONS.md](TYPHOONS.md).
+
 <!-- table: runners -->
 | Runner | Half of the flooded streets | 85 of 100 | 99 of 100 | Targets met | The one number |
 |---|---|---|---|---|---|

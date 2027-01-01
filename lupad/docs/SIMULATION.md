@@ -63,7 +63,7 @@ The open map has no trees. Meta's canopy map does: the height of every tree, wor
 
 **The first take-off spot can stand in the water.** The replays take for granted that every crew stands at its first spot when the clock starts. In the 3D town, the first spot of drone 1 lies in the flood. Held against the satellite's map, 46 of 742 take-off spots in the eight towns stand beside a street under water. The hazard map does not help much: it warns of 19 of the 46, and of 118 dry ones too.
 
-[What that costs is in the replays](TYPHOONS.md#if-the-first-spot-stands-in-the-water). In half of the towns it is next to nothing. In Talisay on the next morning half of the flooded streets are known two hours and 20 minutes later, when a crew finds out on the spot.
+[What that costs is in the replays](TYPHOONS.md#if-the-first-spot-stands-in-the-water). In half of the towns it is next to nothing. In Talisay on the next morning the crews that find out on the spot are locked in, and 39 of every 100 flooded streets are known by the evening instead of 92.
 
 One question to the barangay, "is it dry there?", costs nothing and saves nearly all of it. Since 0.4.2 the app asks it before the first drive. One tap on "No, there is water" marks the street, rules the spot out for every crew and plans another one.
 
